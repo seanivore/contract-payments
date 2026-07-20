@@ -90,9 +90,9 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 * **Contract negotiation as structured data, not document ping-pong**
 
-  + Every contract detail is a keyed field; a change by one party flags it for the other's review; "final" = zero pending flags + both parties' explicit agreement
-  + Contract sections themselves are prefab-but-editable, so one template system flexes across project and relationship types
-  + Payments are requested against the job as needed (date- or completion-triggered) rather than pre-built as a rigid Stripe catalog
+  + Every contract detail is a keyed field; a change by **either party, at any time** (no enforced turn-taking), flags it for the other's review and emails them — Google-Docs-suggestion style; "final" = zero pending flags + both parties' explicit agreement
+  + Contract **sections** are full CRUD by either party — seeded from a prefab library but freely edited, added, or deleted, so the same system produces a valid robust contract for a web-design job and can be reshaped wholesale for, say, a marketing engagement
+  + Payments are a **fully flexible schedule** built in the DB — a project amount, an optional discount, an optional booking payment, then any number of milestone payments each with its own description and trigger — never a rigid pre-built Stripe catalog. Stripe only ever sees one payment's amount at checkout time.
 
 ### Message & Purpose
 
@@ -162,11 +162,11 @@ cancelled — admin-only, from any state except complete (including after signin
 Nine tables (exact SQL in the IMPLEMENT's Slice 0 migration). IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
 
 - **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
-- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross; net owed = total − discount), work dates, jurisdiction (`stripe_customer_id` lives on **clients**)
+- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross and is **negotiated, not fixed at creation** — it may be set and changed more than once; net owed = total − discount, guarded so discount can't exceed total), work dates, jurisdiction (`stripe_customer_id` lives on **clients**). `total_cents` is the single source of truth for money; contract-field money placeholders are read-only projections of it.
 - **contract_fields** — `(job_id, field_key)` = one {{placeholder}} value; `updated_by`, `pending_review_by` review flag; change history lands in `events`
-- **contract_sections** — prefab contract body sections (contain placeholders), position-ordered, editable until `agreed`
+- **contract_sections** — contract body sections (contain placeholders), position-ordered, **full CRUD by either party** during negotiation with the same `pending_review_by` review flag as fields; seeded from a prefab library, not a fixed set
 - **signatures** — party (contractor|client), legal name, date, signature image ref (contractor row automated)
-- **payment_requests** — `pay_…` id, amount, kind (deposit|scheduled|completion|final), trigger (date|manual), status (pending|requested|paid|void), Stripe session/intent refs, receipt URL
+- **payment_requests** — `pay_…` id, amount, kind (deposit|scheduled|completion|final), **`milestone` description**, trigger (date|manual), status (pending|requested|paid|void), Stripe session/intent refs, receipt URL. Authored during negotiation, **not** seeded at job creation.
 - **documents** — kind (contract|signed_contract|invoice|balance), Google Doc file id, Storage path, sha256
 - **events** — append-only job activity log (jsonb payload)
 - **email_log** — every send/receive: direction, addresses, template key, message id, status
@@ -195,7 +195,7 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 
 ## Document Pipeline
 
-Three Google Docs templates (contract, invoice, balance — evolved from the legacy `kon/inv/bal` set, placeholder list expanded for the negotiable-fields model). Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
+Three Google Docs templates (contract, invoice, balance — evolved from the legacy `kon/inv/bal` set, placeholder list expanded for the negotiable-fields model). **Scope is `drive.file` (non-sensitive), which reaches only app-created files** — so the v8 templates are re-created THROUGH the app in Slice 2 (the legacy template docs are unreachable); the `GOOGLE_TEMPLATE_*` env vars stay empty until then. Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
 
 ---
 
