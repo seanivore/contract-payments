@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.6 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.7 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_7_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -92,7 +92,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
   + Every contract detail is a keyed field; a change by **either party, at any time** (no enforced turn-taking), flags it for the other's review and emails them — Google-Docs-suggestion style; "final" = zero pending flags + both parties' explicit agreement
   + Contract **sections** are full CRUD by either party — seeded from a prefab library but freely edited, added, or deleted, so the same system produces a valid robust contract for a web-design job and can be reshaped wholesale for, say, a marketing engagement
-  + Payments are a **fully flexible schedule** built in the DB — a project amount, an optional discount, an optional booking payment, then any number of milestone payments each with its own description and trigger — never a rigid pre-built Stripe catalog. Stripe only ever sees one payment's amount at checkout time.
+  + Payments are a **fully flexible schedule** built in the DB — a project amount, an optional discount, an optional booking payment, and any number of milestone payments each with its own description and trigger, all filled in and edited freely (no forced order) until finalization — never a rigid pre-built Stripe catalog. Stripe only ever sees one payment's amount at checkout time.
 
 ### Message & Purpose
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_7_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -201,7 +201,7 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 
 ## Email Architecture
 
-- **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style` on iCloud→Gmail is untouched).
+- **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style`, itself on Cloudflare Email Routing → Gmail, is untouched).
 - **Send**: Resend REST from `api/_lib/email.ts` (domain verified via SPF/DKIM records on the subdomain); PDFs attached from Storage; every send logged to `email_log`.
 - **Receive**: Email Routing → Email Worker → POST `/api/email?_action=inbound` (shared-secret header) + forward to Gmail.
 - **Sends in the flow**: change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment reminders (cron), completion payment request w/ balance PDF.
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_7_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
