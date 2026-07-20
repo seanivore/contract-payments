@@ -1,3 +1,50 @@
+❯ Hello again -- coming back to this project now after a couple weeks break.                                                                 
+                                                                                                                                             
+  I started working on this out of `/Users/seanivore/Development/freelance-payments-dev/` but given the details you'll find in the notes I   
+  just wrote up to continue this work of modernizing the payments platform to my go-to architecture and services, I think we should probably 
+  just start work fresh from this directory.                                                                                                 
+                                                                                                                                             
+  CHECK THIS OUT: `assets/docs/archive/v8_0/PROJECT_UPDATE.md`                                                                               
+                                                                                                                                             
+  Previous session preparations which need to be finalized and also updated based on the details in that PROJECT_UPDATE.md you just read:    
+                                                                                                                                             
+  `/Users/seanivore/Development/freelance-payments-dev/assets/docs/v7_0/kick-off.md`                                                         
+  `/Users/seanivore/Development/freelance-payments-dev/assets/docs/v7_0/v7_0_2_HANDOFF.md`                                                   
+  `/Users/seanivore/Development/freelance-payments-dev/assets/docs/v7_0/v7_0_2_IMPLEMENT.md`                                                 
+  `/Users/seanivore/Development/freelance-payments-dev/assets/docs/v7_0/v7_0_2_REVIEW_PROMPTS.md`                                            
+                                                                                                                                             
+  Their last compact message was: `the v7.0 freelance-payments refresh is mid-flight. FOUR LOCKED DECISIONS — (1) full vanilla rewrite off   
+  React/Vite, (2) Supabase Postgres for runtime state (kills git-as-database), (3) publish Google OAuth app to Production to fix the 7-day   
+  token expiry (skip verification), (4) keep Google Docs templates for PDFs. Active plan: assets/docs/v7_0/v7_0_2_IMPLEMENT.md (Slice 0      
+  Foundation = executable depth; Slices 1–4 direction; two in-session breadth gap-review rounds folded; 13-entry landmines ledger).          
+  v7_0_2_REVIEW_PROMPTS.md holds the certified fresh-instance gate prompts (in-session passes are NOT the gate). .agent/ synced; project     
+  memory seeded. STILL TODO: live infra provisioning (Vercel link/env on the EXISTING git-connected project — don't repoint its Production   
+  branch; Supabase project+schema+keep-alive cron; Google Production-publish; .env.reference) — outward-facing, awaiting Sean's go; the      
+  doc's Slice 0 is the runbook. landmines: Stripe initCheckout (payment-only, no shipping); Vercel 12-fn cap → ?_action=; freelance-payments 
+  branch is load-bearing for the live app; .env already gitignored; vercel env add … preview dev (CLI bug #16111).`                          
+                                                                                                                                             
+  Please read `.agents/DEV_RULES.md` and start a new memory for this project. Commit frequently and push as makes sense to as long as it     
+  isn't to PROD.                                                                                                                             
+                                                                                                                                             
+  Spread out, explore all you need, ask any questions, then present plan for creating the first v8.0.0 version of out implement document.    
+                                                                                                                                             
+  Ending this session: After created at the end of the session you can provide for me a compact arg to use and then a kick off prompt to be  
+  able to jump back in and start the gap reviews. We should start that first new instance by having them look for gaps themself. Then they   
+  should run two sub-agents for breadth. Then when ready I will facilitate gap A reviews by running the implement and addenda build guide    
+  through Claude.ai so that we get a truly separated from repo and in different interface perspective. Once we reach the 'another pass but   
+  narrow' verdict we can purge the document of archeology, changelogs, notes, etc. Other information that isn't relevant for an exclusively  
+  executable guide or for the out of repo agent to understand things rather than flagging them. Then do the final gap A review(s). After the 
+  verdict is ready to build, the findings are folded in and the two breadth subagents are run as they are after every update of the build    
+  guide documents (implement, addenda), we can drive a minor version number increase to v8.1.0. After compacting, we can run B/C/D gap       
+  reviews in parallel using Peer-agents with fresh clean context. Loop that compact, run updated prompts, validate and fold in findings      
+  until we get the READY TO BUILD okay from all gap reviewers. Then we condense and clean up the document of archeology, changelog,          
+  rationale etc again, this time moving it to `.../v8_2/_RATIONALE.md` — make sure any human items are handled during this chat and not left 
+  in the build guide documents — then bumping the build guide implement and addenda minor version number again to v8.2.0, adding a           
+  recommended orchestration plan of attack (re: parallel or sequential, delegated or personally done) so that the build execution            
+  orchestrator can have a starting point and a fresh directory to work. 
+
+---
+
 Last time you were able to loosely put together this IMPLEMENT document other assets to gap review the updating of this project: `assets/docs/v7_0/...`
 
 In coming back I realized a few things. 
