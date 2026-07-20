@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.1 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.2 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_2_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -69,8 +69,8 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 └──────────────────┘  └──────────────────┘  └──────────────────────┘
                           ↕
 ┌──────────────────────────────────────────────────────────────────┐
-│   CLOUDFLARE — DNS for august.style · Email Service on           │
-│   contract.august.style (send REST + Email Routing receive)      │
+│   CLOUDFLARE — DNS for august.style · Email Routing receive on   │
+│   contract.august.style   ·   RESEND — transactional send        │
 └──────────────────────────────────────────────────────────────────┘
 ```
 
@@ -84,7 +84,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
   + Admin console: create client (login auto-provisioned), author/edit contract details, activate signing, request payments, mark complete
   + Client portal: log in, fill in missing details, review flagged changes, sign, pay
-  + The database is the source of truth; Stripe is the payment ledger; Google Docs is the document renderer; Cloudflare carries the mail
+  + The database is the source of truth; Stripe is the payment ledger; Google Docs is the document renderer; Resend sends the mail and Cloudflare receives it
 
 ### The Core Innovation
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_2_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -128,7 +128,7 @@ Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0
   2. **Supabase as source of truth** — Postgres for all runtime state (kills git-as-database), Auth for both roles, Storage for generated PDFs. RLS enabled with no anon policies; every read/write goes through `/api` with the secret key after JWT verification.
   3. **Stripe holds almost nothing** — one Customer per client; each payment request becomes a Checkout Session with ad-hoc `line_items[].price_data`. No per-job Products/Prices/Coupons to lifecycle-manage. Discounts are job data printed on invoices, not Stripe objects.
   4. **Google Docs stays the PDF renderer** — the client-grade quality differentiator; HTML→PDF was tried and rejected. OAuth app published to Production (kills the 7-day Testing-mode token expiry).
-  5. **All-Cloudflare email** — Email Service send + Email Routing receive on `contract.august.style`; also serves as the proving ground for the Cloudflare email stack fleet-wide.
+  5. **Split-stack email** — Resend sends (free tier, GA), Cloudflare Email Routing receives, both on `contract.august.style`. Cloudflare Email Sending was evaluated and deferred (public beta + Workers Paid $5/mo); sending is isolated in `api/_lib/email.ts` so the swap is one file + DNS records if it GAs.
   6. **Status enum over timestamp-gates** — the legacy FluxGate derived routing from six timestamps; v8 uses an explicit `jobs.status` state machine plus an append-only `events` log.
 
 ### How It Actually Works — the contract lifecycle
@@ -191,7 +191,7 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 ## Email Architecture
 
 - **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style` on iCloud→Gmail is untouched).
-- **Send**: Cloudflare Email Service REST from `api/_lib/email.ts`; PDFs attached from Storage; every send logged to `email_log`.
+- **Send**: Resend REST from `api/_lib/email.ts` (domain verified via SPF/DKIM records on the subdomain); PDFs attached from Storage; every send logged to `email_log`.
 - **Receive**: Email Routing → Email Worker → POST `/api/email?_action=inbound` (shared-secret header) + forward to Gmail.
 - **Sends in the flow**: change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment reminders (cron), completion payment request w/ balance PDF.
 
@@ -262,7 +262,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 | `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` | Payments |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`     | Docs pipeline |
 | `GOOGLE_TEMPLATE_CONTRACT_ID` / `_INVOICE_ID` / `_BALANCE_ID` / `GOOGLE_APP_FOLDER_ID` | Templates |
-| `CLOUDFLARE_EMAIL_*` (final names in IMPLEMENT) | Email Service send auth           |
+| `RESEND_API_KEY`                             | Transactional send auth              |
 | `EMAIL_INBOUND_SECRET`                       | Email Worker → /api shared secret    |
 | `CRON_SECRET`                                | Vercel cron auth                     |
 
@@ -276,7 +276,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_2_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 

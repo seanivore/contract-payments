@@ -1,0 +1,541 @@
+# v8.0.2 Implementation Plan — Contract-Payments Platform (clean rebuild)
+
+**Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
+**Revision driven by**: Sean's feedback revision of locked decision 4 — email send moves off Cloudflare Email Sending (beta, Workers Paid $5/mo) to **Resend** (free, GA); receive stays Cloudflare Routing. (v8.0.1 = two in-session breadth rounds folded; v8.0.1 files kept standing per DEV_RULES human-feedback archiving.) Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; every platform claim verified against live docs 2026-07-20 (§ Research log) except the newly-adopted Resend API surface (flagged open probe).
+**Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
+**Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
+**If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
+
+---
+
+## Locked decisions (confirmed with Sean 2026-07-20 — do not re-open)
+
+1. **Vanilla HTML/CSS/JS frontend + TypeScript Vercel functions** (ESM — the old CommonJS constraint is gone from Vercel docs). No React/Vite/Tailwind/build step.
+2. **Supabase Postgres** is the source of truth for all runtime state; provisioned via **Supabase CLI** (org `tbehcmaddjhffderojlj`), not MCP. Daily keep-alive cron.
+3. **Supabase Auth**: admin (Sean, `app_metadata.role='admin'`) + client accounts created **in-platform** via server-side `auth.admin.createUser` (`email_confirm:true` — zero auth emails). Client onboarding = temp password shown once in admin UI + `app_metadata.must_change_password` gate + forced in-app change.
+4. **Email split-stack (revised by Sean 2026-07-20)**: **Resend** REST send (free 3k/mo, 100/day, GA) + **Cloudflare Email Routing** receive on `contract.august.style`, From `sean@contract.august.style`. Cloudflare Email Sending was researched and REJECTED for now (public beta + requires Workers Paid $5/mo) — revisit at GA; sending is isolated in `api/_lib/email.ts` so the swap is one file + DNS records. Apex mail (iCloud→Gmail) untouched — subdomain records only.
+5. **PDFs via Google Docs templates** (contract, invoice, balance): `files.copy` → `documents.batchUpdate` (replaceAllText + one `replaceImage` for the contractor signature) → `files.export` PDF → Supabase Storage. **Scope: `drive.file` ONLY** (non-sensitive — no unverified-app warning, no user cap); consequence: v8 templates are created through the app (Slice 2) since `drive.file` reaches only app-created files. OAuth app still published to Production (the 7-day Testing-mode refresh-token expiry applies regardless of scope).
+6. **Stripe Elements with Checkout Sessions** (`ui_mode:'elements'`, `mode:'payment'`, payment-only — no shipping). **No per-job Products/Prices/Coupons**: one Stripe Customer per client; each payment request = a session with ad-hoc `line_items[].price_data`; DB is truth, Stripe is ledger; native receipts via `payment_intent_data.receipt_email`.
+7. **Flexible N milestone payments** per job (`payment_requests` — date- or completion-triggered), default template 50/50.
+8. **No Stripe coupons** — `jobs.discount_cents` baked into requested amounts; invoices show Subtotal/Discount/Total.
+9. **Signatures**: client types legal name + date; contractor side fully automated — the PNG at `~/Development/freelance-payments/assets/media/signature-horvath.png` (375×100, transparent) uploaded to `cdn.august.style`, placed via `replaceImage` next to the typed name.
+10. **Domains**: `contract.august.style` (production) + `dev.contract.august.style` (dev-branch preview), DNS on Cloudflare (token `CLOUDFLARE_API_TOKEN` in shell), records DNS-only (gray cloud). Old `payments.august.style` + `dev.payments.august.style` records deleted in Slice 0.
+11. **IDs via `mkid`** (`~/bin`, from `~/Development/scripts`): `mkid --prefix job --family pay` per job (shared stem across a job's document set), `mkid --prefix cus` per client. Never `uid`, never `--uuid7`.
+12. **Vercel**: new Hobby project `contract-payments`; `dev`→preview, `main`→production; env seeded across all three scopes at setup (test Stripe keys until go-live); gitignored `.env.reference` records every secret by scope; `?_action=` rewrite consolidation; preview protection OFF during dev; no git/GitHub automations.
+
+---
+
+## Roadmap (coarse direction — NOT a build queue)
+
+Five execution-boundary slices. Only **Slice 0** is detailed to executable depth; Slices 1–4 are direction-only and get detailed as each approaches its gate.
+
+- **Slice 0 — Foundation.** Repo scaffold (config, minimal api + login shell); Supabase project + full schema + admin user; Vercel project + domains + 3-scope env; Cloudflare DNS (+ old-platform DNS removal); email (Resend send + Cloudflare Routing receive + inbound worker); Google OAuth (drive.file, Production, fresh token); signature PNG → CDN; `.env.reference`. **Verification gate: Sean logs in as admin on `dev.contract.august.style` and `/api/auth?_action=me` returns his role.**
+- **Slice 1 — Clients & negotiation.** Admin console: create client (auth user + temp password + `cus_` id), job creation (`mkid --prefix job --family pay`), negotiated-details form over `contract_fields`; change-tracking + `pending_review_by` flags; client portal fill-in view; notification emails; both-agree → `agreed`. Claude Design collab begins; `_ADDENDUM_DESIGN.md` becomes substantive.
+- **Slice 2 — Finalization, PDFs & signing.** Prefab `contract_sections` (editable until `agreed`); v8 Google Docs templates **created through the app** (expanded placeholder set + dummy signature image with alt-text `contractor-signature`); generation pipeline; signing activation → invoice PDF email; client typed-signature flow; contractor `replaceImage` automation; signed PDF stored + emailed.
+- **Slice 3 — Payments.** Elements checkout (probe live bundle first), `payment_requests` lifecycle (date-cron reminders + admin completion trigger), webhook (raw-body), receipts, balance invoice, paid-in-full completion.
+- **Slice 4 — Go-live & retirement.** Live Stripe keys in Production scope + real webhook secret; preview protection ON; final agentic end-to-end; promote dev→main; collect the legacy client's outstanding 2nd payment as the live test; archive `freelance-payments`/`freelance-payments-dev` repos + old Vercel project.
+
+---
+
+## Imminent slice — Slice 0: Foundation (detailed to executable depth)
+
+**Goal**: every external service stood up and proven end-to-end with the thinnest possible real slice (admin login on the deployed dev preview). Zero product features. All outward-facing creates are **checkpointed with Sean at the moment of action** (pre-authorized in principle here).
+
+**Pre-flight**
+- Working dir `~/Development/contract-payments`, branch `dev`, clean tree. Branches `main`+`dev` already exist and push to `github.com:seanivore/contract-payments`.
+- Tooling verified present 2026-07-20: `vercel` 54.18.4 · `supabase` 2.100.0 · `stripe` 1.41.1 · `gh` 2.96.0 · `mkid` 1.1.0 · node v22 local. **Install wrangler** (needed for Phase 0.5): `npm i -g wrangler` then `wrangler login`.
+- `CLOUDFLARE_API_TOKEN` is exported in the shell (DNS-edit token). Resolve the zone id once: see Phase 0.4.
+- Re-verify CLI syntax against current docs at execution time (they drift; the § Research log carries the 2026-07-20 state + sources).
+
+### Phase 0.1 — Repo scaffold (config + minimal api + login shell)
+
+Create these files exactly. Commit per file with descriptive messages.
+
+**`package.json`**
+```json
+{
+  "name": "contract-payments",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2",
+    "googleapis": "^144",
+    "stripe": "^22"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^24"
+  }
+}
+```
+Run `npm install` (creates `package-lock.json` — commit it).
+
+**`tsconfig.json`** (Vercel compiles `api/*.ts` zero-config; this governs editor + type-checks — path mappings/project references unsupported by Vercel)
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": ["node"]
+  },
+  "include": ["api/**/*.ts"]
+}
+```
+
+**`vercel.json`** (full target rewrite map now — inert entries for functions that don't exist yet are fine; crons point at the BARE function path — cron-through-rewrite is undocumented)
+```json
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/auth/me", "destination": "/api/auth?_action=me" },
+    { "source": "/api/auth/create-client", "destination": "/api/auth?_action=create-client" },
+    { "source": "/api/auth/change-password", "destination": "/api/auth?_action=change-password" },
+    { "source": "/api/jobs/:id/fields", "destination": "/api/jobs?id=:id&_action=update-fields" },
+    { "source": "/api/jobs/:id/agree", "destination": "/api/jobs?id=:id&_action=agree" },
+    { "source": "/api/checkout/session", "destination": "/api/checkout?_action=create-session" },
+    { "source": "/api/checkout/status", "destination": "/api/checkout?_action=session-status" },
+    { "source": "/api/google/auth", "destination": "/api/google?_action=auth" },
+    { "source": "/api/google/callback", "destination": "/api/google?_action=callback" }
+  ],
+  "crons": [
+    { "path": "/api/health", "schedule": "0 9 * * *" }
+  ]
+}
+```
+(A starting map, grown as Slices 1–3 detail; Slice 0 exercises `/api/auth/me`, `/api/health`, and both `/api/google/*` paths — the OAuth callback rewrite is load-bearing for Phase 0.6's token mint. Hobby cron floor is once/day; `/api/health` multiplexes keepalive now and payment-reminders in Slice 3, gated per-job by `CRON_SECRET`.)
+
+**`.gitignore`** — append:
+```
+.vercel
+.env.reference
+.env*.local
+node_modules/
+```
+
+**`.example.env`** — replace the empty file with the full key inventory (names only, grouped by service): `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TEMPLATE_CONTRACT_ID`, `GOOGLE_TEMPLATE_INVOICE_ID`, `GOOGLE_TEMPLATE_BALANCE_ID`, `GOOGLE_APP_FOLDER_ID`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_INBOUND_SECRET`, `CRON_SECRET`, `SIGNATURE_IMAGE_URL`.
+
+**`api/_lib/supa.ts`** (shared server client + JWT gate; `_`-prefixed api files are excluded from the function count)
+```ts
+import { createClient } from '@supabase/supabase-js';
+
+export function serviceClient() {
+  return createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SECRET_KEY!, {
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
+}
+
+// Verifies the caller's Supabase JWT; returns { userId, role, mustChangePassword } or null.
+export async function requireUser(req: { headers: Record<string, string | string[] | undefined> }) {
+  const h = req.headers['authorization'];
+  const token = (Array.isArray(h) ? h[0] : h)?.replace(/^Bearer\s+/i, '');
+  if (!token) return null;
+  const { data, error } = await serviceClient().auth.getClaims(token);
+  if (error || !data) return null;
+  const claims: any = data.claims;
+  return {
+    userId: claims.sub as string,
+    role: (claims.app_metadata?.role ?? 'client') as 'admin' | 'client',
+    mustChangePassword: claims.app_metadata?.must_change_password === true
+  };
+}
+```
+
+**`api/auth.ts`** (Slice 0: `_action=me` only; create-client/change-password bodies land in Slice 1. Imports are extensionless — matches `moduleResolution:"bundler"`; Vercel's esbuild resolves them)
+```ts
+import { requireUser } from './_lib/supa';
+
+export default async function handler(req: any, res: any) {
+  const action = (req.query._action as string) ?? 'me';
+  if (action === 'me') {
+    const user = await requireUser(req);
+    if (!user) return res.status(401).json({ error: 'unauthorized' });
+    return res.status(200).json(user);
+  }
+  return res.status(400).json({ error: `unknown action: ${action}` });
+}
+```
+
+**`api/health.ts`** (keep-alive: a REAL DB query — resets Supabase's 7-day pause timer; Vercel sends `Authorization: Bearer $CRON_SECRET` automatically for cron invocations)
+```ts
+import { serviceClient } from './_lib/supa';
+
+export default async function handler(req: any, res: any) {
+  const auth = req.headers['authorization'];
+  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
+    return res.status(401).json({ ok: false });
+  }
+  const { error } = await serviceClient().from('events').select('id').limit(1);
+  // Slice 3 adds payment-reminder dispatch here (same daily invocation).
+  return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message });
+}
+```
+
+**Frontend shell** — `index.html` (login) + `assets/js/auth.js` + `assets/css/main.css`. Functional-minimal for the Slice 0 gate; real design lands in Slices 1–2 via the design addendum. `auth.js` loads supabase-js from CDN (`https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`), calls `supabase.auth.signInWithPassword({email, password})` with the **publishable key hardcoded** (safe to expose; Everlastings pattern — the key doesn't exist until Phase 0.2 mints it, so 0.1 commits a `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinel and 0.2's checklist ends with the patch-back commit), then `fetch('/api/auth/me', {headers:{Authorization: 'Bearer ' + session.access_token}})` and renders the returned role — that render IS the Slice 0 verification gate. If `mustChangePassword` is true, show the change-password form (`supabase.auth.updateUser({password})` — wired fully in Slice 1; Slice 0 admin account won't have the flag).
+
+**Verification**: `npx tsc --noEmit` clean; `git status` shows only intended files; all committed + pushed to `dev`.
+**Rollback**: git revert; nothing external touched yet.
+
+### Phase 0.2 — Supabase: project + schema + auth config + admin user
+
+**Checkpoint with Sean first** (project create is outward-facing; region + DB password are his to give — password goes straight into `.env.reference`, never committed).
+
+```bash
+supabase projects create contract-payments --org-id tbehcmaddjhffderojlj --region <REGION> --db-password "$DB_PASS"
+supabase init                                   # creates supabase/config.toml + migrations/
+supabase link --project-ref <REF> -p "$DB_PASS" # <REF> printed by create
+supabase migration new v8_initial_schema    # then write the SQL below into the generated file
+supabase db push --linked
+git add supabase/ && git commit -m "feat(db): v8 initial schema — 9 tables, RLS locked [v8.0]"
+```
+
+Keys: `supabase projects api-keys --project-ref <REF>` returns `sb_publishable_…` but **REDACTS `sb_secret_…`** (CLI issue #4775, new-key projects have no legacy fallback) → **one-time Dashboard reveal** (Project Settings → API Keys) — Sean or agent-with-browser; value goes into `.env.reference` + Vercel env (Phase 0.3). Project URL is `https://<REF>.supabase.co`.
+
+**Auth config** (hosted project — Management API, not config.toml): disable public signups. `supabase login` mints the access token; then:
+```bash
+curl -X PATCH "https://api.supabase.com/v1/projects/<REF>/config/auth" \
+  -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
+  -d '{"disable_signup": true}'
+```
+(Field name verified against the Management API reference at execution time — flagged needs-verification in § Research log.) Confirm the project uses **asymmetric JWT signing keys** (new 2026 projects should default to ES256 — Dashboard → Auth → Signing Keys; if legacy HS256, migrate per docs before relying on `getClaims` local verification).
+
+**The migration SQL** (write verbatim into `supabase/migrations/*_v8_initial_schema.sql`):
+```sql
+-- clients: profile; auth link. Admin is an auth user with app_metadata.role='admin', not a row here.
+create table clients (
+  id text primary key,                       -- cus_<stem> from mkid
+  auth_user_id uuid unique references auth.users(id) on delete restrict,
+  name text not null, business text, title text,
+  email text not null, phone text, address jsonb,
+  stripe_customer_id text,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+-- jobs: one engagement; status is the single state machine (replaces legacy FluxGate timestamps)
+create table jobs (
+  id text primary key,                       -- job_<stem> from mkid (family stem shared with pay_)
+  client_id text not null references clients(id) on delete restrict,
+  title text not null,
+  status text not null default 'draft'
+    check (status in ('draft','negotiating','agreed','signing','signed','active','complete','cancelled')),
+  total_cents int not null default 0 check (total_cents >= 0),      -- GROSS contract value (pre-discount)
+  discount_cents int not null default 0 check (discount_cents >= 0), -- net owed = total_cents - discount_cents
+
+  work_start date, work_end date, legal_jurisdiction text,
+  contractor_legal_name text not null default 'Sean August Horvath',
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now()
+);
+-- contract_fields: one row per {{placeholder}} value; the negotiation surface
+create table contract_fields (
+  job_id text not null references jobs(id) on delete cascade,
+  field_key text not null,
+  value text,
+  updated_by text check (updated_by in ('admin','client')),
+  pending_review_by text check (pending_review_by in ('admin','client')),
+  updated_at timestamptz not null default now(),
+  primary key (job_id, field_key)
+);
+-- contract_sections: prefab contract body, editable until status leaves 'negotiating'
+create table contract_sections (
+  job_id text not null references jobs(id) on delete cascade,
+  section_key text not null,
+  position int not null,
+  title text not null,
+  body text not null,                        -- contains {{placeholders}}
+  is_edited boolean not null default false,
+  updated_by text check (updated_by in ('admin','client')),
+  updated_at timestamptz not null default now(),
+  primary key (job_id, section_key)
+);
+-- signatures: legal record; contractor row automated, client row from typed name+date
+create table signatures (
+  id bigserial primary key,
+  job_id text not null references jobs(id) on delete cascade,
+  party text not null check (party in ('contractor','client')),
+  legal_name text not null, signed_date timestamptz not null,
+  signature_image_url text,
+  created_at timestamptz not null default now(),
+  unique (job_id, party)
+);
+-- payment_requests: the flexible milestone schedule; balance is ALWAYS computed, never stored
+create table payment_requests (
+  id text primary key,                       -- pay_<stem> (same stem as its job)
+  job_id text not null references jobs(id) on delete cascade,
+  position int not null,
+  amount_cents int not null check (amount_cents > 0),
+  kind text not null check (kind in ('deposit','scheduled','completion','final')),
+  trigger_type text not null check (trigger_type in ('date','manual')),
+  due_date date,
+  status text not null default 'pending'
+    check (status in ('pending','requested','paid','void')),
+  stripe_checkout_session_id text, stripe_payment_intent_id text, receipt_url text,
+  requested_at timestamptz, paid_at timestamptz, last_reminded_at timestamptz,
+  created_at timestamptz not null default now(), updated_at timestamptz not null default now(),
+  unique (job_id, position)
+);
+-- documents: generated-PDF metadata; files live in the private Storage bucket
+create table documents (
+  id bigserial primary key,
+  job_id text not null references jobs(id) on delete cascade,
+  payment_request_id text references payment_requests(id) on delete set null,
+  kind text not null check (kind in ('contract','signed_contract','invoice','balance')),
+  gdoc_file_id text, storage_path text not null, sha256 text not null,
+  created_at timestamptz not null default now()
+);
+-- events: append-only activity log (field-change history, agreements, payments, sends)
+create table events (
+  id bigserial primary key,
+  job_id text references jobs(id) on delete cascade,
+  actor text check (actor in ('admin','client','system')),
+  type text not null, payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+-- email_log: every send + receive
+create table email_log (
+  id bigserial primary key,
+  job_id text references jobs(id) on delete set null,
+  client_id text references clients(id) on delete set null,
+  direction text not null check (direction in ('in','out')),
+  from_addr text not null, to_addr text not null, subject text,
+  template_key text, message_id text, status text,
+  payload jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now()
+);
+-- RLS: enabled everywhere, NO policies — all access via /api with the secret key after JWT verification.
+-- NOTE (needs-verification): the storage.buckets insert below may be rejected on newer projects
+-- (storage schema owned by supabase_storage_admin). If `db push` refuses it, remove it from the
+-- migration and create the bucket once via Dashboard → Storage (private, name "documents").
+alter table clients enable row level security;
+alter table jobs enable row level security;
+alter table contract_fields enable row level security;
+alter table contract_sections enable row level security;
+alter table signatures enable row level security;
+alter table payment_requests enable row level security;
+alter table documents enable row level security;
+alter table events enable row level security;
+alter table email_log enable row level security;
+-- Storage bucket for generated PDFs (private; served via short-lived signed URLs from /api)
+insert into storage.buckets (id, name, public) values ('documents', 'documents', false);
+```
+
+**Admin user** (server-side, one-time — run locally with the secret key exported):
+```bash
+node --input-type=module -e "
+import { createClient } from '@supabase/supabase-js';
+const s = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
+const { data, error } = await s.auth.admin.createUser({
+  email: 'sean@august.style', password: process.env.ADMIN_PASS,
+  email_confirm: true, app_metadata: { role: 'admin' }
+});
+console.log(error ?? data.user.id);
+"
+```
+(`ADMIN_PASS` = Sean's choice at the checkpoint; recorded in `.env.reference` under "accounts".)
+
+**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; signing keys show ES256.
+**Rollback**: `supabase projects delete <REF>` (project is empty; fully reversible at this stage).
+**Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
+
+### Phase 0.3 — Vercel: project + env + domains + first deploy
+
+**Checkpoint with Sean** before project create + env writes.
+
+```bash
+vercel login                                     # if needed
+vercel link                                      # CREATE new project "contract-payments" (scope: seanivore), connect to this git repo
+vercel git connect git@github.com:seanivore/contract-payments.git   # if link didn't attach git
+# Production branch: main (Vercel default = repo default; confirm it is main, NOT dev):
+vercel project inspect contract-payments
+```
+
+Env seeding — all three scopes, from `.env.reference` values as they're minted through Slice 0. **`preview` needs the explicit `dev` branch arg (CLI bug #16111 — still open)**. Prod/preview adds default to Sensitive (fine — `.env.reference` is the durable record; add `--no-sensitive` only if a value must be pull-able later):
+```bash
+for scope in "production" "preview dev" "development"; do
+  printf '%s' "<value>" | vercel env add SUPABASE_URL $scope
+done
+# Same pattern for: SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY, CRON_SECRET (openssl rand -hex 32),
+#   EMAIL_INBOUND_SECRET (openssl rand -hex 32), EMAIL_FROM (sean@contract.august.style),
+#   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
+#   GOOGLE_* (from Phase 0.6), STRIPE_SECRET_KEY + STRIPE_PUBLISHABLE_KEY (TEST keys in ALL scopes —
+#   live keys are a Slice 4 step), STRIPE_WEBHOOK_SECRET (placeholder "pending-slice-3" until the
+#   endpoint is registered).
+```
+
+Domains (DNS records land in Phase 0.4 using the values these commands output):
+```bash
+vercel domains add contract.august.style contract-payments
+vercel domains add dev.contract.august.style contract-payments
+vercel domains inspect contract.august.style                  # read the per-project CNAME target here
+# (needs-verification: whether inspect or verify prints the target on the current CLI —
+#  fallback is the dashboard Domains page, which always shows it)
+```
+**Dashboard steps (no CLI surface — do together in one dashboard visit):** (a) assign `dev.contract.august.style` → Preview environment, Git branch `dev` (Settings → Domains → Edit); (b) Deployment Protection → Vercel Authentication → **Disabled** (agents must reach the preview; note this makes the dev URL publicly reachable — accepted during development, re-enabled in Slice 4).
+
+First deploy: `git push origin dev` → preview builds. **Verification**: preview URL serves `index.html`; `curl -s https://<preview>/api/auth/me` → `401 {"error":"unauthorized"}` (proves function + rewrite + env); `curl -s -H "Authorization: Bearer $CRON_SECRET" https://<preview>/api/health` → `{"ok":true}` (proves DB reachability; also resets the Supabase pause timer).
+**Rollback**: `vercel project rm contract-payments` (nothing public references it yet); `vercel env rm <NAME> <scope>` per var.
+**⚠️ Landmines**: crons fire on production only — the daily keep-alive is inert until the first `main` promotion, so during dev the manual/CI `curl` above (or any real usage) must happen at least weekly or the free-tier DB pauses (manual Dashboard restore — annoying, not destructive).
+
+### Phase 0.4 — Cloudflare DNS: add contract.*, remove old payments.*
+
+Token is exported as `CLOUDFLARE_API_TOKEN`. Resolve the zone, add the two Vercel CNAMEs (**DNS-only / not proxied** — Vercel's documented recommendation), delete the two legacy records:
+```bash
+ZONE=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones?name=august.style" | jq -r '.result[0].id')
+# CNAME target = the per-project value from `vercel domains inspect` / dashboard (NOT cname.vercel-dns.com)
+for sub in contract dev.contract; do
+  curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+    "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records" \
+    -d "{\"type\":\"CNAME\",\"name\":\"$sub.august.style\",\"content\":\"<VERCEL_CNAME_TARGET>\",\"proxied\":false,\"ttl\":1}"
+done
+# Delete legacy records (list first, confirm names, then delete by id):
+curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?name=payments.august.style" | jq '.result[] | {id,type,name,content}'
+curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+  "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?name=dev.payments.august.style" | jq '.result[] | {id,type,name,content}'
+# then per id: curl -X DELETE .../dns_records/<id>
+```
+**Verification**: `vercel domains verify` passes for both; `https://dev.contract.august.style` serves the dev preview; `dig payments.august.style` returns NXDOMAIN/no records.
+**Rollback**: DNS records are recreatable from this doc (old values preserved in the delete-step `jq` output — paste into the commit message for the record).
+
+### Phase 0.5 — Email: Resend send + Cloudflare Routing receive on the subdomain
+
+**Checkpoint with Sean**: Resend account signup/login + API-key mint are his moments (plus the two flagged human clicks below). No paid plan anywhere in this phase — Resend free tier (3k/mo, 100/day) and Cloudflare Routing (free) cover the platform's volume.
+
+**SEND — Resend** (GA, proven in Everlastings; current docs at resend.com/docs — re-verify payload shape at execution):
+1. Resend dashboard → create/login account → **Domains → Add domain**: `contract.august.style`. Resend returns the DNS records to add (SPF TXT + DKIM TXT/CNAMEs, optionally DMARC).
+2. Add those records via the Cloudflare API (same pattern as Phase 0.4, `$CLOUDFLARE_API_TOKEN`, DNS-only) → Resend dashboard shows the domain **Verified**.
+3. Mint the API key (Resend dashboard) → `RESEND_API_KEY` into `.env.reference` + Vercel env (Phase 0.3 list).
+4. Test send (the `api/_lib/email.ts` path uses this exact call):
+```bash
+curl -s -X POST "https://api.resend.com/emails" \
+  -H "Authorization: Bearer $RESEND_API_KEY" -H "Content-Type: application/json" \
+  -d '{"from":"Sean August Horvath <sean@contract.august.style>","to":["sean@august.style"],"subject":"contract-payments Slice 0 send test","text":"It works."}'
+```
+(Attachments: `attachments:[{filename, content:<base64>}]` — verify Resend's current size cap at execution; keep invoice PDFs modest and fall back to a signed Storage link for anything large.)
+
+**RECEIVE — Cloudflare Email Routing** (free; unchanged):
+```bash
+npm i -g wrangler && wrangler login
+wrangler email routing enable august.style                  # if not already enabled
+# Add subdomain to routing: Dashboard → Email Service → Email Routing → Settings → Subdomains →
+#   add "contract" (API/CLI surface for this specific step unconfirmed — flagged; ~30s manual).
+# Destination address (→ HUMAN: Sean clicks the verification email in Gmail):
+curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
+  "https://api.cloudflare.com/client/v4/accounts/<ACCOUNT_ID>/email/routing/addresses" \
+  -d '{"email":"sean@august.style"}'
+```
+**Coexistence note**: Routing's inbound MX/SPF records and Resend's outbound SPF/DKIM live side-by-side on the `contract` subdomain — if both want an SPF TXT at the same name, MERGE the includes into one record (one SPF TXT per name; flatten `include:` mechanisms), never two SPF records.
+
+**Inbound worker** (`email-worker/` in this repo; deployed via wrangler, NOT a Vercel function): on mail to `sean@contract.august.style` → parse with `postal-mime` → `fetch` POST `${INBOUND_TARGET}/api/email?_action=inbound` (worker env var: `https://dev.contract.august.style` through Slices 0–3 — the production domain serves NOTHING until Slice 4's first main promotion; flipped to `https://contract.august.style` at go-live) with header `x-inbound-secret: $EMAIL_INBOUND_SECRET` → `message.forward("sean@august.style")` (always forward, even if the POST fails — mail must never be lost). Routing rule: `sean@contract.august.style` → the worker. The `/api/email` endpoint itself is a Slice 1 build; until then the worker's POST 404s harmlessly and forwarding still works — verify forwarding NOW, endpoint later.
+**Verification**: Resend test send arrives in Gmail (check spam + headers: SPF/DKIM pass; From shows `sean@contract.august.style`); reply to it → arrives in Gmail via Routing's forward; Resend dashboard shows domain Verified; apex `sean@august.style` mail still flows (send yourself one).
+**Rollback**: delete the Resend domain + revoke the API key; remove the routing rule + subdomain records. Nothing paid to unwind.
+
+### Phase 0.6 — Google OAuth: drive.file scope + Production + fresh token
+
+Reuses the existing Google Cloud project/OAuth client (ids in legacy `.env` → carried into `.env.reference`).
+
+1. **Console (Sean, one visit — agent preps exact clicks):** APIs & Services → OAuth consent screen: **Publishing status → "In production"** (kills the Testing 7-day refresh-token expiry; with only `drive.file` — non-sensitive — there's no warning screen and no user cap, so no verification pressure ever). Credentials → the OAuth client → **add BOTH redirect URIs**: `https://dev.contract.august.style/api/google/callback` (the Slice 0 mint host — the production domain serves NOTHING until `main` is first promoted in Slice 4) and `https://contract.august.style/api/google/callback` (for re-mints after go-live). `GOOGLE_REDIRECT_URI` env var: dev URI in preview/development scopes, production URI in production scope.
+2. **`api/google.ts`** (scaffold now — 2 actions): `_action=auth` builds the consent URL with **`scope=https://www.googleapis.com/auth/drive.file` ONLY**, `access_type=offline`, `prompt=consent`; `_action=callback` exchanges the code and prints the refresh token (admin-gated: requires a valid admin JWT in Slice 1+; for the Slice 0 one-time mint it may run open on the preview and be exercised immediately, then the token is stored and the mint path is never linked in UI).
+3. Mint: visit `https://dev.contract.august.style/api/google/auth` (the dev-branch domain — live from Phase 0.3/0.4; matches the registered dev redirect), consent, copy the refresh token → `.env.reference` + `vercel env add GOOGLE_REFRESH_TOKEN` (all 3 scopes).
+4. `GOOGLE_APP_FOLDER_ID`: create the app's working folder via the API with the fresh token (drive.file = app-created files only; the folder, templates, and temp copies must ALL be app-created — templates are a Slice 2 task):
+```bash
+curl -s -X POST -H "Authorization: Bearer <access_token>" -H "Content-Type: application/json" \
+  "https://www.googleapis.com/drive/v3/files" \
+  -d '{"name":"contract-payments","mimeType":"application/vnd.google-apps.folder"}'
+```
+**Verification**: a refresh→access-token exchange succeeds; `files.list` with the token shows the folder; consent screen shows "In production".
+**Rollback**: none needed (publishing reversible; token re-mintable; folder deletable).
+**⚠️ Landmine**: legacy template env vars (`GOOGLE_TEMPLATE_*`) stay EMPTY until Slice 2 creates the new app-owned templates — the old template docs are unreachable under `drive.file` and their content gets manually re-created (Sean copy-pastes into app-created docs, adds the `contractor-signature` dummy image; exact procedure detailed when Slice 2 is planned).
+
+### Phase 0.7 — Signature asset → CDN
+
+Source: `~/Development/freelance-payments/assets/media/signature-horvath.png` (375×100, transparent, 15KB — verified). Upload per `.agents/CDN_GUIDE.md` (images route through the upload API, which converts to `.webp` — but Google Docs `replaceImage` needs **PNG/JPEG/GIF**, webp is NOT in the documented allowed list) → **upload as raw PNG via the `aws` CLI R2 path instead** (the video route works for any file):
+```bash
+# <R2_ACCOUNT_ID> + <R2_BUCKET>: from 360-design's project env (the CDN's owning repo — R2_* keys);
+#   record both into .env.reference. The ~/.aws "r2" profile holds credentials only — the
+#   endpoint-url is REQUIRED or the command targets real AWS S3.
+aws s3 cp ~/Development/freelance-payments/assets/media/signature-horvath.png \
+  s3://<R2_BUCKET>/media/signature-horvath.png --profile r2 --content-type image/png \
+  --endpoint-url "https://<R2_ACCOUNT_ID>.r2.cloudflarestorage.com"
+curl -A "Mozilla/5.0" -sI https://cdn.august.style/media/signature-horvath.png   # expect 200 image/png
+```
+`SIGNATURE_IMAGE_URL=https://cdn.august.style/media/signature-horvath.png` → `.env.reference` + Vercel env. (Plain-curl 403 is expected per CDN_GUIDE — spoof a browser UA to verify.)
+**Verification**: URL returns the PNG publicly (Google fetches it server-side with no auth at `replaceImage` time).
+
+### Phase 0.8 — `.env.reference`
+
+Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with actual values, **grouped by Vercel scope** (production / preview-dev / development), plus an `accounts` section (Supabase DB password, admin login, Google client, Cloudflare account id + token names) and a `where-minted` note per key. This is the durable record that survives Vercel's Sensitive-value lockout.
+**Verification**: `git check-ignore .env.reference` prints the path; every `.example.env` key present.
+
+### Slice 0 — Subagent groupings
+
+0.1 (scaffold) first — everything else deploys it. Then 0.2 (Supabase) ∥ 0.5-prep (wrangler install, token mint) ∥ 0.6-prep (console steps doc for Sean). 0.3 (Vercel) after 0.2 (needs Supabase keys). 0.4 (DNS) after 0.3 (needs CNAME targets). 0.5 + 0.6 + 0.7 after 0.4 (need the live domain). 0.8 continuously, finalized last. The orchestrator does NOT delegate: outward-facing creates, the Sean checkpoints, branch state, commits, `.env.reference` contents.
+
+### Slice 0 — End-to-end verification (the gate)
+
+1. `https://dev.contract.august.style` loads the login page over HTTPS.
+2. Sean signs in with the admin account → page shows `role: admin` (i.e. `/api/auth/me` verified the JWT via `getClaims`).
+3. `curl -H "Authorization: Bearer $CRON_SECRET" https://dev.contract.august.style/api/health` → `{"ok":true}`.
+4. Test email delivered from `sean@contract.august.style` AND a reply forwarded back to Gmail; apex mail unaffected.
+5. Google refresh-token exchange succeeds; app folder exists; consent screen "In production".
+6. `https://cdn.august.style/media/signature-horvath.png` serves (browser UA).
+7. Old `payments.*` DNS gone; `.env.reference` complete; all commits pushed to `dev`; nothing on `main`.
+
+---
+
+## Later (direction only — detail arrives as each slice approaches its gate)
+
+**Slice 1 — Clients & negotiation.** `/api/auth` create-client (admin-gated: `mkid --prefix cus`, `auth.admin.createUser` w/ temp password + `app_metadata:{role:'client',must_change_password:true}`, `clients` row, Stripe Customer create, temp password displayed ONCE — **credential delivery is deliberately out-of-band**: Sean passes login+temp password to the client himself; platform emails never carry passwords) + change-password (clears the flag via `admin.updateUserById`) + **reset-client-password** (admin-gated: new temp password shown once, re-sets `must_change_password` — the recovery path in a zero-auth-email design; add `/api/auth/reset-client-password` to the rewrite map). **Payment-schedule authoring lives HERE**: job creation seeds the default 50/50 `payment_requests` pair (deposit + final) and the admin form edits the milestone set (N rows: amount/kind/trigger/due-date) freely until `status` leaves `negotiating`; enforced invariant on every schedule write: `sum(payment_requests.amount_cents) = jobs.total_cents − jobs.discount_cents` (Slice 2's signing invoice is the first consumer — the schedule MUST exist before signing activation). Status transitions owned here: job creation → `draft`; admin's explicit "open to client" action → `negotiating`. `/api/jobs` create (`mkid --prefix job --family pay` — one stem per job) + field CRUD: every `update-fields` write sets `updated_by` + flips `pending_review_by` to the other party + appends an `events` row with old/new; `mark-reviewed` clears flags; `agree` records per-party agree events → both present + zero pending = `status agreed` → email to admin. `/api/email` inbound handler (verify `x-inbound-secret`, log, associate to client by from-addr; unmatched senders log with `client_id null`). **Deliberate scope**: inbound is log-and-forward only — negotiation itself happens IN-PLATFORM (the change-flag system); email is notification + record, not a product actor. Admin console + client portal pages over the same polished component set (design addendum becomes substantive; Claude Design collab per `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md`). Notification sends via `api/_lib/email.ts` (Resend REST; base64 attachments — verify Resend's current size cap; large PDFs go as signed Storage links instead).
+
+**Slice 2 — Finalization, PDFs & signing.** Prefab `contract_sections` seeded at job creation (section library = evolved legacy contract template text; expanded placeholder set superseding `admin_push.py`'s maps — legacy list in project memory). v8 templates created THROUGH the app (drive.file): app creates three blank docs in `GOOGLE_APP_FOLDER_ID`, Sean pastes/format content + inserts the dummy signature image (alt text `contractor-signature`), ids → `GOOGLE_TEMPLATE_*` env. Generation: `files.copy` → one `batchUpdate` (all `replaceAllText` + `replaceImage` — objectId read from the COPY via `documents.get?fields=inlineObjects`, matched by alt text, `imageReplaceMethod:'CENTER_CROP'`, uri=`SIGNATURE_IMAGE_URL`) → `files.export` PDF (10MB cap) → Storage upload → `documents` row → temp doc deleted. Signing: `activate-signing` (status→`signing`, invoice PDF emailed w/ attachment); client review + typed-name signature (`signatures` row); contractor row auto-seeded; signed-contract PDF regenerated with both signatures → stored + emailed → **status `signed` (on signed-PDF generation); `active` arrives when the first payment lands (Slice 3)**. Helpers ported from `admin_push.py`: `format_currency`, `format_date`, payment-due math (per-request now, not per-price).
+
+**Slice 3 — Payments.** **Probe the live Stripe bundle on the deployed preview FIRST** (which init fn exists — `initCheckoutElementsSdk` per current docs; whether legacy 500-causing params behave under `customer`+elements). `/api/checkout` create-session: `ui_mode:'elements'`, `mode:'payment'`, `customer`, `line_items[0].price_data:{currency:'usd', unit_amount, product_data:{name:'Contracted work — <job.title> — Payment <n> of <N>'}}`, `payment_intent_data.receipt_email`, `metadata:{job_id, payment_request_id}`, `return_url=…?session_id={CHECKOUT_SESSION_ID}` (no `success_url` — disallowed with elements); session-status: retrieve w/ `expand:['payment_intent.latest_charge']` → validate metadata → mark paid + store `receipt_url`. `/api/webhook`: raw body → `constructEvent`; `checkout.session.completed` + `async_payment_succeeded/failed`; idempotent fulfillment (webhook AND return page both call the same guarded mark-paid). Frontend: stripe-js ≥8, `initCheckoutElementsSdk({clientSecret})`, Payment Element mount, zero `update*` over mounted elements. Reminders: the daily `/api/health` cron invocation dispatches due-date emails, **deduped via `payment_requests.last_reminded_at`** (cadence decided at Slice 3 detailing — never daily-spam); a **date-triggered FINAL payment carries the same balance-PDF invoice as `mark-complete`** (paid-in-full-after-this view either way); `mark-complete` triggers completion payment requests + balance-invoice email; first `paid` payment flips job `signed → active`; final one → `complete`. stripe-node v22 / API `2026-06-24.dahlia`.
+
+**Slice 4 — Go-live & retirement.** Live Stripe keys → Production scope; register webhook endpoint (dashboard or `stripe listen`→dashboard) → real `STRIPE_WEBHOOK_SECRET`; preview protection back ON; full agentic end-to-end on preview w/ test card; promote dev→main (first production deploy activates the cron); tag; migrate the legacy outstanding client (new client account + job + single `payment_requests` row for the balance) and collect it as the live proof; archive both legacy repos + old Vercel project; CONTRACT_PAYMENTS.md as-built sync by a fresh agent.
+
+---
+
+## Landmines ledger (settled — do not re-raise; append verified findings each round)
+
+1. **Stripe renamed the product** (2026-03-25.dahlia): `ui_mode:'custom'`→`'elements'` (old value FAILS); client init per current docs = `initCheckoutElementsSdk({clientSecret})` — the legacy "use initCheckout" rule is inverted for stripe-js ≥8. `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` now carries the dahlia breaking-update section (updated 2026-07-20); still binding: never `update*` over mounted elements; `applyPromotionCode` not `applyDiscount`; probe the live bundle on a real preview before building.
+2. Stripe current: stripe-node **v22** pins `2026-06-24.dahlia`; stripe-js **≥8** required. `line_items[].price_data` IS supported with elements (docs' own example). `success_url`/`custom_fields`/`custom_text`/`after_expiration` disallowed with elements; `return_url` must embed `{CHECKOUT_SESSION_ID}`; expiry 30min–24h (24h = default).
+3. Legacy 500s on `customer_creation`/`billing_address_collection`/`phone_number_collection` are NOT explained by current docs (all shown supported with elements) — old-beta artifact, most likely. Re-probe empirically in Slice 3 before relying on any of them.
+4. Receipts: `payment_intent_data.receipt_email` forces the receipt **in live mode only**; test mode generally doesn't send. `receipt_url` from `expand:['payment_intent.latest_charge']`, links expire in 30 days (store, but don't treat as permanent).
+5. Webhook signature verification needs the RAW body (Vercel body parsing must not touch it); fulfill idempotently — webhook and return-page both fire, possibly concurrently.
+6. Vercel Hobby: 12-function cap current; `_`-prefixed FILES in `api/` are documented-excluded (underscore DIRECTORIES community-confirmed — keep shared code in `api/_lib/`, verify the count on first deploy). We land at 9 files.
+7. Vercel `api/*.ts`: ESM is fine now (docs' primary pattern; Node 24 default) — the legacy "must be CommonJS" rule is dead. Don't `require()` ESM deps.
+8. Vercel crons: production-only (dev-phase keep-alive needs manual/CI pings ≥ weekly); Hobby min interval = daily; `CRON_SECRET` auto-sent as `Authorization: Bearer`; empty/unset CRON_SECRET in a scope = silently inert (bit Everlastings). Cron-through-rewrite is UNDOCUMENTED → cron `path` targets the bare function path.
+9. `vercel env add NAME preview` (bare) still fails (bug #16111 open) → always `preview dev`. Prod/preview adds default **Sensitive** (dashboard + `env pull` can't show them — `.env.reference` is the record; `--no-sensitive` only when pull-ability matters).
+10. Vercel domain CNAME target is **per-project** now (e.g. `xxxx.vercel-dns-017.com`) — read it from `vercel domains verify --format=json`, never hardcode `cname.vercel-dns.com`. Branch-domain assignment + preview-protection toggle are **dashboard-only**. Cloudflare records for Vercel: **DNS-only (gray cloud)**.
+11. Vercel 4.5MB request/response body cap → PDFs to clients go via Supabase Storage **signed URLs**, never streamed through functions; email attachments stay modest (base64 +33%; verify Resend's current message cap; Google export cap is 10MB — check size before attaching, fall back to a signed link).
+12. Supabase: new projects get ONLY `sb_publishable_`/`sb_secret_` keys; CLI `projects api-keys` REDACTS the secret (issue #4775) → one-time Dashboard reveal. Free tier pauses after ~7 idle days; real DB queries reset it. `admin.createUser({email_confirm:true})` sends no email; no native must-change-password — enforce via `app_metadata` flag + API gate (never `user_metadata`: user-editable). JWT verify via `getClaims()` + asymmetric ES256 (confirm new project default; migrate if HS256).
+13. Email is a SPLIT STACK (Sean's 2026-07-20 revision — do not re-raise all-Cloudflare): **Resend sends** (free 3k/mo / 100/day, GA; domain verified via SPF/DKIM records on the subdomain), **Cloudflare Email Routing receives** (free + GA on subdomains since Oct 2023). Cloudflare Email Sending was researched and rejected for now (public beta + Workers Paid $5/mo); the swap path is `api/_lib/email.ts` + DNS records if/when it GAs. One SPF TXT per name — merge Resend's + Routing's includes if they collide. Two human steps: Gmail destination-verify click; possibly the dashboard "Add subdomain" for routing (API surface unconfirmed). Deliverability from a brand-new subdomain is unproven — keep volume low, watch spam placement.
+14. Google `replaceAllText` is text-only — the signature goes in via a pre-placed dummy image (alt text `contractor-signature`) + `replaceImage` (`CENTER_CROP`; dummy's dimensions control final render). Read the objectId from the COPY (`documents.get?fields=inlineObjects`, match by alt text) — don't trust template objectId survival across `files.copy` (undocumented). Image URI must be publicly fetchable, ≤2kB long; PNG/JPEG/GIF only (NOT webp — so the signature bypasses the CDN's auto-webp image route and uploads as raw PNG via the R2 `aws` path).
+15. Google `drive.file` scope = non-sensitive (no unverified warning, no 100-user cap) but reaches ONLY app-created files: the working folder, all three v8 templates, and every temp copy must be created through the app. Legacy templates are unreachable — content is re-created manually into app-created docs (Slice 2). Publishing to Production is STILL required (7-day Testing token expiry is scope-independent). Tokens unused 6 months auto-revoke.
+16. `mkid` (from `~/Development/scripts`, DEV_RULES v4.5.0), never `uid`; `--family` shares one stem per job's document set; never `--uuid7` (leaks sequence). IDs must be non-sequential — that's their whole purpose.
+17. Old platform: nothing needs preserving; break any surviving symlinks/dead files freely. `new_job.py` is reference-reading only (pricing math), never imported.
+18. Token hygiene: the shell's `CLOUDFLARE_API_TOKEN` is the DNS token and **never ships to Vercel** — it's used only for local provisioning (DNS records, routing addresses). The only email credential in Vercel env is `RESEND_API_KEY`.
+
+---
+
+## Research log (live-docs verification, 2026-07-20 — re-verify at execution if months pass)
+
+- **Stripe**: ui_mode rename — docs.stripe.com/changelog/dahlia/2026-03-25/updates-available-checkout-session-ui-modes · elements build guide + price_data example — docs.stripe.com/payments/accept-a-payment?payment-ui=elements&api-integration=checkout · sessions API — docs.stripe.com/api/checkout/sessions/create · receipts — docs.stripe.com/receipts · fulfillment/webhooks — docs.stripe.com/checkout/fulfillment, docs.stripe.com/webhooks · stripe-node v22 apiVersion — github.com/stripe/stripe-node/blob/master/src/apiVersion.ts. **Open probes** (Slice 3, live preview): does stripe-js 8 also expose `initCheckout`/`fetchClientSecret` as aliases; behavior of `customer_creation`/`billing_address_collection`/`phone_number_collection` under elements+customer.
+- **Email**: Cloudflare Email Sending researched (developers.cloudflare.com/email-service — REST send documented, 5MiB cap, pricing …/platform/pricing) and REJECTED for now: public beta + Workers Paid $5/mo (Sean 2026-07-20). **Resend adopted for send** — proven in Everlastings; **open probe at execution**: current Resend API payload/attachment shape + size cap (resend.com/docs — not yet live-verified this session). Cloudflare Routing (receive) claims verified: subdomains GA — blog.cloudflare.com/email-routing-subdomains · Email Workers runtime — developers.cloudflare.com/email-routing/email-workers/runtime-api. **Open probe**: API/CLI surface for adding a subdomain to Email Routing (dashboard fallback ~30s).
+- **Supabase**: admin.createUser — supabase.com/docs/reference/javascript/auth-admin-createuser · getClaims + signing keys — …/reference/javascript/auth-getclaims, …/guides/auth/signing-keys · new API keys — …/guides/getting-started/api-keys + github.com/orgs/supabase/discussions/29260 (new projects: sb_ keys only since Nov 2025) · CLI — …/reference/cli/supabase-projects-create · secret-key redaction — github.com/supabase/cli/issues/4775 · free-tier pause — …/guides/platform/free-project-pausing · SMTP — …/guides/auth/auth-smtp (not needed: zero-auth-email design) · Storage signed URLs + limits — …/guides/storage. **Open probes**: Management API auth-config field name for disabling signup; new-project signing-key default (ES256?).
+- **Google**: batchUpdate request types (replaceAllText text-only; insertInlineImage; replaceImage CENTER_CROP) — developers.google.com/workspace/docs/api/reference/rest/v1/documents/request · images how-to (public URI, ≤2kB, PNG/JPEG/GIF, <50MB/25MP) — …/docs/api/how-tos/images · scopes (drive.file = recommended/non-sensitive) — …/docs/api/auth · files.copy/export (PDF, 10MB export cap) — developers.google.com/workspace/drive/api/reference/rest/v3 · unverified-app rules (100-user cap = sensitive/restricted only) — support.google.com/cloud/answer/7454865. objectId-survives-copy is UNDOCUMENTED → always read from the copy.
+- **Vercel**: 12-fn cap + underscore exclusion — vercel.com/docs/functions/runtimes#functions-created-per-deployment + …/configuring-functions/advanced-configuration · Node/TS/ESM — …/functions/runtimes/node-js (Node 24 default) · crons — vercel.com/docs/cron-jobs (Hobby: daily min, production-only, CRON_SECRET Bearer) · env CLI + #16111 — vercel.com/docs/cli/env, github.com/vercel/vercel/issues/16111 · domains (per-project CNAME, branch assignment dashboard-only) — vercel.com/docs/domains/working-with-domains · deployment protection — vercel.com/docs/deployment-protection · limits (4.5MB body, 300s Fluid, 100GB) — vercel.com/docs/functions/limitations, vercel.com/docs/limits.
+
+---
+
+## Cross-references
+
+- Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
+- Design → `v8_0_2_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.5.0).
+- Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
+- Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.

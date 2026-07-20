@@ -31,7 +31,7 @@ git checkout dev && git push origin dev   # → Vercel preview deploy
 
   + **Admin console** — create clients (their login is provisioned automatically), author contract details, activate signing, request payments, mark projects complete.
   + **Client portal** — log in, fill in missing contract details, review flagged changes, sign the contract, pay through Stripe.
-  + **Automated documents** — invoice and signed-contract PDFs generated from Google Docs templates and emailed via Cloudflare Email Service from `sean@contract.august.style`.
+  + **Automated documents** — invoice and signed-contract PDFs generated from Google Docs templates and emailed via Resend from `sean@contract.august.style` (replies received through Cloudflare Email Routing).
   + **Payment lifecycle** — date-triggered reminders and completion-triggered requests; Stripe receipts on payment; balance always computed, never stored stale.
 
 ---
@@ -57,7 +57,7 @@ contract-payments/
 | Document                                                          | Description                                    |
 | ----------------------------------------------------------------- | ---------------------------------------------- |
 | [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                  | Complete technical reference (living doc)      |
-| [Active roadmap](assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
+| [Active roadmap](assets/docs/archive/v8_0/v8_0_2_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
 | [Agent protocols](.agents/DEV_RULES.md)                           | Cross-project workflow and naming conventions  |
 
 ---
@@ -69,7 +69,7 @@ contract-payments/
   + **Data & auth**: Supabase (Postgres, Auth, Storage)
   + **Payments**: Stripe Elements with Checkout Sessions (`ui_mode: 'elements'`)
   + **Documents**: Google Docs template pipeline → PDF
-  + **Email**: Cloudflare Email Service (send + receive on `contract.august.style`)
+  + **Email**: Resend (send) + Cloudflare Email Routing (receive) on `contract.august.style`
   + **Infra**: Vercel (dev→preview, main→production) · Cloudflare DNS
 
 ---
