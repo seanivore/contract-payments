@@ -1,8 +1,8 @@
-# v8.0.5 Implementation Plan — Contract-Payments Platform (clean rebuild)
+# v8.0.6 Implementation Plan — Contract-Payments Platform (clean rebuild)
 
 **Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
-**Revision driven by**: fresh-session breadth round (two subagents: owner-journey + integration/fidelity, both machine-grounded) — folds: `api/google.ts` written verbatim (the last Slice 0 file that was prose-only) + mint-window note; Slice 3 registers the TEST-mode webhook endpoint (was contradictorily deferred to Slice 4); `GOOGLE_APP_FOLDER_ID` routed into the 0.3 env list + 0.6 capture; schema hardening pre-push (`clients.email` unique, moddatetime `updated_at` triggers, signature audit columns `ip`/`user_agent`/`document_id`); apex-MX guard on routing enablement; deposit trigger + `/pay?pr=` link shape fixed in Slice 2; contract-field catalog homed in Slice 1; publishable-key hostname switch in Slice 3; Vercel CLI re-grounded at 56.4.0 (`project protection` flagged); rewrite-map header un-contradicted; test-key provenance named. (History: v8.0.1 = initial draft + two breadth rounds; v8.0.2 = Sean's Resend revision, files kept standing; v8.0.3 = post-fold breadth round; v8.0.4 = self gap-hunt.) Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; every platform claim verified against live docs 2026-07-20 (§ Research log) except the newly-adopted Resend API surface (flagged open probe).
-**Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
+**Revision driven by**: the first certified gap review — Angle A (cold, out-of-repo; `v8_0_5_GAP_REVIEW_A.md`), verdict NEEDS ANOTHER PASS (NARROW). Folds: the Phase 0.1 frontend shell written verbatim (`index.html` / `assets/js/auth.js` / `assets/css/main.css` — the last Slice 0 files at prose depth, now carrying the design addendum's CSS-custom-property mandate and an explicit failed-sign-in branch); `disable_signup` gets a behavioral verification (the PATCH field name is unverified, so a silent failure would leave public signup open); a pre-flight external-dependencies block naming the three cross-repo reads; `aws` + `jq` + the `~/.aws` r2 profile added to the tooling check; `cancelled`/`void` given owners and triggers (Sean's 2026-07-20 call); the landmines ledger reconciled to the 20 entries the review prompts carry. (History: v8.0.1 = initial draft + two breadth rounds; v8.0.2 = Sean's Resend revision, files kept standing; v8.0.3 = post-fold breadth; v8.0.4 = self gap-hunt; v8.0.5 = two-subagent breadth round.) Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; every platform claim verified against live docs 2026-07-20 (§ Research log) except the newly-adopted Resend API surface (flagged open probe).
+**Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · `assets/docs/archive/v8_0/PROJECT_UPDATE.md` (the mandate these locked decisions come from) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
 **Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
 **If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
 
@@ -13,7 +13,7 @@
 1. **Vanilla HTML/CSS/JS frontend + TypeScript Vercel functions** (ESM — the old CommonJS constraint is gone from Vercel docs). No React/Vite/Tailwind/build step.
 2. **Supabase Postgres** is the source of truth for all runtime state; provisioned via **Supabase CLI** (org `tbehcmaddjhffderojlj`), not MCP. Daily keep-alive cron.
 3. **Supabase Auth**: admin (Sean, `app_metadata.role='admin'`) + client accounts created **in-platform** via server-side `auth.admin.createUser` (`email_confirm:true` — zero auth emails). Client onboarding = temp password shown once in admin UI + `app_metadata.must_change_password` gate + forced in-app change.
-4. **Email split-stack (revised by Sean 2026-07-20)**: **Resend** REST send (free 3k/mo, 100/day, GA) + **Cloudflare Email Routing** receive on `contract.august.style`, From `sean@contract.august.style`. Cloudflare Email Sending was researched and REJECTED for now (public beta + requires Workers Paid $5/mo) — revisit at GA; sending is isolated in `api/_lib/email.ts` so the swap is one file + DNS records. Apex mail (iCloud→Gmail) untouched — subdomain records only.
+4. **Email split-stack (revised by Sean 2026-07-20)**: **Resend** REST send (free 3k/mo, 100/day, GA) + **Cloudflare Email Routing** receive on `contract.august.style`, From `sean@contract.august.style`. Cloudflare Email Sending was researched and REJECTED for now (public beta + requires Workers Paid $5/mo) — revisit at GA; sending is isolated in `api/_lib/email.ts` so the swap is one file + DNS records. (**Boundary**: `email.ts` is the transport — the single module that talks to a provider — and it imports its message bodies from `api/_lib/emails/`. Swapping providers touches `email.ts` only; the templates don't know who sends them.) Apex mail (iCloud→Gmail) untouched — subdomain records only.
 5. **PDFs via Google Docs templates** (contract, invoice, balance): `files.copy` → `documents.batchUpdate` (replaceAllText + one `replaceImage` for the contractor signature) → `files.export` PDF → Supabase Storage. **Scope: `drive.file` ONLY** (non-sensitive — no unverified-app warning, no user cap); consequence: v8 templates are created through the app (Slice 2) since `drive.file` reaches only app-created files. OAuth app still published to Production (the 7-day Testing-mode refresh-token expiry applies regardless of scope).
 6. **Stripe Elements with Checkout Sessions** (`ui_mode:'elements'`, `mode:'payment'`, payment-only — no shipping). **No per-job Products/Prices/Coupons**: one Stripe Customer per client; each payment request = a session with ad-hoc `line_items[].price_data`; DB is truth, Stripe is ledger; native receipts via `payment_intent_data.receipt_email`.
 7. **Flexible N milestone payments** per job (`payment_requests` — date- or completion-triggered), default template 50/50.
@@ -43,8 +43,17 @@ Five execution-boundary slices. Only **Slice 0** is detailed to executable depth
 
 **Pre-flight**
 - Working dir `~/Development/contract-payments`, branch `dev`, clean tree. Branches `main`+`dev` already exist and push to `github.com:seanivore/contract-payments`.
-- Tooling verified present 2026-07-20: `vercel` 56.4.0 · `supabase` 2.100.0 · `stripe` 1.41.1 · `gh` 2.96.0 · `mkid` 1.1.0 · node v22 local (`package.json` engines targets Vercel's Node 24 runtime — the local `npm install` EBADENGINE warning is expected and harmless). Vercel CLI 56 also shows a `vercel project protection` subcommand ("show or toggle deployment protection") — needs-verification whether it covers the Vercel-Authentication toggle; if yes, Phase 0.3's dashboard step (b) becomes CLI-able. **Install wrangler** (needed for Phase 0.5): `npm i -g wrangler` then `wrangler login` (a browser-OAuth human moment — Sean, same checkpoint visit as the Resend signup). Dependency pins (`googleapis ^144` etc.) are 2026-07-20 currents — re-pin at execution if months pass.
+- Tooling verified present 2026-07-20: `vercel` 56.4.0 · `supabase` 2.100.0 · `stripe` 1.41.1 · `gh` 2.96.0 · `mkid` 1.1.0 · `aws` 2.34.18 · `jq` 1.7.1 · node v22 local (`package.json` engines targets Vercel's Node 24 runtime — the local `npm install` EBADENGINE warning is expected and harmless). Vercel CLI 56 also shows a `vercel project protection` subcommand ("show or toggle deployment protection") — needs-verification whether it covers the Vercel-Authentication toggle; if yes, Phase 0.3's dashboard step (b) becomes CLI-able. **Install wrangler** (needed for Phase 0.5): `npm i -g wrangler` then `wrangler login` (a browser-OAuth human moment — Sean, same checkpoint visit as the Resend signup). Dependency pins (`googleapis ^144` etc.) are 2026-07-20 currents — re-pin at execution if months pass.
 - `CLOUDFLARE_API_TOKEN` is exported in the shell (DNS-edit token). Resolve the zone id once: see Phase 0.4.
+- **External dependencies — three Slice 0 steps read files from OTHER repos on this machine.** They are named again in-phase, but check all three here so a missing one fails at pre-flight instead of mid-phase (all verified present 2026-07-20; values are copied into `.env.reference`, never into this doc or any committed file):
+
+  ```bash
+  test -f ~/Development/freelance-payments/.env                              # Phase 0.6: GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET
+  test -f ~/Development/360-design/.env                                      # Phase 0.7: R2_ACCOUNT_ID + R2_BUCKET_NAME
+  test -f ~/Development/freelance-payments/assets/media/signature-horvath.png # Phase 0.7: the signature asset itself
+  aws configure list --profile r2 >/dev/null                                 # Phase 0.7: the ~/.aws "r2" profile (credentials only — --endpoint-url is still required per call)
+  ```
+  (Note the first path: the GOOGLE ids live in the LEGACY repo's `.env`. This repo's own `.env` is an unrelated API-key grab-bag and has nothing to do with the build.)
 - Re-verify CLI syntax against current docs at execution time (they drift; the § Research log carries the 2026-07-20 state + sources).
 
 ### Phase 0.1 — Repo scaffold (config + minimal api + login shell)
@@ -175,9 +184,215 @@ export default async function handler(req: any, res: any) {
 }
 ```
 
-**Frontend shell** — `index.html` (login) + `assets/js/auth.js` + `assets/css/main.css`. Functional-minimal for the Slice 0 gate; real design lands in Slices 1–2 via the design addendum. `auth.js` loads supabase-js from CDN (`https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`) and calls `createClient(url, key)` with **both values hardcoded** (publishable key is safe to expose; Everlastings pattern). Neither exists until Phase 0.2 mints them, so 0.1 commits TWO sentinels — `PLACEHOLDER_SUPABASE_URL` and `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` — and 0.2's checklist ends with the patch-back commit. Then `supabase.auth.signInWithPassword({email, password})`, then `fetch('/api/auth/me', {headers:{Authorization: 'Bearer ' + session.access_token}})` and renders the returned role — that render IS the Slice 0 verification gate. If `mustChangePassword` is true, show the change-password form (`supabase.auth.updateUser({password})` — wired fully in Slice 1; Slice 0 admin account won't have the flag).
+**Frontend shell** — functional-minimal for the Slice 0 gate; the real design system lands in Slices 1–2 via the design addendum. Two things make this worth writing out rather than improvising: the **failed-sign-in branch** (a shell that fails silently on a wrong password wastes the gate visit) and the **`:root` token block**, which is where the addendum's "design tokens as CSS custom properties from day one" mandate actually lands — Slice 1's design system replaces these *values* through the same block instead of ripping out ad-hoc CSS.
 
-**Verification**: `npx tsc --noEmit` clean; `git status` shows only intended files; all committed + pushed to `dev`.
+Both Supabase values are hardcoded (the publishable key is the browser's key — safe to expose; Everlastings pattern). Neither exists until Phase 0.2 mints them, so 0.1 commits TWO sentinels and 0.2's checklist ends with the patch-back commit.
+
+**`index.html`**
+```html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contract Payments</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+  <main class="shell">
+    <h1 class="shell__title">Contract Payments</h1>
+
+    <form id="login-form" class="card">
+      <label class="field"><span>Email</span>
+        <input id="login-email" type="email" required autocomplete="username">
+      </label>
+      <label class="field"><span>Password</span>
+        <input id="login-password" type="password" required autocomplete="current-password">
+      </label>
+      <button id="login-submit" type="submit">Sign in</button>
+    </form>
+
+    <!-- Forced password change: Slice 1 wires the server side; the Slice 0 admin has no flag. -->
+    <form id="change-form" class="card" hidden>
+      <p class="note">Choose a new password to continue.</p>
+      <label class="field"><span>New password</span>
+        <input id="change-password" type="password" required minlength="12" autocomplete="new-password">
+      </label>
+      <button type="submit">Save password</button>
+    </form>
+
+    <!-- THE SLICE 0 GATE: this block rendering with role: admin is what must happen. -->
+    <section id="session" class="card" hidden>
+      <p>Signed in as <strong id="session-email"></strong></p>
+      <p>role: <strong id="session-role"></strong></p>
+      <button id="signout" type="button">Sign out</button>
+    </section>
+
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+  <script type="module" src="/assets/js/auth.js"></script>
+</body>
+</html>
+```
+
+**`assets/js/auth.js`**
+```js
+import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
+
+// Patched with real values at the end of Phase 0.2 (they don't exist until the project is created).
+const SUPABASE_URL = 'PLACEHOLDER_SUPABASE_URL';
+const SUPABASE_PUBLISHABLE_KEY = 'PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY';
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const $ = (id) => document.getElementById(id);
+
+function showError(message) { $('error').textContent = message; $('error').hidden = false; }
+function clearError() { $('error').textContent = ''; $('error').hidden = true; }
+function view(name) {
+  $('login-form').hidden = name !== 'login';
+  $('change-form').hidden = name !== 'change';
+  $('session').hidden = name !== 'session';
+}
+
+// Renders /api/auth/me — this render IS the Slice 0 verification gate.
+async function loadSession() {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) return view('login');
+
+  let me;
+  try {
+    const r = await fetch('/api/auth/me', {
+      headers: { Authorization: `Bearer ${session.access_token}` }
+    });
+    if (!r.ok) throw new Error(`/api/auth/me returned ${r.status}`);
+    me = await r.json();
+  } catch (err) {
+    // Signed in with Supabase but the function/rewrite/env is broken — say so, don't show a blank page.
+    showError(`Signed in, but the API did not confirm the session: ${err.message}`);
+    return view('login');
+  }
+
+  if (me.mustChangePassword) return view('change');
+  $('session-email').textContent = session.user.email;
+  $('session-role').textContent = me.role;
+  clearError();
+  view('session');
+}
+
+$('login-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearError();
+  $('login-submit').disabled = true;
+  try {
+    const { error } = await supabase.auth.signInWithPassword({
+      email: $('login-email').value.trim(),
+      password: $('login-password').value
+    });
+    // FAILED SIGN-IN — wrong password, unknown user, rate limit: all arrive here as `error`.
+    if (error) return showError(error.message);
+    $('login-password').value = '';
+    await loadSession();
+  } catch (err) {
+    showError(`Could not reach the auth service: ${err.message}`);   // network / CDN failure
+  } finally {
+    $('login-submit').disabled = false;
+  }
+});
+
+$('change-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  clearError();
+  const { error } = await supabase.auth.updateUser({ password: $('change-password').value });
+  if (error) return showError(error.message);
+  // Slice 1 adds the server-side flag clear via /api/auth/change-password.
+  await loadSession();
+});
+
+$('signout').addEventListener('click', async () => {
+  await supabase.auth.signOut();
+  view('login');
+});
+
+loadSession();
+```
+
+**`assets/css/main.css`**
+```css
+/* Design tokens — the only place raw values live (design addendum, mandate 2).
+   Slice 1's system replaces these VALUES through this same block; nothing below
+   hardcodes a color or a spacing step, so none of this gets thrown away. */
+:root {
+  --color-bg: #faf9f7;
+  --color-surface: #ffffff;
+  --color-ink: #1a1a18;
+  --color-ink-muted: #6b6a66;
+  --color-line: #e3e0da;
+  --color-accent: #2f5d50;
+  --color-error: #9b2c2c;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.5rem;
+
+  --space-1: 0.5rem;
+  --space-2: 1rem;
+  --space-3: 1.5rem;
+  --space-4: 2.5rem;
+
+  --radius: 6px;
+  --border: 1px solid var(--color-line);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font: var(--text-base)/1.5 var(--font-sans);
+}
+
+.shell { max-width: 26rem; margin: 0 auto; padding: var(--space-4) var(--space-2); display: grid; gap: var(--space-3); }
+.shell__title { margin: 0; font-size: var(--text-lg); font-weight: 600; }
+
+.card {
+  background: var(--color-surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+}
+.card p { margin: 0; }
+
+.field { display: grid; gap: var(--space-1); font-size: var(--text-sm); }
+.field input {
+  font: inherit;
+  padding: var(--space-1);
+  border: var(--border);
+  border-radius: var(--radius);
+  background: var(--color-bg);
+  color: inherit;
+}
+
+button {
+  font: inherit;
+  padding: var(--space-1) var(--space-2);
+  border: none;
+  border-radius: var(--radius);
+  background: var(--color-accent);
+  color: var(--color-surface);
+  cursor: pointer;
+}
+button[disabled] { opacity: 0.6; cursor: progress; }
+
+.note { font-size: var(--text-sm); color: var(--color-ink-muted); }
+.error { margin: 0; font-size: var(--text-sm); color: var(--color-error); }
+```
+
+**Verification**: `npx tsc --noEmit` clean; both sentinels present in `auth.js` and NO real Supabase values committed; `git status` shows only intended files; all committed + pushed to `dev`. (Sign-in behavior itself can't be exercised until 0.2 patches the sentinels and 0.3 deploys — it's gate items 1–2.)
 **Rollback**: git revert; nothing external touched yet.
 
 ### Phase 0.2 — Supabase: project + schema + auth config + admin user
@@ -201,7 +416,17 @@ curl -X PATCH "https://api.supabase.com/v1/projects/<REF>/config/auth" \
   -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
   -d '{"disable_signup": true}'
 ```
-(Field name verified against the Management API reference at execution time — flagged needs-verification in § Research log.) Confirm the project uses **asymmetric JWT signing keys** (new 2026 projects should default to ES256 — Dashboard → Auth → Signing Keys; if legacy HS256, migrate per docs before relying on `getClaims` local verification).
+(Field name verified against the Management API reference at execution time — flagged needs-verification in § Research log.)
+
+**Then prove it took — behaviorally, not by the 200.** The field name is unverified, and a wrong key is accepted-and-ignored: the PATCH returns success, public signup stays OPEN, and nothing downstream ever notices. That is the whole RLS-is-locked assumption gone, silently. Attempt a real signup against the publishable key and confirm it is rejected:
+```bash
+curl -s -X POST "$SUPABASE_URL/auth/v1/signup" \
+  -H "apikey: $SUPABASE_PUBLISHABLE_KEY" -H "Content-Type: application/json" \
+  -d '{"email":"signup-probe@august.style","password":"probe-not-a-real-account-0000"}'
+# EXPECT an error mentioning signups being disabled. If it instead returns a user object,
+# the field name was wrong: delete the account immediately
+# (`auth.admin.deleteUser(<id>)` with the secret key), fix the field name, re-PATCH, re-probe.
+``` (new 2026 projects should default to ES256 — Dashboard → Auth → Signing Keys; if legacy HS256, migrate per docs before relying on `getClaims` local verification).
 
 **The migration SQL** (write verbatim into `supabase/migrations/*_v8_initial_schema.sql`):
 ```sql
@@ -353,7 +578,7 @@ console.log(error ?? data.user.id);
 ```
 (`ADMIN_PASS` = Sean's choice at the checkpoint; recorded in `.env.reference` under "accounts".)
 
-**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; signing keys show ES256; **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
+**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; **the signup probe above was REJECTED** (no stray probe account left behind); signing keys show ES256; **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
 **Rollback**: `supabase projects delete <REF>` (project is empty; fully reversible at this stage).
 **Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
 
@@ -521,7 +746,12 @@ curl -s -X POST -H "Authorization: Bearer $ACCESS" -H "Content-Type: application
 # The response's "id" IS GOOGLE_APP_FOLDER_ID → capture it into .env.reference + the three
 # vercel env add scopes (it's in Phase 0.3's later-minted list; covered by the final redeploy).
 ```
-**Verification**: a refresh→access-token exchange succeeds; `files.list` with the token shows the folder; consent screen shows "In production".
+**Verification**: a refresh→access-token exchange succeeds (the `ACCESS=` call above); `files.list` shows the folder; consent screen shows "In production".
+```bash
+curl -s -H "Authorization: Bearer $ACCESS" \
+  "https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.folder'&fields=files(id,name)"
+# expect the "contract-payments" folder with the id captured as GOOGLE_APP_FOLDER_ID
+```
 **Rollback**: none needed (publishing reversible; token re-mintable; folder deletable).
 **⚠️ Landmine**: legacy template env vars (`GOOGLE_TEMPLATE_*`) stay EMPTY until Slice 2 creates the new app-owned templates — the old template docs are unreachable under `drive.file` and their content gets manually re-created (Sean copy-pastes into app-created docs, adds the `contractor-signature` dummy image; exact procedure detailed when Slice 2 is planned).
 
@@ -554,7 +784,7 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 ### Slice 0 — End-to-end verification (the gate)
 
 1. `https://dev.contract.august.style` loads the login page over HTTPS.
-2. Sean signs in with the admin account → page shows `role: admin` (i.e. `/api/auth/me` verified the JWT via `getClaims`).
+2. Sean signs in with the admin account → page shows `role: admin` (i.e. `/api/auth/me` verified the JWT via `getClaims`). Also try a deliberately WRONG password once: the page must render an error message, not fail silently — and confirm no `PLACEHOLDER_` string survives in the served `auth.js`.
 3. `curl -H "Authorization: Bearer $CRON_SECRET" https://dev.contract.august.style/api/health` → `{"ok":true}`.
 4. Test email delivered from `sean@contract.august.style` with headers showing SPF + DKIM pass and the Resend dashboard showing the domain Verified; a reply forwarded back to Gmail; apex mail unaffected.
 5. Google refresh-token exchange succeeds; app folder exists; consent screen "In production".
@@ -565,11 +795,11 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 
 ## Later (direction only — detail arrives as each slice approaches its gate)
 
-**Slice 1 — Clients & negotiation.** `/api/auth` create-client (admin-gated: `mkid --prefix cus`, `auth.admin.createUser` w/ temp password + `app_metadata:{role:'client',must_change_password:true}`, `clients` row, Stripe Customer create, temp password displayed ONCE — **credential delivery is deliberately out-of-band**: Sean passes login+temp password to the client himself; platform emails never carry passwords) + change-password (clears the flag via `admin.updateUserById`) + **reset-client-password** (admin-gated: new temp password shown once, re-sets `must_change_password` — the recovery path in a zero-auth-email design; add `/api/auth/reset-client-password` to the rewrite map). **Payment-schedule authoring lives HERE**: job creation seeds the default 50/50 `payment_requests` pair (deposit + final) and the admin form edits the milestone set (N rows: amount/kind/trigger/due-date) freely until `status` leaves `negotiating`; enforced invariant on every schedule write: `sum(payment_requests.amount_cents) = jobs.total_cents − jobs.discount_cents` (Slice 2's signing invoice is the first consumer — the schedule MUST exist before signing activation). Status transitions owned here: job creation → `draft`; admin's explicit "open to client" action → `negotiating`. `/api/jobs` create (`mkid --prefix job --family pay` — one stem per job) + field CRUD: every `update-fields` write sets `updated_by` + flips `pending_review_by` to the other party + appends an `events` row with old/new; `mark-reviewed` clears flags; `agree` records per-party agree events → both present + zero pending = `status agreed` → email to admin. **The contract-field CATALOG lives here**: a shared module (`api/_lib/contract-fields.ts`, mirrored to the frontend) defining every field_key with label/type/required/order — job creation seeds `contract_fields` rows from it, the negotiation form renders from it, and Slice 2's template placeholder set is DRAWN FROM it (never invented separately). `/api/email` inbound handler (verify `x-inbound-secret`, log, associate to client by from-addr; unmatched senders log with `client_id null`). **Deliberate scope**: inbound is log-and-forward only — negotiation itself happens IN-PLATFORM (the change-flag system); email is notification + record, not a product actor. Admin console + client portal pages over the same polished component set (design addendum becomes substantive; Claude Design collab per `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md`). Notification sends via `api/_lib/email.ts` (Resend REST; base64 attachments — verify Resend's current size cap; large PDFs go as signed Storage links instead).
+**Slice 1 — Clients & negotiation.** `/api/auth` create-client (admin-gated: `mkid --prefix cus`, `auth.admin.createUser` w/ temp password + `app_metadata:{role:'client',must_change_password:true}`, `clients` row, Stripe Customer create, temp password displayed ONCE — **credential delivery is deliberately out-of-band**: Sean passes login+temp password to the client himself; platform emails never carry passwords) + change-password (clears the flag via `admin.updateUserById`) + **reset-client-password** (admin-gated: new temp password shown once, re-sets `must_change_password` — the recovery path in a zero-auth-email design; add `/api/auth/reset-client-password` to the rewrite map). **Payment-schedule authoring lives HERE**: job creation seeds the default 50/50 `payment_requests` pair (deposit + final) and the admin form edits the milestone set (N rows: amount/kind/trigger/due-date) freely until `status` leaves `negotiating`; enforced invariant on every schedule write: `sum(payment_requests.amount_cents) = jobs.total_cents − jobs.discount_cents` (Slice 2's signing invoice is the first consumer — the schedule MUST exist before signing activation). Status transitions owned here: job creation → `draft` (**admin-only — the client sees nothing until the explicit "open to client" action**); "open to client" → `negotiating`. **Cancellation also lives here** (Sean's 2026-07-20 call): admin-only, allowed from any state except `complete` — including after signing, because clients do walk away mid-project — and it is terminal. Cancelling a job flips every `pending`/`requested` payment_request to `void` in the same transaction; `paid` rows are NEVER touched (they are the ledger record of money that actually moved), so a cancelled job can still show a real payment history. `/api/jobs` create (`mkid --prefix job --family pay` — one stem per job) + field CRUD: every `update-fields` write sets `updated_by` + flips `pending_review_by` to the other party + appends an `events` row with old/new; `mark-reviewed` clears flags; `agree` records per-party agree events → both present + zero pending = `status agreed` → email to admin. **The contract-field CATALOG lives here**: a shared module (`api/_lib/contract-fields.ts`, mirrored to the frontend) defining every field_key with label/type/required/order — job creation seeds `contract_fields` rows from it, the negotiation form renders from it, and Slice 2's template placeholder set is DRAWN FROM it (never invented separately). `/api/email` inbound handler (verify `x-inbound-secret`, log, associate to client by from-addr; unmatched senders log with `client_id null`). **Deliberate scope**: inbound is log-and-forward only — negotiation itself happens IN-PLATFORM (the change-flag system); email is notification + record, not a product actor. Admin console + client portal pages over the same polished component set (design addendum becomes substantive; Claude Design collab per `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md`). Notification sends via `api/_lib/email.ts` (Resend REST; base64 attachments — verify Resend's current size cap; large PDFs go as signed Storage links instead).
 
 **Slice 2 — Finalization, PDFs & signing.** Prefab `contract_sections` seeded at job creation (section library = evolved legacy contract template text; expanded placeholder set superseding `admin_push.py`'s maps — legacy list in project memory). v8 templates created THROUGH the app (drive.file): app creates three blank docs in `GOOGLE_APP_FOLDER_ID`, Sean pastes/format content + inserts the dummy signature image (alt text `contractor-signature`), ids → `GOOGLE_TEMPLATE_*` env. Generation: `files.copy` → one `batchUpdate` (all `replaceAllText` + `replaceImage` — objectId read from the COPY via `documents.get?fields=inlineObjects`, matched by alt text, `imageReplaceMethod:'CENTER_CROP'`, uri=`SIGNATURE_IMAGE_URL`) → `files.export` PDF (10MB cap) → Storage upload → `documents` row → temp doc deleted. Signing: `activate-signing` (status→`signing`, invoice PDF emailed w/ attachment); client review + typed-name signature (`signatures` row — populate the audit columns: `ip`/`user_agent` from the request, `document_id` = the contract-PDF `documents` row the client reviewed); contractor row auto-seeded; signed-contract PDF regenerated with both signatures → stored + emailed → **status `signed` (on signed-PDF generation); `active` arrives when the first payment lands (Slice 3)**. **The signed transition also fires the deposit**: the position-1 `kind='deposit'` payment_request flips to `requested` and the payment email goes out, linking to the checkout page at `/pay?pr=<payment_request_id>` (page itself is a Slice 3 deliverable — the email template + link shape are fixed here so Slice 3 builds to them). Helpers ported from `admin_push.py`: `format_currency`, `format_date`, payment-due math (per-request now, not per-price).
 
-**Slice 3 — Payments.** **Probe the live Stripe bundle on the deployed preview FIRST** (which init fn exists — `initCheckoutElementsSdk` per current docs; whether legacy 500-causing params behave under `customer`+elements). `/api/checkout` create-session: `ui_mode:'elements'`, `mode:'payment'`, `customer`, `line_items[0].price_data:{currency:'usd', unit_amount, product_data:{name:'Contracted work — <job.title> — Payment <n> of <N>'}}`, `payment_intent_data.receipt_email`, `metadata:{job_id, payment_request_id}`, `return_url=…?session_id={CHECKOUT_SESSION_ID}` (no `success_url` — disallowed with elements); session-status: retrieve w/ `expand:['payment_intent.latest_charge']` → validate metadata → mark paid + store `receipt_url`. `/api/webhook`: raw body → `constructEvent`; `checkout.session.completed` + `async_payment_succeeded/failed`; idempotent fulfillment (webhook AND return page both call the same guarded mark-paid). Frontend: stripe-js ≥8, `initCheckoutElementsSdk({clientSecret})`, Payment Element mount, zero `update*` over mounted elements; the checkout page lives at `/pay?pr=<payment_request_id>` (the link every payment email carries); **publishable-key selection is a hostname switch** — the static `checkout.js` hardcodes BOTH publishable keys (test + live; safe to expose) and picks by `location.hostname` (`contract.august.style` → live, anything else → test), so the no-build-step frontend survives Slice 4's key split without an extra `/api/config` function. **Webhook registration happens IN THIS SLICE, test mode**: register `https://dev.contract.august.style/api/webhook` in the Stripe dashboard (test mode) → its signing secret replaces the `"pending-slice-3"` placeholder in preview/development scopes (+ redeploy) — so webhook-vs-return-page fulfillment is exercised end-to-end long before go-live. Reminders: the daily `/api/health` cron invocation dispatches due-date emails, **deduped via `payment_requests.last_reminded_at`** (cadence decided at Slice 3 detailing — never daily-spam); a **date-triggered FINAL payment carries the same balance-PDF invoice as `mark-complete`** (paid-in-full-after-this view either way); `mark-complete` triggers completion payment requests + balance-invoice email; first `paid` payment flips job `signed → active`; final one → `complete`. stripe-node v22 / API `2026-06-24.dahlia`.
+**Slice 3 — Payments.** **Probe the live Stripe bundle on the deployed preview FIRST** (which init fn exists — `initCheckoutElementsSdk` per current docs; whether legacy 500-causing params behave under `customer`+elements). `/api/checkout` create-session: `ui_mode:'elements'`, `mode:'payment'`, `customer`, `line_items[0].price_data:{currency:'usd', unit_amount, product_data:{name:'Contracted work — <job.title> — Payment <n> of <N>'}}`, `payment_intent_data.receipt_email`, `metadata:{job_id, payment_request_id}`, `return_url=…?session_id={CHECKOUT_SESSION_ID}` (no `success_url` — disallowed with elements); session-status: retrieve w/ `expand:['payment_intent.latest_charge']` → validate metadata → mark paid + store `receipt_url`. `/api/webhook`: raw body → `constructEvent`; `checkout.session.completed` + `async_payment_succeeded/failed`; idempotent fulfillment (webhook AND return page both call the same guarded mark-paid). Frontend: stripe-js ≥8, `initCheckoutElementsSdk({clientSecret})`, Payment Element mount, zero `update*` over mounted elements; the checkout page lives at `/pay?pr=<payment_request_id>` (the link every payment email carries); **publishable-key selection is a hostname switch** — the static `checkout.js` hardcodes BOTH publishable keys (test + live; safe to expose) and picks by `location.hostname` (`contract.august.style` → live, anything else → test), so the no-build-step frontend survives Slice 4's key split without an extra `/api/config` function. **Webhook registration happens IN THIS SLICE, test mode**: register `https://dev.contract.august.style/api/webhook` in the Stripe dashboard (test mode) → its signing secret replaces the `"pending-slice-3"` placeholder in preview/development scopes (+ redeploy) — so webhook-vs-return-page fulfillment is exercised end-to-end long before go-live. Reminders: the daily `/api/health` cron invocation dispatches due-date emails, **deduped via `payment_requests.last_reminded_at`** (cadence decided at Slice 3 detailing — never daily-spam); a **date-triggered FINAL payment carries the same balance-PDF invoice as `mark-complete`** (paid-in-full-after-this view either way); `mark-complete` triggers completion payment requests + balance-invoice email; first `paid` payment flips job `signed → active`; final one → `complete`. **Voiding a single payment request** is admin-only, allowed from `pending`/`requested` only (never from `paid` — a paid row is ledger, refunds are a Stripe-side conversation), for the milestone that gets renegotiated away; the schedule-sum invariant is re-checked against the remaining non-void rows after a void. (Whole-job cancellation, which bulk-voids, is the Slice 1 action.) stripe-node v22 / API `2026-06-24.dahlia`.
 
 **Slice 4 — Go-live & retirement.** Live Stripe keys → Production scope; register the LIVE-mode webhook endpoint (`https://contract.august.style/api/webhook`) → its signing secret into `STRIPE_WEBHOOK_SECRET` production scope (test-mode endpoint/secret from Slice 3 stay serving preview/development); preview protection back ON; full agentic end-to-end on preview w/ test card; promote dev→main (first production deploy activates the cron); tag; migrate the legacy outstanding client (new client account + job + single `payment_requests` row for the balance) and collect it as the live proof; archive both legacy repos + old Vercel project; CONTRACT_PAYMENTS.md as-built sync by a fresh agent.
 
@@ -592,9 +822,12 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 13. Email is a SPLIT STACK (Sean's 2026-07-20 revision — do not re-raise all-Cloudflare): **Resend sends** (free 3k/mo / 100/day, GA; domain verified via SPF/DKIM records on the subdomain), **Cloudflare Email Routing receives** (free + GA on subdomains since Oct 2023). Cloudflare Email Sending was researched and rejected for now (public beta + Workers Paid $5/mo); the swap path is `api/_lib/email.ts` + DNS records if/when it GAs. One SPF TXT per name — merge Resend's + Routing's includes if they collide. Two human steps: Gmail destination-verify click; possibly the dashboard "Add subdomain" for routing (API surface unconfirmed). Deliverability from a brand-new subdomain is unproven — keep volume low, watch spam placement.
 14. Google `replaceAllText` is text-only — the signature goes in via a pre-placed dummy image (alt text `contractor-signature`) + `replaceImage` (`CENTER_CROP`; dummy's dimensions control final render). Read the objectId from the COPY (`documents.get?fields=inlineObjects`, match by alt text) — don't trust template objectId survival across `files.copy` (undocumented). Image URI must be publicly fetchable, ≤2kB long; PNG/JPEG/GIF only (NOT webp — so the signature bypasses the CDN's auto-webp image route and uploads as raw PNG via the R2 `aws` path).
 15. Google `drive.file` scope = non-sensitive (no unverified warning, no 100-user cap) but reaches ONLY app-created files: the working folder, all three v8 templates, and every temp copy must be created through the app. Legacy templates are unreachable — content is re-created manually into app-created docs (Slice 2). Publishing to Production is STILL required (7-day Testing token expiry is scope-independent). Tokens unused 6 months auto-revoke.
-16. `mkid` (from `~/Development/scripts`, DEV_RULES v4.5.0), never `uid`; `--family` shares one stem per job's document set; never `--uuid7` (leaks sequence). IDs must be non-sequential — that's their whole purpose.
-17. Old platform: nothing needs preserving; break any surviving symlinks/dead files freely. `new_job.py` is reference-reading only (pricing math), never imported.
-18. Token hygiene: the shell's `CLOUDFLARE_API_TOKEN` is the DNS token and **never ships to Vercel** — it's used only for local provisioning (DNS records, routing addresses). The only email credential in Vercel env is `RESEND_API_KEY`.
+16. **The production domain serves NOTHING until Slice 4's first `main` promotion.** Every dev-phase URL — the Google OAuth redirect, the inbound-worker `INBOUND_TARGET`, the test-mode webhook endpoint, every verification `curl` — targets `dev.contract.august.style`. Pointing any of them at `contract.august.style` before go-live gets a 404 from a domain with no deployment behind it.
+17. `mkid` (from `~/Development/scripts`, DEV_RULES v4.5.0), never `uid`; `--family` shares one stem per job's document set; never `--uuid7` (leaks sequence). IDs must be non-sequential — that's their whole purpose.
+18. Token hygiene: the shell's `CLOUDFLARE_API_TOKEN` is the DNS token and **never ships to Vercel** — it's used only for local provisioning (DNS records, routing addresses). The only email credential in Vercel env is `RESEND_API_KEY`. **No credential VALUES appear in any committed file** — `.env.reference` (gitignored) is the durable record; this doc and every other committed doc name paths and key names only.
+19. The `insert into storage.buckets` at the end of the Phase 0.2 migration is **needs-verification**: newer projects may reject it (the storage schema is owned by `supabase_storage_admin`). If `db push` refuses, drop that line from the migration and create the bucket once via Dashboard → Storage (private, named `documents`) — documented fallback, not a plan gap.
+20. Old platform: nothing needs preserving; break any surviving symlinks/dead files freely. `new_job.py` is reference-reading only (pricing math), never imported. Legacy-migration and compatibility concerns are settled — don't re-raise them.
+21. A Supabase Management API config PATCH with an **unrecognized field name is accepted-and-ignored** — 200 back, setting unchanged. So `disable_signup` is verified BEHAVIORALLY in Phase 0.2 (attempt a signup, expect rejection), never by the HTTP status. Apply the same rule to any security-relevant config write whose field name is flagged needs-verification: prove it took by observing the behavior it was supposed to change.
 
 ---
 
@@ -611,7 +844,8 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 ## Cross-references
 
 - Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
-- Design → `v8_0_5_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
-- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.5.0).
+- Design → `v8_0_6_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.6.0).
+- Gap-review record → `v8_0_5_GAP_REVIEW_A.md` (Angle A, cold/out-of-repo — the round this version folds; kept at its own version as the terminal record).
 - Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
 - Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.
