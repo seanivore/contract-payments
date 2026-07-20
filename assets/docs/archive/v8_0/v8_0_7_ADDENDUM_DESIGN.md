@@ -1,4 +1,4 @@
-# v8.0.6 Addendum — Design (direction-level)
+# v8.0.7 Addendum — Design (direction-level)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: direction-only by design — Slice 0 ships a functional-minimal login shell; the real design work begins with Slice 1 (admin console + client portal) and this addendum grows to exclusively-executable depth then, through the Claude Design collaboration.
@@ -14,7 +14,7 @@
 ## Surfaces inventory (what will need design, by slice)
 
 - **Slice 0**: login page (functional shell only — real treatment arrives with the system; token block established, error state visible).
-- **Slice 1**: admin dashboard (client list, job list), create-client flow (incl. the one-time temp-password reveal), contract-details form (the negotiation surface: field states for *mine/theirs/pending-review*, change-flag affordances, AND section-level add/edit/delete with the same review-flag treatment — either party, Google-Docs-suggestion feel), **payment-schedule editor** (project amount + discount, an optional booking payment, then any number of milestone rows — each amount / milestone description / date-or-manual trigger — with the running sum-vs-net-owed shown live; job cancellation lives on this screen's job too. Flexible model per locked decision 7, not a fixed split), client portal fill-in view (same form, role-filtered), notification email templates (HTML — shared visual language with the platform).
+- **Slice 1**: admin dashboard (client list, job list), create-client flow (incl. the one-time temp-password reveal), contract-details form (the negotiation surface: field states for *mine/theirs/pending-review*, change-flag affordances, AND section-level add/edit/delete with the same review-flag treatment — either party, Google-Docs-suggestion feel), **payment-schedule editor** (project amount, discount, an optional booking payment, and any number of milestone rows — each amount / milestone description / date-or-manual trigger — all editable in any order with the running sum-vs-net-owed shown live; job cancellation lives on this screen's job too. Flexible model per locked decision 7, not a fixed split), client portal fill-in view (same form, role-filtered), notification email templates (HTML — shared visual language with the platform).
 - **Slice 2**: contract section editor, contract review + typed-signature ceremony (the moment of the product — deserves weight), signing-confirmation modal, invoice/balance PDF templates (Google Docs — designed in Docs, not CSS).
 - **Slice 3**: payment screen (digital-invoice feel: amount, remaining balance, discount line), Stripe Payment Element theming (Appearance API within elements), payment confirmation.
 
