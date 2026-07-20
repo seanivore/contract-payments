@@ -1,6 +1,20 @@
-# Stripe Custom Checkout (`ui_mode: 'custom'`) — Agent Integration Guide
+# Stripe Custom Checkout → "Elements with Checkout Sessions" — Agent Integration Guide
 
-**What this is.** A drop-in reference for any project using Stripe **Custom Checkout** (`ui_mode: 'custom'` — Stripe's own UI elements, themed and embedded in *your* page; not hosted/redirect Checkout, not raw Payment Element + PaymentIntents). **Read this before writing or debugging a Custom Checkout flow.** It exists because this exact integration has been independently re-derived — and broken multiple times — across projects, always for the same two reasons. It hands you the verified-correct flow and a copy-paste browser probe so you confirm the live bundle yourself instead of trusting docs that *will* mislead you.
+**What this is.** A drop-in reference for any project embedding Stripe's own UI elements in *your* page via a Checkout Session (formerly `ui_mode: 'custom'`, **now `ui_mode: 'elements'`** — see the breaking update below; not hosted/redirect Checkout, not raw Payment Element + PaymentIntents). **Read this before writing or debugging this flow.** It exists because this exact integration has been independently re-derived — and broken multiple times — across projects. It hands you the verified flow and a copy-paste browser probe so you confirm the live bundle yourself instead of trusting docs that *will* mislead you.
+
+---
+
+## ⚠️ BREAKING UPDATE — API release 2026-03-25.dahlia (verified against live docs 2026-07-20)
+
+Stripe renamed the Checkout Session `ui_mode` enums as a **breaking change** and now brands this flow **"Elements with Checkout Sessions API."** Everything below this section was written in the `ui_mode:'custom'` / stripe-js ≤7 era — the architecture rules (elements own collection, no double-writers, probe-first) still hold; the exact names do not. What changed:
+
+1. **Enum rename (hard failure on old values):** `hosted`→`hosted_page`, `embedded`→`embedded_page`, **`custom`→`elements`**. Passing the old values to a ≥2026-03-25 API version throws a validation error at session create. Source: docs.stripe.com/changelog/dahlia/2026-03-25/updates-available-checkout-session-ui-modes.
+2. **Version pinning:** `ui_mode:'elements'` requires the API version ≥ `2026-03-25.dahlia` — either `Stripe-Version` header or an SDK that pins it (**stripe-node v22** pins `2026-06-24.dahlia`; the legacy `2025-03-31.basil` + stripe ^14 combo is two breaking trains behind). Client side needs **stripe-js ≥8** / react-stripe-js ≥5 (Clover made `initCheckout` synchronous; React imports moved to `@stripe/react-stripe-js/checkout`).
+3. **THE INIT-METHOD LANDMINE IS NOW INVERTED.** This guide's oldest rule — "use `initCheckout`, never `initCheckoutElementsSdk`" — was true for the ≤7-era bundle. Stripe's **current** build guide and quickstart show **`stripe.initCheckoutElementsSdk({ clientSecret })`** (a Promise is accepted as `clientSecret`; no `fetchClientSecret` option appears in current docs). Whether the v8 bundle still exposes `initCheckout` as a working alias is **not documented — the probe decides** (§ Probe-first, updated below). Do not carry the old rule into a new build, and do not assume the new name from docs alone either: run the probe.
+4. **Webhook API version (flag — needs verification per project):** align the webhook endpoint's API version in the Dashboard with the dahlia train when you upgrade, or event payload shapes may not match your parser. Standard Stripe upgrade practice; verify against the current webhook docs when you touch it.
+5. **Capability restrictions may have loosened (flag — verify before relying):** external notes claim the elements pipeline supports post-creation session updates (line items, metadata, adjustable quantities) and richer native handling (automatic_tax, promo validation). Treat as unverified until confirmed against current docs + the probe for your project — none of it is required by the stable architecture below.
+
+**Per-era summary:** legacy project (basil-pinned, stripe ^14, stripe-js ≤7) → the original guide below is accurate as written. New/upgraded project → `ui_mode:'elements'`, stripe-node ≥22, stripe-js ≥8, init method per probe, everything else in this guide unchanged in spirit.
 
 ---
 
@@ -8,21 +22,21 @@
 
 Stripe ships several integrations that share vocabulary ("Checkout," "Elements," "Payment Element"): hosted Checkout, embedded Checkout, Elements + PaymentIntents, and Custom Checkout. Public docs **and LLM training** blend them, so a search for "Stripe custom checkout elements" returns confidently-wrong answers for *this* flow. Two specific traps cause ~all the pain:
 
-1. **Wrong init method.** The bundle at `https://js.stripe.com/basil/stripe.js` exposes **both** `stripe.initCheckout(...)` **and** `stripe.initCheckoutElementsSdk(...)`. Docs/LLMs frequently push `initCheckoutElementsSdk`. For the Custom Checkout + `fetchClientSecret` flow the correct entry is **`stripe.initCheckout({ fetchClientSecret })`**. Because *both* exist, "the method is missing" is never your error — you'll silently use the wrong one and nothing behaves as the docs claim.
+1. **Wrong init method** *(≤7-era rule — INVERTED post-dahlia; see the breaking-update section)*. The basil-era bundle exposed **both** `stripe.initCheckout(...)` **and** `stripe.initCheckoutElementsSdk(...)`; for the old `ui_mode:'custom'` + `fetchClientSecret` flow the correct entry was **`initCheckout({ fetchClientSecret })`** while docs pushed the other. Current (stripe-js ≥8) docs show `initCheckoutElementsSdk({ clientSecret })` as the documented surface. The durable lesson isn't a method name — it's that **two lookalike entries exist and "method missing" is never your error**: the probe, not the docs, tells you which one is live for your bundle.
 
 2. **The double-writer bug (the one that costs days).** Stripe's mounted elements (`createContactDetailsElement`, `createShippingAddressElement`, `createBillingAddressElement`, `createPaymentElement`) **collect and sync their own data to the session automatically.** If you *also* call `checkout.updateShippingAddress()` / `updateBillingAddress()` (because a doc told you to), you now have **two writers for one field** → `IntegrationError: …the Payment Element may also be collecting this field` → **`confirm()` is permanently blocked.** The mounted elements own collection. **Never put an `update*` call on top of a mounted element.**
 
-**The one durable rule: probe the live bundle before you build, and lead with the probe-proven calls.** "Basil" is a moving target; exact option names drift. The *architecture* — `initCheckout({ fetchClientSecret })` + `confirm()`, elements own collection, no double-writers — is stable. Re-verify the *exact options* per project with the 5-minute probe below.
+**The one durable rule: probe the live bundle before you build, and lead with the probe-proven calls.** The release trains are a moving target (basil→clover→dahlia so far); exact method/option names drift — the init method itself has already flipped once. The *architecture* — init with the session's client secret + `confirm()`, elements own collection, no double-writers — is stable. Re-verify the *exact names and options* per project with the 5-minute probe below.
 
 ---
 
-## The verified-correct flow
+## The verified-correct flow *(as written: the ≤7 / basil era. New builds: `ui_mode:'elements'` + probe-chosen init — the composition rules below carry over)*
 
 ### Server — create the session, return the clientSecret
 
 ```ts
 const session = await stripe.checkout.sessions.create({
-  ui_mode: 'custom',
+  ui_mode: 'custom',   // ≥2026-03-25.dahlia: 'elements' (old value throws)
   mode: 'payment',
   line_items,
   allow_promotion_codes: true,
@@ -106,10 +120,11 @@ payBtn.addEventListener('click', async () => {
 Confirm the surface yourself in ~5 minutes. **Must run on a real deployed preview URL** — not `vercel dev` / localhost; the loaded bundle (and any deploy-protection/SSO) only behave correctly on a real URL. If the preview has deploy protection, use a browser already authenticated to it.
 
 ```js
-// 1) Init method check (no session needed)
+// 1) Init method check (no session needed). Post-dahlia the roles may be swapped vs the
+//    legacy rule — enumerate BOTH and let the working one win; record which for your build doc.
 const k = window._stripePublishableKey;          // or your publishable key
-typeof Stripe(k).initCheckout;                    // 'function' — USE THIS
-typeof Stripe(k).initCheckoutElementsSdk;         // also 'function' — DON'T
+typeof Stripe(k).initCheckout;                    // legacy-era entry (≤7: USE; ≥8: verify)
+typeof Stripe(k).initCheckoutElementsSdk;         // current-docs entry (≥8: likely USE — prove it)
 
 // 2) Get a clientSecret however your app does (call your create endpoint), then init + enumerate
 const c = await Stripe(k).initCheckout({ fetchClientSecret: async () => cs, elementsOptions: { appearance: { theme: 'stripe' } } });
@@ -131,7 +146,7 @@ Record the answers — they fill your build doc's "verified contract" so the bui
 
 ## Deployment notes (Vercel)
 
-- `api/*.ts` must compile to **CommonJS** (set `module`/`target` in tsconfig). ES2020 output crashes the deployed runtime and only surfaces on a real preview URL — `vercel dev` masks it.
+- `api/*.ts`: the old "must compile to CommonJS" rule is **dead** — Vercel's current docs show ESM TypeScript as the primary pattern (Node 24 default; verified 2026-07-20). Don't `require()` ESM-only deps.
 - Test on the **preview URL**, never localhost.
 - With `cleanUrls: true`, `return_url` and redirects drop `.html`.
 - Buyer order confirmation can be Stripe's native branded receipt (Dashboard → Settings → Emails + Branding) — no custom buyer email needed for v1.
