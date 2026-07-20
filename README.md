@@ -8,7 +8,7 @@
 
   + **Contract negotiation built in** — admin and client edit the same contract details with change tracking and per-party review flags until both agree; no email ping-pong of redlined docs.
   + **Client-grade PDFs from Google Docs templates** — contracts, invoices, and balance statements render from real designed templates, not HTML-to-PDF approximations.
-  + **Payments as requested, not as pre-built catalog** — flexible milestone schedule per job; each payment request becomes a Stripe Custom Checkout session on demand, with the database as the single source of truth.
+  + **Payments as requested, not as pre-built catalog** — flexible milestone schedule per job; each payment request becomes a Stripe checkout session on demand, with the database as the single source of truth.
   + **One tool, no jumping** — client accounts, contracts, signatures, invoicing emails, and payment tracking all happen inside the platform.
 
 ---
@@ -57,7 +57,7 @@ contract-payments/
 | Document                                                          | Description                                    |
 | ----------------------------------------------------------------- | ---------------------------------------------- |
 | [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                  | Complete technical reference (living doc)      |
-| [Active roadmap](assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
+| [Active roadmap](assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
 | [Agent protocols](.agents/DEV_RULES.md)                           | Cross-project workflow and naming conventions  |
 
 ---
@@ -65,9 +65,9 @@ contract-payments/
 ## Technology Stack
 
   + **Frontend**: vanilla HTML/CSS/JS (no framework, no build step)
-  + **Backend**: TypeScript Vercel serverless functions (CommonJS)
+  + **Backend**: TypeScript Vercel serverless functions (ESM)
   + **Data & auth**: Supabase (Postgres, Auth, Storage)
-  + **Payments**: Stripe Custom Checkout (`ui_mode: 'custom'`)
+  + **Payments**: Stripe Elements with Checkout Sessions (`ui_mode: 'elements'`)
   + **Documents**: Google Docs template pipeline → PDF
   + **Email**: Cloudflare Email Service (send + receive on `contract.august.style`)
   + **Infra**: Vercel (dev→preview, main→production) · Cloudflare DNS

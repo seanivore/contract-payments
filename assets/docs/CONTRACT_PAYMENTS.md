@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.0 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.1 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -53,7 +53,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 └──────────────────────────────────────────────────────────────────┘
                           ↕  fetch + Supabase JWT
 ┌──────────────────────────────────────────────────────────────────┐
-│        TYPESCRIPT VERCEL FUNCTIONS (api/, CommonJS)              │
+│        TYPESCRIPT VERCEL FUNCTIONS (api/, ESM, Node 24)          │
 │   ?_action= consolidated · verifies JWT + role per request       │
 │   auth · jobs · sign · documents · checkout · webhook · email    │
 │   health (cron) · google (oauth)   — shared code in api/_lib/    │
@@ -61,7 +61,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
         ↕ service key          ↕                     ↕
 ┌──────────────────┐  ┌──────────────────┐  ┌──────────────────────┐
 │  SUPABASE        │  │  STRIPE          │  │  GOOGLE DOCS/DRIVE   │
-│  Postgres (RLS   │  │  Custom Checkout │  │  Template copy →     │
+│  Postgres (RLS   │  │  Elements w/     │  │  Template copy →     │
 │  locked, no anon)│  │  ad-hoc price_   │  │  replace placeholders│
 │  Auth (admin +   │  │  data per pay-   │  │  → export PDF        │
 │  client users)   │  │  ment request;   │  │  (contract, invoice, │
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -111,7 +111,7 @@ Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0
 | -------- | -------------------------------------------- | -------- | --------- |
 | **v8.0** | Slice 0 — Foundation (infra, auth, schema)   | Internal | Planning  |
 | **v8.x** | Slices 1–3 — negotiation, signing, payments  | Internal | Direction |
-| **v9.0** | Go-live + legacy retirement                  | Public   | Direction |
+| **v8.x** | Slice 4 — go-live + legacy retirement        | Public   | Direction |
 
 ### Roadmap rules of thumb
 
@@ -140,7 +140,7 @@ admin creates client → creates job (status draft)
     → invoice PDF generated + emailed → client reviews + types signature
     → contractor PNG signature auto-placed → signed PDF generated, stored, emailed (status signed)
   → payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
-    → client logs in → Stripe Custom Checkout → webhook + session-status confirm
+    → client logs in → Stripe checkout (Elements) → webhook + session-status confirm
     → receipt · balance recomputed → final payment → status complete
 ```
 
@@ -151,7 +151,7 @@ admin creates client → creates job (status draft)
 Nine tables (exact SQL in the IMPLEMENT's Slice 0 migration). IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
 
 - **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
-- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents, work dates, jurisdiction, `stripe_customer_id`
+- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross; net owed = total − discount), work dates, jurisdiction (`stripe_customer_id` lives on **clients**)
 - **contract_fields** — `(job_id, field_key)` = one {{placeholder}} value; `updated_by`, `pending_review_by` review flag; change history lands in `events`
 - **contract_sections** — prefab contract body sections (contain placeholders), position-ordered, editable until `agreed`
 - **signatures** — party (contractor|client), legal name, date, signature image ref (contractor row automated)
@@ -168,11 +168,11 @@ Balance owed is **always computed** from payment_requests, never stored.
 
 Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to `?_action=` (Everlastings pattern); shared code in `api/_lib/` (not endpoints).
 
-- `auth` — me · create-client (admin) · reset-client-password
+- `auth` — me · create-client (admin) · change-password · reset-client-password (admin)
 - `jobs` — create · get · list · update-fields · mark-reviewed · update-section · agree · activate-signing · mark-complete
 - `sign` — sign · status (standalone: triggers PDF regen + email)
 - `documents` — generate · get (streams PDFs from Storage)
-- `checkout` — create-session (fetchClientSecret) · session-status
+- `checkout` — create-session (returns the session client_secret) · session-status
 - `webhook` — Stripe (standalone: raw-body signature verification)
 - `email` — inbound (POSTed by the Cloudflare Email Worker); outbound sending is `api/_lib/email.ts`, not an endpoint
 - `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment-reminders; `CRON_SECRET`-gated
@@ -228,8 +228,8 @@ To be established in Slice 1–2 via the Claude Design collaboration (`.agents/_
 
 The full ledger lives in the IMPLEMENT (landmines section) and project memory (`v8-landmines-carryover`). Headlines:
 
-  + **Stripe Custom Checkout**: `initCheckout({fetchClientSecret})`, never `initCheckoutElementsSdk`; zero `update*` calls over mounted elements; probe the live bundle on a real preview first. Legacy sessions 500'd when setting `customer_creation`/`billing_address_collection`/`phone_number_collection`.
-  + **Vercel**: `api/*.ts` must compile to CommonJS (ESM output crashes the deployed runtime; `vercel dev` masks it). Crons run production-only; an empty `CRON_SECRET` makes gated jobs silently inert.
+  + **Stripe (Elements with Checkout Sessions — renamed from `ui_mode:'custom'` in 2026-03-25.dahlia)**: `ui_mode:'elements'`; client init per current docs is `initCheckoutElementsSdk({clientSecret})` (stripe-js ≥8 — the legacy "use initCheckout" rule is inverted; `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` is stale on naming); zero `update*` calls over mounted elements; probe the live bundle on a real preview first. Legacy 500s on `customer_creation`/`billing_address_collection`/`phone_number_collection` are unexplained by current docs — re-probe before relying on them.
+  + **Vercel**: `api/*.ts` in ESM is current practice (the old must-be-CommonJS rule is dead); Node 24 default. Crons run production-only; an empty `CRON_SECRET` makes gated jobs silently inert.
   + **Supabase**: free tier pauses after ~7 idle days — the daily keepalive does a real DB read. CLI, not MCP.
   + **Google OAuth**: app published to Production, unverified (solo-admin tool); tokens also auto-revoke if unused 6 months.
   + **Verification happens on the deployed dev preview**, never `vercel dev`/localhost.
@@ -261,7 +261,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 | `SUPABASE_PUBLISHABLE_KEY`                   | Frontend auth (safe to expose)       |
 | `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` | Payments |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`     | Docs pipeline |
-| `GOOGLE_TEMPLATE_CONTRACT_ID` / `_INVOICE_ID` / `_BALANCE_ID` / `GOOGLE_TEMP_FOLDER_ID` | Templates |
+| `GOOGLE_TEMPLATE_CONTRACT_ID` / `_INVOICE_ID` / `_BALANCE_ID` / `GOOGLE_APP_FOLDER_ID` | Templates |
 | `CLOUDFLARE_EMAIL_*` (final names in IMPLEMENT) | Email Service send auth           |
 | `EMAIL_INBOUND_SECRET`                       | Email Worker → /api shared secret    |
 | `CRON_SECRET`                                | Vercel cron auth                     |
@@ -276,7 +276,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_1_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
