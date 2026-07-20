@@ -1,4 +1,4 @@
-# v8.0.4 Addendum — Design (direction-level)
+# v8.0.5 Addendum — Design (direction-level)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: direction-only by design — Slice 0 ships a functional-minimal login shell; the real design work begins with Slice 1 (admin console + client portal) and this addendum grows to exclusively-executable depth then, through the Claude Design collaboration.
@@ -22,4 +22,4 @@
 
 - Legacy `theme:'night'` Stripe appearance variables (`PaymentView.tsx`) are reference-only — v8 theming decided fresh with the design system.
 - PDF viewer (pdfjs-dist) and its chrome will be restyled, not ported (legacy config at `src/config/pdfViewer.config.json` for reference).
-- Email templates live in `api/_emails/`-style shared lib (Everlastings pattern) — plain, robust HTML; no framework.
+- Email templates live under `api/_lib/emails/` (inside the one documented-excluded `_lib` dir — don't mint a second underscore directory on the community-confirmed exclusion) — plain, robust HTML; no framework.
