@@ -1,7 +1,7 @@
-# v8.0.3 Implementation Plan — Contract-Payments Platform (clean rebuild)
+# v8.0.4 Implementation Plan — Contract-Payments Platform (clean rebuild)
 
 **Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
-**Revision driven by**: post-Resend-fold breadth round (two subagents: fold-seam + whole-doc executability) — folds: env-lifecycle rule (values take effect at deploy; final Slice 0 redeploy), zsh-safe env commands, `$ACCOUNT` resolution + routing-token-scope flag, publishable-key patch-back step in 0.2, inbound worker re-homed as a Slice 1 deliverable (Slice 0 = plain forward rule), access-token exchange curl, `SUPABASE_ACCESS_TOKEN` provenance, CNAME command unified on `domains inspect`, 0.7 rollback. (History: v8.0.1 = initial draft + two breadth rounds; v8.0.2 = Sean's Resend revision, files kept standing.) Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; every platform claim verified against live docs 2026-07-20 (§ Research log) except the newly-adopted Resend API surface (flagged open probe).
+**Revision driven by**: fresh-session self gap-hunt (machine-grounded read-back) — folds: exact legacy-env path for the Google client ids (`~/Development/freelance-payments/.env`, disambiguated from this repo's unrelated `.env`), BOTH auth.js sentinels named (`PLACEHOLDER_SUPABASE_URL` + `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY`), exact R2 key names from `~/Development/360-design/.env` (`R2_ACCOUNT_ID`/`R2_BUCKET_NAME`), `.gitignore` append trimmed against the real existing file. (History: v8.0.1 = initial draft + two breadth rounds; v8.0.2 = Sean's Resend revision, files kept standing; v8.0.3 = post-fold breadth round.) Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; every platform claim verified against live docs 2026-07-20 (§ Research log) except the newly-adopted Resend API surface (flagged open probe).
 **Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
 **Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
 **If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
@@ -110,12 +110,11 @@ Run `npm install` (creates `package-lock.json` — commit it).
 ```
 (A starting map, grown as Slices 1–3 detail; Slice 0 exercises `/api/auth/me`, `/api/health`, and both `/api/google/*` paths — the OAuth callback rewrite is load-bearing for Phase 0.6's token mint. Hobby cron floor is once/day; `/api/health` multiplexes keepalive now and payment-reminders in Slice 3, gated per-job by `CRON_SECRET`.)
 
-**`.gitignore`** — append:
+**`.gitignore`** — append (the existing file already carries `.env`, `node_modules/`, and blanket media ignores `*.png`/`*.jpg`/etc. — leave those; media ships via cdn.august.style, never the repo):
 ```
 .vercel
 .env.reference
 .env*.local
-node_modules/
 ```
 
 **`.example.env`** — replace the empty file with the full key inventory (names only, grouped by service): `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `SUPABASE_PUBLISHABLE_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REFRESH_TOKEN`, `GOOGLE_REDIRECT_URI`, `GOOGLE_TEMPLATE_CONTRACT_ID`, `GOOGLE_TEMPLATE_INVOICE_ID`, `GOOGLE_TEMPLATE_BALANCE_ID`, `GOOGLE_APP_FOLDER_ID`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_INBOUND_SECRET`, `CRON_SECRET`, `SIGNATURE_IMAGE_URL`.
@@ -176,7 +175,7 @@ export default async function handler(req: any, res: any) {
 }
 ```
 
-**Frontend shell** — `index.html` (login) + `assets/js/auth.js` + `assets/css/main.css`. Functional-minimal for the Slice 0 gate; real design lands in Slices 1–2 via the design addendum. `auth.js` loads supabase-js from CDN (`https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`), calls `supabase.auth.signInWithPassword({email, password})` with the **publishable key hardcoded** (safe to expose; Everlastings pattern — the key doesn't exist until Phase 0.2 mints it, so 0.1 commits a `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinel and 0.2's checklist ends with the patch-back commit), then `fetch('/api/auth/me', {headers:{Authorization: 'Bearer ' + session.access_token}})` and renders the returned role — that render IS the Slice 0 verification gate. If `mustChangePassword` is true, show the change-password form (`supabase.auth.updateUser({password})` — wired fully in Slice 1; Slice 0 admin account won't have the flag).
+**Frontend shell** — `index.html` (login) + `assets/js/auth.js` + `assets/css/main.css`. Functional-minimal for the Slice 0 gate; real design lands in Slices 1–2 via the design addendum. `auth.js` loads supabase-js from CDN (`https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm`) and calls `createClient(url, key)` with **both values hardcoded** (publishable key is safe to expose; Everlastings pattern). Neither exists until Phase 0.2 mints them, so 0.1 commits TWO sentinels — `PLACEHOLDER_SUPABASE_URL` and `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` — and 0.2's checklist ends with the patch-back commit. Then `supabase.auth.signInWithPassword({email, password})`, then `fetch('/api/auth/me', {headers:{Authorization: 'Bearer ' + session.access_token}})` and renders the returned role — that render IS the Slice 0 verification gate. If `mustChangePassword` is true, show the change-password form (`supabase.auth.updateUser({password})` — wired fully in Slice 1; Slice 0 admin account won't have the flag).
 
 **Verification**: `npx tsc --noEmit` clean; `git status` shows only intended files; all committed + pushed to `dev`.
 **Rollback**: git revert; nothing external touched yet.
@@ -336,7 +335,7 @@ console.log(error ?? data.user.id);
 ```
 (`ADMIN_PASS` = Sean's choice at the checkpoint; recorded in `.env.reference` under "accounts".)
 
-**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; signing keys show ES256; **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` AND the project-URL placeholder replaced with the real values, committed.
+**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; signing keys show ES256; **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
 **Rollback**: `supabase projects delete <REF>` (project is empty; fully reversible at this stage).
 **Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
 
@@ -358,7 +357,8 @@ printf '%s' "<value>" | vercel env add SUPABASE_URL production
 printf '%s' "<value>" | vercel env add SUPABASE_URL preview dev
 printf '%s' "<value>" | vercel env add SUPABASE_URL development
 # Same three-line pattern for: SUPABASE_SECRET_KEY, SUPABASE_PUBLISHABLE_KEY, CRON_SECRET (openssl rand -hex 32),
-#   GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (legacy .env) + GOOGLE_REDIRECT_URI (dev URI in preview/development,
+#   GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (from ~/Development/freelance-payments/.env — NOT this repo's
+#   .env, which is an unrelated key grab-bag) + GOOGLE_REDIRECT_URI (dev URI in preview/development,
 #   production URI in production — Phase 0.6 lists both), plus later, as minted:
 #   EMAIL_INBOUND_SECRET (openssl rand -hex 32), EMAIL_FROM (sean@contract.august.style),
 #   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
@@ -446,7 +446,7 @@ curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Typ
 
 ### Phase 0.6 — Google OAuth: drive.file scope + Production + fresh token
 
-Reuses the existing Google Cloud project/OAuth client (ids in legacy `.env` → carried into `.env.reference`).
+Reuses the existing Google Cloud project/OAuth client (ids in `~/Development/freelance-payments/.env` — the legacy repo's env, NOT this repo's `.env` — carried into `.env.reference`).
 
 1. **Console (Sean, one visit — agent preps exact clicks):** APIs & Services → OAuth consent screen: **Publishing status → "In production"** (kills the Testing 7-day refresh-token expiry; with only `drive.file` — non-sensitive — there's no warning screen and no user cap, so no verification pressure ever). Credentials → the OAuth client → **add BOTH redirect URIs**: `https://dev.contract.august.style/api/google/callback` (the Slice 0 mint host — the production domain serves NOTHING until `main` is first promoted in Slice 4) and `https://contract.august.style/api/google/callback` (for re-mints after go-live). `GOOGLE_REDIRECT_URI` env var: dev URI in preview/development scopes, production URI in production scope.
 2. **Ordering (env-lifecycle rule from Phase 0.3): the `GOOGLE_CLIENT_ID/SECRET/REDIRECT_URI` env adds were seeded in 0.3 BEFORE the first deploy; if any are missing, add them NOW, then commit `api/google.ts` and push — that one deploy ships code + env together, and only then can the mint URL work.** **`api/google.ts`** (scaffold now — 2 actions): `_action=auth` builds the consent URL with **`scope=https://www.googleapis.com/auth/drive.file` ONLY**, `access_type=offline`, `prompt=consent`; `_action=callback` exchanges the code and prints the refresh token (admin-gated: requires a valid admin JWT in Slice 1+; for the Slice 0 one-time mint it may run open on the preview and be exercised immediately, then the token is stored and the mint path is never linked in UI).
@@ -467,7 +467,8 @@ curl -s -X POST -H "Authorization: Bearer $ACCESS" -H "Content-Type: application
 
 Source: `~/Development/freelance-payments/assets/media/signature-horvath.png` (375×100, transparent, 15KB — verified). Upload per `.agents/CDN_GUIDE.md` (images route through the upload API, which converts to `.webp` — but Google Docs `replaceImage` needs **PNG/JPEG/GIF**, webp is NOT in the documented allowed list) → **upload as raw PNG via the `aws` CLI R2 path instead** (the video route works for any file):
 ```bash
-# <R2_ACCOUNT_ID> + <R2_BUCKET>: from 360-design's project env (the CDN's owning repo — R2_* keys);
+# <R2_ACCOUNT_ID> + <R2_BUCKET>: from ~/Development/360-design/.env (the CDN's owning repo) —
+#   keys R2_ACCOUNT_ID and R2_BUCKET_NAME (verified present 2026-07-20);
 #   record both into .env.reference. The ~/.aws "r2" profile holds credentials only — the
 #   endpoint-url is REQUIRED or the command targets real AWS S3.
 aws s3 cp ~/Development/freelance-payments/assets/media/signature-horvath.png \
@@ -548,7 +549,7 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 ## Cross-references
 
 - Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
-- Design → `v8_0_3_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Design → `v8_0_4_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
 - Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.5.0).
 - Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
 - Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.
