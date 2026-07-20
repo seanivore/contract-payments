@@ -1,0 +1,284 @@
+# Contract Payments Architecture Overview
+`contract.august.style`
+
+**Last Updated**: 2026-07-20 **Version**: v8.0.0 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+
+---
+
+## Executive Summary
+
+  + **Purpose**: this document provides everything a new AI instance needs to understand and work on this project effectively; it also serves as comprehensive technical documentation
+  + **Use**: read this first before making any changes; update it after non-trivial changes ship
+  + **Right now**: nothing is built. This doc describes the agreed target architecture; the IMPLEMENT is the source of truth for build order and exact commands.
+
+---
+
+## How This Doc Relates to IMPLEMENT.md
+
+`CONTRACT_PAYMENTS.md` is the **living architecture/state doc** — what *is* true about the project right now. The current `vX_Y_Z_IMPLEMENT.md` in `assets/docs/archive/vX_Y/` is the **living roadmap** — what's coming next, in detail.
+
+  + **CONTRACT_PAYMENTS.md** holds finalized architecture, the design system, file-structure references, common pitfalls, and the strategic roadmap *summary* (milestone-level only).
+  + **`vX_Y_Z_IMPLEMENT.md`** holds the active per-slice detail. As slices ship, their architectural detail migrates here.
+
+Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this doc; this doc wins over frozen past IMPLEMENTs.
+
+**Notation**: **`[spec-only]`** prefixes planned-but-unshipped sections. At v8.0.0 that is *everything below* — the prefix is stated once here rather than repeated per-section; it will be removed section-by-section as slices ship.
+
+---
+
+## Table of Contents
+
+  1. [Project Overview](#project-overview)
+  2. [Strategic Roadmap](#strategic-roadmap)
+  3. [Architecture Explained](#architecture-explained)
+  4. [Data Model](#data-model)
+  5. [API Surface](#api-surface)
+  6. [Document Pipeline](#document-pipeline)
+  7. [Email Architecture](#email-architecture)
+  8. [File Structure & Key Files](#file-structure--key-files)
+  9. [Design System & Styling](#design-system--styling)
+  10. [Common Pitfalls & Important Notes](#common-pitfalls--important-notes)
+  11. [Deployment](#deployment)
+  12. [Quick Reference](#quick-reference)
+
+---
+
+## Architecture Overview
+
+```
+┌──────────────────────────────────────────────────────────────────┐
+│                 VANILLA FRONTEND (no build step)                 │
+│   Admin console + Client portal — HTML/CSS/JS, shared polish     │
+│   supabase-js (CDN) for auth only · stripe.js for checkout       │
+└──────────────────────────────────────────────────────────────────┘
+                          ↕  fetch + Supabase JWT
+┌──────────────────────────────────────────────────────────────────┐
+│        TYPESCRIPT VERCEL FUNCTIONS (api/, CommonJS)              │
+│   ?_action= consolidated · verifies JWT + role per request       │
+│   auth · jobs · sign · documents · checkout · webhook · email    │
+│   health (cron) · google (oauth)   — shared code in api/_lib/    │
+└──────────────────────────────────────────────────────────────────┘
+        ↕ service key          ↕                     ↕
+┌──────────────────┐  ┌──────────────────┐  ┌──────────────────────┐
+│  SUPABASE        │  │  STRIPE          │  │  GOOGLE DOCS/DRIVE   │
+│  Postgres (RLS   │  │  Custom Checkout │  │  Template copy →     │
+│  locked, no anon)│  │  ad-hoc price_   │  │  replace placeholders│
+│  Auth (admin +   │  │  data per pay-   │  │  → export PDF        │
+│  client users)   │  │  ment request;   │  │  (contract, invoice, │
+│  Storage (PDFs)  │  │  payment ledger  │  │  balance)            │
+└──────────────────┘  └──────────────────┘  └──────────────────────┘
+                          ↕
+┌──────────────────────────────────────────────────────────────────┐
+│   CLOUDFLARE — DNS for august.style · Email Service on           │
+│   contract.august.style (send REST + Email Routing receive)      │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+---
+
+## Project Overview
+
+### What This Is
+
+* **A self-hosted contract-and-payments platform where the admin creates clients, negotiates contract details with them, gets contracts e-signed, and collects flexible milestone payments through Stripe.**
+
+  + Admin console: create client (login auto-provisioned), author/edit contract details, activate signing, request payments, mark complete
+  + Client portal: log in, fill in missing details, review flagged changes, sign, pay
+  + The database is the source of truth; Stripe is the payment ledger; Google Docs is the document renderer; Cloudflare carries the mail
+
+### The Core Innovation
+
+* **Contract negotiation as structured data, not document ping-pong**
+
+  + Every contract detail is a keyed field; a change by one party flags it for the other's review; "final" = zero pending flags + both parties' explicit agreement
+  + Contract sections themselves are prefab-but-editable, so one template system flexes across project and relationship types
+  + Payments are requested against the job as needed (date- or completion-triggered) rather than pre-built as a rigid Stripe catalog
+
+### Message & Purpose
+
+* **Problem**: freelance contracting scatter — contracts in one tool, signatures in another, invoices in a third, payments in a fourth, and a legacy platform that fought its own architecture (React builds, git-as-database, per-job Stripe catalogs)
+* **Solution**: one polished self-owned platform on boring, documented services
+
+---
+
+## Strategic Roadmap
+
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md` (highest-numbered = active).
+
+### Milestones
+
+| Version  | Theme                                        | Ship to  | Status    |
+| -------- | -------------------------------------------- | -------- | --------- |
+| **v8.0** | Slice 0 — Foundation (infra, auth, schema)   | Internal | Planning  |
+| **v8.x** | Slices 1–3 — negotiation, signing, payments  | Internal | Direction |
+| **v9.0** | Go-live + legacy retirement                  | Public   | Direction |
+
+### Roadmap rules of thumb
+
+- **The IMPLEMENT is the build queue** — this section names milestones; details live there.
+- **Don't read this section during execution** — the gate-cleared IMPLEMENT is the source of truth for what to build *now*.
+
+---
+
+## Architecture Explained
+
+### Key Architectural Decisions (locked 2026-07-20 — see project memory `v8-locked-decisions`)
+
+  1. **Vanilla frontend + TS functions** — no framework/build step; the legacy React build made every iterative design change a debugging session. TS stays server-side where it pays for itself.
+  2. **Supabase as source of truth** — Postgres for all runtime state (kills git-as-database), Auth for both roles, Storage for generated PDFs. RLS enabled with no anon policies; every read/write goes through `/api` with the secret key after JWT verification.
+  3. **Stripe holds almost nothing** — one Customer per client; each payment request becomes a Checkout Session with ad-hoc `line_items[].price_data`. No per-job Products/Prices/Coupons to lifecycle-manage. Discounts are job data printed on invoices, not Stripe objects.
+  4. **Google Docs stays the PDF renderer** — the client-grade quality differentiator; HTML→PDF was tried and rejected. OAuth app published to Production (kills the 7-day Testing-mode token expiry).
+  5. **All-Cloudflare email** — Email Service send + Email Routing receive on `contract.august.style`; also serves as the proving ground for the Cloudflare email stack fleet-wide.
+  6. **Status enum over timestamp-gates** — the legacy FluxGate derived routing from six timestamps; v8 uses an explicit `jobs.status` state machine plus an append-only `events` log.
+
+### How It Actually Works — the contract lifecycle
+
+```
+admin creates client → creates job (status draft)
+  → admin + client edit contract_fields (change → pending_review_by flips to other party)
+  → both agree (status agreed) → admin activates signing (status signing)
+    → invoice PDF generated + emailed → client reviews + types signature
+    → contractor PNG signature auto-placed → signed PDF generated, stored, emailed (status signed)
+  → payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
+    → client logs in → Stripe Custom Checkout → webhook + session-status confirm
+    → receipt · balance recomputed → final payment → status complete
+```
+
+---
+
+## Data Model
+
+Nine tables (exact SQL in the IMPLEMENT's Slice 0 migration). IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
+
+- **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
+- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents, work dates, jurisdiction, `stripe_customer_id`
+- **contract_fields** — `(job_id, field_key)` = one {{placeholder}} value; `updated_by`, `pending_review_by` review flag; change history lands in `events`
+- **contract_sections** — prefab contract body sections (contain placeholders), position-ordered, editable until `agreed`
+- **signatures** — party (contractor|client), legal name, date, signature image ref (contractor row automated)
+- **payment_requests** — `pay_…` id, amount, kind (deposit|scheduled|completion|final), trigger (date|manual), status (pending|requested|paid|void), Stripe session/intent refs, receipt URL
+- **documents** — kind (contract|signed_contract|invoice|balance), Google Doc file id, Storage path, sha256
+- **events** — append-only job activity log (jsonb payload)
+- **email_log** — every send/receive: direction, addresses, template key, message id, status
+
+Balance owed is **always computed** from payment_requests, never stored.
+
+---
+
+## API Surface
+
+Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to `?_action=` (Everlastings pattern); shared code in `api/_lib/` (not endpoints).
+
+- `auth` — me · create-client (admin) · reset-client-password
+- `jobs` — create · get · list · update-fields · mark-reviewed · update-section · agree · activate-signing · mark-complete
+- `sign` — sign · status (standalone: triggers PDF regen + email)
+- `documents` — generate · get (streams PDFs from Storage)
+- `checkout` — create-session (fetchClientSecret) · session-status
+- `webhook` — Stripe (standalone: raw-body signature verification)
+- `email` — inbound (POSTed by the Cloudflare Email Worker); outbound sending is `api/_lib/email.ts`, not an endpoint
+- `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment-reminders; `CRON_SECRET`-gated
+- `google` — OAuth mint/callback for the Docs refresh token
+
+Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key.
+
+---
+
+## Document Pipeline
+
+Three Google Docs templates (contract, invoice, balance — evolved from the legacy `kon/inv/bal` set, placeholder list expanded for the negotiable-fields model). Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `admin_push.py` (see project memory `legacy-platform-pointers`).
+
+---
+
+## Email Architecture
+
+- **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style` on iCloud→Gmail is untouched).
+- **Send**: Cloudflare Email Service REST from `api/_lib/email.ts`; PDFs attached from Storage; every send logged to `email_log`.
+- **Receive**: Email Routing → Email Worker → POST `/api/email?_action=inbound` (shared-secret header) + forward to Gmail.
+- **Sends in the flow**: change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment reminders (cron), completion payment request w/ balance PDF.
+
+---
+
+## File Structure & Key Files
+
+```text
+~/Development/contract-payments/
+├── index.html / admin + portal pages   # Vanilla frontend (final layout decided in Slice 2 design work)
+├── assets/
+│   ├── css/  js/                       # Hand-written styles + modules (state machine, pdf viewer, checkout)
+│   └── docs/
+│       ├── CONTRACT_PAYMENTS.md        # This doc (living architecture)
+│       └── archive/v8_0/               # v8 planning: IMPLEMENT, addenda, review prompts, gap reviews
+├── api/                                # TS Vercel functions (9 files) + _lib/ shared code
+├── supabase/                           # CLI config + migrations/
+├── vercel.json                         # Rewrites (?_action=), headers, crons
+├── .env.reference                      # Gitignored — every secret, labeled by scope (the durable record)
+└── .agents/                            # Fleet-synced protocols (DEV_RULES, Stripe guide, design docs)
+```
+
+File-level detail arrives as slices ship; the IMPLEMENT carries the exact-per-file plan.
+
+---
+
+## Design System & Styling
+
+To be established in Slice 1–2 via the Claude Design collaboration (`.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md`) and captured in `v8_x_ADDENDUM_DESIGN.md`. Standing mandate: **admin console and client portal share the same polish** — the admin experience is not a second-class internal tool. Aesthetic bar per `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md`.
+
+---
+
+## Common Pitfalls & Important Notes
+
+The full ledger lives in the IMPLEMENT (landmines section) and project memory (`v8-landmines-carryover`). Headlines:
+
+  + **Stripe Custom Checkout**: `initCheckout({fetchClientSecret})`, never `initCheckoutElementsSdk`; zero `update*` calls over mounted elements; probe the live bundle on a real preview first. Legacy sessions 500'd when setting `customer_creation`/`billing_address_collection`/`phone_number_collection`.
+  + **Vercel**: `api/*.ts` must compile to CommonJS (ESM output crashes the deployed runtime; `vercel dev` masks it). Crons run production-only; an empty `CRON_SECRET` makes gated jobs silently inert.
+  + **Supabase**: free tier pauses after ~7 idle days — the daily keepalive does a real DB read. CLI, not MCP.
+  + **Google OAuth**: app published to Production, unverified (solo-admin tool); tokens also auto-revoke if unused 6 months.
+  + **Verification happens on the deployed dev preview**, never `vercel dev`/localhost.
+
+### Things That Look Like Bugs But Aren't
+
+  1. Old `payments.august.style` DNS/platform removed — deliberate retirement; the legacy client's outstanding 2nd payment is intentionally collected through THIS platform as its live test.
+  2. No Stripe Products/Prices exist for jobs — deliberate; ad-hoc `price_data` per payment request is the design.
+
+---
+
+## Deployment
+
+  + **Platform**: Vercel — git-connected; `dev` branch → preview, `main` → production. No build step.
+  + **Custom domains**: `contract.august.style` (production) + dev preview subdomain; DNS on Cloudflare, edited via CLI.
+  + **Env**: three scopes seeded via `vercel env add` (test Stripe keys until go-live); `.env.reference` is the durable local record of every key by scope.
+  + **Preview protection**: OFF during development (agents must reach endpoints); ON before go-live.
+  + **Branch flow**: DEV_RULES § Git Branching — push `dev` freely; `main` only with explicit sign-off.
+
+---
+
+## Quick Reference
+
+### Environment Variables (target set — exact values/scopes in `.env.reference`)
+
+| Variable                                     | Purpose                              |
+| -------------------------------------------- | ------------------------------------ |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY`       | DB + Auth admin (server-only)        |
+| `SUPABASE_PUBLISHABLE_KEY`                   | Frontend auth (safe to expose)       |
+| `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` | Payments |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`     | Docs pipeline |
+| `GOOGLE_TEMPLATE_CONTRACT_ID` / `_INVOICE_ID` / `_BALANCE_ID` / `GOOGLE_TEMP_FOLDER_ID` | Templates |
+| `CLOUDFLARE_EMAIL_*` (final names in IMPLEMENT) | Email Service send auth           |
+| `EMAIL_INBOUND_SECRET`                       | Email Worker → /api shared secret    |
+| `CRON_SECRET`                                | Vercel cron auth                     |
+
+### Key Principles — **REMEMBER THIS**
+
+  1. **No code before the gap-review gate clears** — the IMPLEMENT is gate-certified first (DEV_RULES).
+  2. **DB is truth; Stripe is ledger; Docs is renderer; Cloudflare is mail** — don't let state leak into the wrong system.
+  3. **Everything through /api** — the frontend never holds a privileged key or writes the DB directly.
+
+---
+
+## Related Documentation
+
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_0_IMPLEMENT.md`
+- **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
+- **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
+
+---
+*Living doc — update after every non-trivial ship; the IMPLEMENT wins conflicts while a build is in flight.*
