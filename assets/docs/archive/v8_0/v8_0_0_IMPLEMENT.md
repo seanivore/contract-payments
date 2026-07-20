@@ -144,9 +144,9 @@ export async function requireUser(req: { headers: Record<string, string | string
 }
 ```
 
-**`api/auth.ts`** (Slice 0: `_action=me` only; create-client/change-password bodies land in Slice 1)
+**`api/auth.ts`** (Slice 0: `_action=me` only; create-client/change-password bodies land in Slice 1. Imports are extensionless — matches `moduleResolution:"bundler"`; Vercel's esbuild resolves them)
 ```ts
-import { requireUser } from './_lib/supa.js';
+import { requireUser } from './_lib/supa';
 
 export default async function handler(req: any, res: any) {
   const action = (req.query._action as string) ?? 'me';
@@ -161,7 +161,7 @@ export default async function handler(req: any, res: any) {
 
 **`api/health.ts`** (keep-alive: a REAL DB query — resets Supabase's 7-day pause timer; Vercel sends `Authorization: Bearer $CRON_SECRET` automatically for cron invocations)
 ```ts
-import { serviceClient } from './_lib/supa.js';
+import { serviceClient } from './_lib/supa';
 
 export default async function handler(req: any, res: any) {
   const auth = req.headers['authorization'];
@@ -426,9 +426,9 @@ curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_EMAIL_TOKEN" -H "Content-T
 
 Reuses the existing Google Cloud project/OAuth client (ids in legacy `.env` → carried into `.env.reference`).
 
-1. **Console (Sean, one visit — agent preps exact clicks):** APIs & Services → OAuth consent screen: **Publishing status → "In production"** (kills the Testing 7-day refresh-token expiry; with only `drive.file` — non-sensitive — there's no warning screen and no user cap, so no verification pressure ever). Credentials → the OAuth client → **add redirect URI** `https://contract.august.style/api/google/callback`.
+1. **Console (Sean, one visit — agent preps exact clicks):** APIs & Services → OAuth consent screen: **Publishing status → "In production"** (kills the Testing 7-day refresh-token expiry; with only `drive.file` — non-sensitive — there's no warning screen and no user cap, so no verification pressure ever). Credentials → the OAuth client → **add BOTH redirect URIs**: `https://dev.contract.august.style/api/google/callback` (the Slice 0 mint host — the production domain serves NOTHING until `main` is first promoted in Slice 4) and `https://contract.august.style/api/google/callback` (for re-mints after go-live). `GOOGLE_REDIRECT_URI` env var: dev URI in preview/development scopes, production URI in production scope.
 2. **`api/google.ts`** (scaffold now — 2 actions): `_action=auth` builds the consent URL with **`scope=https://www.googleapis.com/auth/drive.file` ONLY**, `access_type=offline`, `prompt=consent`; `_action=callback` exchanges the code and prints the refresh token (admin-gated: requires a valid admin JWT in Slice 1+; for the Slice 0 one-time mint it may run open on the preview and be exercised immediately, then the token is stored and the mint path is never linked in UI).
-3. Mint: visit `https://contract.august.style/api/google/auth` (production domain = registered redirect), consent, copy the refresh token → `.env.reference` + `vercel env add GOOGLE_REFRESH_TOKEN` (all 3 scopes).
+3. Mint: visit `https://dev.contract.august.style/api/google/auth` (the dev-branch domain — live from Phase 0.3/0.4; matches the registered dev redirect), consent, copy the refresh token → `.env.reference` + `vercel env add GOOGLE_REFRESH_TOKEN` (all 3 scopes).
 4. `GOOGLE_APP_FOLDER_ID`: create the app's working folder via the API with the fresh token (drive.file = app-created files only; the folder, templates, and temp copies must ALL be app-created — templates are a Slice 2 task):
 ```bash
 curl -s -X POST -H "Authorization: Bearer <access_token>" -H "Content-Type: application/json" \
