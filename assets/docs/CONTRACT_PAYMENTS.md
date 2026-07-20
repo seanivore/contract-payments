@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.5 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_5_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.6 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -22,7 +22,7 @@
 
 Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this doc; this doc wins over frozen past IMPLEMENTs.
 
-**Notation**: **`[spec-only]`** prefixes planned-but-unshipped sections. At v8.0.0 that is *everything below* — the prefix is stated once here rather than repeated per-section; it will be removed section-by-section as slices ship.
+**Notation**: **`[spec-only]`** prefixes planned-but-unshipped sections. Nothing has shipped yet, so that is *everything below* — the prefix is stated once here rather than repeated per-section; it will be removed section-by-section as slices ship.
 
 ---
 
@@ -103,15 +103,15 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_5_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
-| Version  | Theme                                        | Ship to  | Status    |
-| -------- | -------------------------------------------- | -------- | --------- |
-| **v8.0** | Slice 0 — Foundation (infra, auth, schema)   | Internal | Planning  |
-| **v8.x** | Slices 1–3 — negotiation, signing, payments  | Internal | Direction |
-| **v8.x** | Slice 4 — go-live + legacy retirement        | Public   | Direction |
+| Version  | Theme                                       | Ship to  | Status    |
+| -------- | ------------------------------------------- | -------- | --------- |
+| **v8.0** | Slice 0 — Foundation (infra, auth, schema)  | Internal | Planning  |
+| **v8.x** | Slices 1–3 — negotiation, signing, payments | Internal | Direction |
+| **v8.x** | Slice 4 — go-live + legacy retirement       | Public   | Direction |
 
 ### Roadmap rules of thumb
 
@@ -133,15 +133,26 @@ Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0
 
 ### How It Actually Works — the contract lifecycle
 
+All eight `jobs.status` values, with the exact action that causes each transition:
+
 ```
 admin creates client → creates job (status draft)
-  → admin + client edit contract_fields (change → pending_review_by flips to other party)
-  → both agree (status agreed) → admin activates signing (status signing)
+  ── draft is ADMIN-ONLY: the client sees nothing until the next step
+  → admin's explicit "open to client" action (status negotiating)
+    → both parties edit contract_fields (a change flips pending_review_by to the other party)
+  → both agree + zero pending flags (status agreed)
+  → admin activates signing (status signing)
     → invoice PDF generated + emailed → client reviews + types signature
-    → contractor PNG signature auto-placed → signed PDF generated, stored, emailed (status signed)
-  → payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
+    → contractor PNG signature auto-placed → signed PDF stored + emailed (status signed)
+    → the signed transition fires the deposit request
+  → the FIRST payment lands (status active)
+    → remaining payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
     → client logs in → Stripe checkout (Elements) → webhook + session-status confirm
-    → receipt · balance recomputed → final payment → status complete
+    → receipt · balance recomputed
+  → the FINAL payment lands (status complete)
+
+cancelled — admin-only, from any state except complete (including after signing), terminal.
+  Outstanding payment_requests go void; paid rows are never touched (they are the ledger).
 ```
 
 ---
@@ -255,16 +266,16 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ### Environment Variables (abridged by design — the IMPLEMENT's `.example.env` inventory is the complete list; exact values/scopes in `.env.reference`)
 
-| Variable                                     | Purpose                              |
-| -------------------------------------------- | ------------------------------------ |
-| `SUPABASE_URL` / `SUPABASE_SECRET_KEY`       | DB + Auth admin (server-only)        |
-| `SUPABASE_PUBLISHABLE_KEY`                   | Frontend auth (safe to expose)       |
-| `STRIPE_SECRET_KEY` / `STRIPE_PUBLISHABLE_KEY` / `STRIPE_WEBHOOK_SECRET` | Payments |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` / `GOOGLE_REFRESH_TOKEN`     | Docs pipeline |
-| `GOOGLE_TEMPLATE_CONTRACT_ID` / `_INVOICE_ID` / `_BALANCE_ID` / `GOOGLE_APP_FOLDER_ID` | Templates |
-| `RESEND_API_KEY`                             | Transactional send auth              |
-| `EMAIL_INBOUND_SECRET`                       | Email Worker → /api shared secret    |
-| `CRON_SECRET`                                | Vercel cron auth                     |
+| Variable                                                    | Purpose                           |
+| ----------------------------------------------------------- | --------------------------------- |
+| `SUPABASE_URL` / `SUPABASE_SECRET_KEY`                      | DB + Auth admin (server-only)     |
+| `SUPABASE_PUBLISHABLE_KEY`                                  | Frontend auth (safe to expose)    |
+| `STRIPE_SECRET_KEY` / `_PUBLISHABLE_KEY` / `_WEBHOOK_SECRET`| Payments                          |
+| `GOOGLE_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN`    | Docs pipeline                     |
+| `GOOGLE_TEMPLATE_*` (3) / `GOOGLE_APP_FOLDER_ID`            | Templates                         |
+| `RESEND_API_KEY`                                            | Transactional send auth           |
+| `EMAIL_INBOUND_SECRET`                                      | Email Worker → /api shared secret |
+| `CRON_SECRET`                                               | Vercel cron auth                  |
 
 ### Key Principles — **REMEMBER THIS**
 
@@ -276,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_5_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_6_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
