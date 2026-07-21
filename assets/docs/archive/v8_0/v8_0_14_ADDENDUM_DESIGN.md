@@ -1,4 +1,4 @@
-# v8.0.13 Addendum — Design (direction-level)
+# v8.0.14 Addendum — Design (direction-level)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: direction-only by design — Slice 0 ships a functional-minimal login shell; the real design work begins with Slice 1 (admin console + client portal) and this addendum grows to exclusively-executable depth then, through the Claude Design collaboration.
