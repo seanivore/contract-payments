@@ -1,7 +1,7 @@
-# v8.0.20 Implementation Plan — Contract-Payments Platform (clean rebuild)
+# v8.0.21 Implementation Plan — Contract-Payments Platform (clean rebuild)
 
 **Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
-**Revision driven by**: v8.0.20 folds Gap Review A **round 7** (record `v8_0_18_GAP_REVIEW_A.md`; verdict NARROW — the cleanest round yet: zero HIGH, all prior dispositions CONFIRMED with no regressions, and the `<ANGLE_BRACKET>` live-command-placeholder class confirmed CLOSED by a full mechanical sweep) plus its post-fold peer breadth round, and runs the **condense pass**: the accumulated per-round changelog and version-archaeology are stripped from this header, the landmines ledger's corollary labels, and the cross-references — while every command, guard, landmine RULE, locked decision, verification/rollback step, needs-verification flag, and Slice-1–4 design-pass input is preserved untouched (nothing the gate certifies was removed). Round 7's findings, all folded: the one MEDIUM = a worked, templated Resend DNS-record block (Phase 0.5 step 2 was prose — the only DNS-*write* step without a command; now a per-record hand-substitution template + count-check, one form per record TYPE — incl. the **MX** row, which Cloudflare's API requires a `priority` for: the post-fold breadth round caught that the first template covered only TXT/CNAME, the recurring all-but-one shape); plus 3 LOW = the Phase 0.2 `api-keys` re-source is now a fenced command, the four first-hand-entered `.env.reference` values now show their write mechanic, and CP's `mark-complete` entry now carries the same open-Slice-3 caveat IMPLEMENT already states. **Gate maturity**: 7 cold Angle-A rounds run; the reviewer expects fixing round 7's MEDIUM (done) to clear the packet for **READY TO BUILD** next round. The round-by-round history lives in the terminal GAP_REVIEW records (§ Cross-references), not here. **Detailed Slice-1/2/3/4 LOGIC stays deferred to the functionality-design passes** (a venue distinct from the gap-review gate). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log; Cloudflare Email-Routing-Rules API shape re-verified 2026-07-21).
+**Revision driven by**: v8.0.21 folds Gap Review A **round 8** (record `v8_0_20_GAP_REVIEW_A.md`; verdict NARROW — another clean round: zero HIGH, **all six dispositions CONFIRMED**, the `<ANGLE_BRACKET>` class still closed, and the **condense pass certified** by the cold read to have dropped nothing load-bearing) plus its post-fold peer breadth round. Round 8's findings, all folded — one class at descending stakes: **every credential/value a later command re-sources from `.env.reference` now shows its write command** (the gate-relevant gap was the Phase 0.2 Supabase publishable/secret keys — revealed but never written, then consumed by `grep -m1` in the same phase; the same 'narrated-not-written' shape recurred at the Resend key, the Google refresh token, the signature URL, and — caught by grounding the class packet-wide *past* the review's own list, the recurring all-but-one shape — the Phase 0.3 Stripe TEST keys + `EMAIL_FROM` + webhook placeholder that the Vercel seed re-sources); plus the `auth.js` sentinel patch-back now shows its `sed` command, the four first-hand-entered values name their re-run UPSERT, and the design addendum names the create-job + admin-payment surfaces it was missing. **Gate maturity**: 8 cold Angle-A rounds run; the reviewer expects this fold to clear the packet for **READY TO BUILD** next round. The round-by-round history lives in the terminal GAP_REVIEW records (§ Cross-references), not here. **Detailed Slice-1/2/3/4 LOGIC stays deferred to the functionality-design passes** (a venue distinct from the gap-review gate). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log; Cloudflare Email-Routing-Rules API shape re-verified 2026-07-21).
 **Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · `assets/docs/archive/v8_0/PROJECT_UPDATE.md` (the mandate these locked decisions come from) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
 **Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
 **If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
@@ -421,7 +421,7 @@ button[disabled] { opacity: var(--opacity-disabled); cursor: progress; }
 
 ### Phase 0.2 — Supabase: project + schema + auth config + admin user
 
-**Checkpoint with Sean first — ONE visit covers all five human items this phase needs** (they surface at different points below; batch them so Sean isn't pulled back three times): (1) **region** (record as `SUPABASE_REGION` — a region SLUG like `us-east-1`, per `supabase projects create --help`, NOT a friendly name, or `projects create` fails) + (2) **DB password** for `projects create`; (3) **`ADMIN_PASS`** for the admin-user step; (4) the one-time **Dashboard → Project Settings → API Keys secret-key reveal** (the CLI redacts `sb_secret_`); (5) minting a **Dashboard → Account → Access Tokens** PAT for `SUPABASE_ACCESS_TOKEN` (the auth-config PATCH — `supabase login` does NOT set this env var). Passwords/tokens go straight into `.env.reference`, never committed. Also confirm the org assertion from Pre-flight passed. **Record-then-source ordering (landmine 25)**: write each value into `.env.reference` as a plain `KEY=value` line the moment it exists (`SUPABASE_REGION`, `SUPABASE_DB_PASS`, `ADMIN_PASS`, `SUPABASE_ACCESS_TOKEN`; `SUPABASE_PUBLISHABLE_KEY`/`SUPABASE_SECRET_KEY` join at the API-keys reveal; **`SUPABASE_REF`/`SUPABASE_URL` are machine-captured — the ref from `create`, the URL derived from it below — not hand-entered**) — every consumer command below re-sources inline in the SAME command line, because a session `export` does not survive across an agent's separate tool-calls (`.env.reference` starts here in 0.2; Phase 0.8 finalizes it, it doesn't create it). **Correcting a value: EDIT its existing line in place — never append a second line, which `grep -m1` first-match would then shadow forever (a wrong `SUPABASE_URL` would mask its own fix); Phase 0.8's finalize is the dedup backstop.** (These four 0.2 values are the FIRST lines the file gets and are hand-entered once — write them with a `cat >> .env.reference <<'EOF' … EOF` heredoc for the batch, or a `printf 'KEY=%s\n' 'value' >> .env.reference` line each; the file is created fresh here, so no upsert/strip is needed on this first-time write; any later correction OR a from-the-top re-run of 0.2 edits the existing line in place (the rule just above) rather than re-appending — so landmine-25c's bare-`>>` trap never bites these four. The machine-appended writes in 0.3–0.7 are self-healing per landmine 25c.)
+**Checkpoint with Sean first — ONE visit covers all five human items this phase needs** (they surface at different points below; batch them so Sean isn't pulled back three times): (1) **region** (record as `SUPABASE_REGION` — a region SLUG like `us-east-1`, per `supabase projects create --help`, NOT a friendly name, or `projects create` fails) + (2) **DB password** for `projects create`; (3) **`ADMIN_PASS`** for the admin-user step; (4) the one-time **Dashboard → Project Settings → API Keys secret-key reveal** (the CLI redacts `sb_secret_`); (5) minting a **Dashboard → Account → Access Tokens** PAT for `SUPABASE_ACCESS_TOKEN` (the auth-config PATCH — `supabase login` does NOT set this env var). Passwords/tokens go straight into `.env.reference`, never committed. Also confirm the org assertion from Pre-flight passed. **Record-then-source ordering (landmine 25)**: write each value into `.env.reference` as a plain `KEY=value` line the moment it exists (`SUPABASE_REGION`, `SUPABASE_DB_PASS`, `ADMIN_PASS`, `SUPABASE_ACCESS_TOKEN`; `SUPABASE_PUBLISHABLE_KEY`/`SUPABASE_SECRET_KEY` join at the API-keys reveal; **`SUPABASE_REF`/`SUPABASE_URL` are machine-captured — the ref from `create`, the URL derived from it below — not hand-entered**) — every consumer command below re-sources inline in the SAME command line, because a session `export` does not survive across an agent's separate tool-calls (`.env.reference` starts here in 0.2; Phase 0.8 finalizes it, it doesn't create it). **Correcting a value: EDIT its existing line in place — never append a second line, which `grep -m1` first-match would then shadow forever (a wrong `SUPABASE_URL` would mask its own fix); Phase 0.8's finalize is the dedup backstop.** (These four 0.2 values are the FIRST lines the file gets and are hand-entered once — write them with a `cat >> .env.reference <<'EOF' … EOF` heredoc for the batch, or a `printf 'KEY=%s\n' 'value' >> .env.reference` line each; the file is created fresh here, so no upsert/strip is needed on this first-time write; but a later correction OR a from-the-top re-run of 0.2 must NOT reuse the heredoc (a second bare `>>` append would shadow the first under `grep -m1` first-match) — instead edit each key in place with the strip-then-append UPSERT one-liner used at every machine-append site (`{ grep -v '^KEY=' .env.reference 2>/dev/null || true; printf 'KEY=%s\n' 'value'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference`), so landmine-25c's bare-`>>` trap never bites these four. The machine-appended writes in 0.3–0.7 are self-healing per landmine 25c.)
 
 ```bash
 # $REGION + $DB_PASS re-sourced inline per command (landmine 25) — recorded as SUPABASE_REGION / SUPABASE_DB_PASS at the checkpoint.
@@ -445,11 +445,23 @@ DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); supabase
 git add supabase/ && git commit -m "feat(db): v8 initial schema — 9 tables, RLS locked [v8.0]"
 ```
 
-**Keys** — re-source the ref inline, then reveal (one fenced block, matching every sibling credential site):
+**Keys** — re-source the ref inline, reveal, and **write both keys into `.env.reference`** (every other credential site writes its value; these two are consumed by `grep -m1` before this phase ends — the secret by the admin-user `createUser`, the publishable by the signup probe — so a narrated-only "value goes into `.env.reference`" would leave the next `grep -m1` empty):
 ```bash
-REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); supabase projects api-keys --project-ref "$REF"
+# PUBLISHABLE key — printed to stdout by api-keys; capture -> guard -> UPSERT in ONE chained command
+# (landmine 25a). `--output-format json` field shape on `projects api-keys` is NEEDS-VERIFICATION (it emits
+# `.id` on `projects create`; re-confirm the jq path at execution via `supabase projects api-keys --help`).
+# FLOOR: on empty capture the guard hard-exits with the recovery command — read the sb_publishable_ value
+# from the plain table form and hand-record it (never leave SUPABASE_PUBLISHABLE_KEY unwritten):
+REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); \
+PUB=$(supabase projects api-keys --project-ref "$REF" --output-format json | jq -r '.[] | select(.name=="anon" or .name=="publishable") | .api_key'); \
+[ -n "$PUB" ] && [ "$PUB" != null ] || { echo "publishable key not captured — run 'supabase projects api-keys --project-ref \"$REF\"' (table form), read the sb_publishable_ value, hand-record SUPABASE_PUBLISHABLE_KEY= into .env.reference"; exit 1; }; \
+{ grep -v '^SUPABASE_PUBLISHABLE_KEY=' .env.reference 2>/dev/null || true; printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$PUB"; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
 ```
-This returns `sb_publishable_…` but **REDACTS `sb_secret_…`** (CLI issue #4775, new-key projects have no legacy fallback) → **one-time Dashboard reveal** (Project Settings → API Keys) — Sean or agent-with-browser; value goes into `.env.reference` + Vercel env (Phase 0.3). The project URL (`https://$REF.supabase.co`) is already derived and recorded as `SUPABASE_URL` from the captured ref above — no separate hand-entry.
+The `api-keys` call returns `sb_publishable_…` but **REDACTS `sb_secret_…`** (CLI issue #4775, new-key projects have no legacy fallback) → **one-time Dashboard reveal** (Project Settings → API Keys) — Sean or agent-with-browser. Record the revealed secret with the same UPSERT (paste it in place of the `THE_SECRET` sentinel — the doc's hand-substitution convention, like `THE_TARGET`, so the sweep reads it as a template, not a live placeholder):
+```bash
+{ grep -v '^SUPABASE_SECRET_KEY=' .env.reference 2>/dev/null || true; printf 'SUPABASE_SECRET_KEY=%s\n' 'THE_SECRET'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+```
+Both are source-re-derivable (re-running `api-keys` / the reveal returns the same key), so UPSERT is the right form (landmine 25c). `SUPABASE_SECRET_KEY` also seeds to Vercel env in Phase 0.3; `SUPABASE_PUBLISHABLE_KEY` deliberately does NOT (no function reads it, the no-build-step frontend can't read Vercel env — it lives in `.env.reference` as the probe + `auth.js` patch source only, per Phase 0.3's note). The project URL (`https://$REF.supabase.co`) is already derived and recorded as `SUPABASE_URL` from the captured ref above — no separate hand-entry.
 
 **Auth config** (hosted project — Management API, not config.toml): disable public signups. `$SUPABASE_ACCESS_TOKEN` is a **personal access token** (Dashboard → Account → Access Tokens — `supabase login` stores its own token in CLI config, NOT in this env var; mint one, record it in `.env.reference`, source inline):
 ```bash
@@ -665,6 +677,16 @@ console.log(error ?? data.user.id);
 ```
 (`ADMIN_PASS` = Sean's choice at the checkpoint; recorded in `.env.reference` under "accounts".)
 
+**Patch-back** — replace `auth.js`'s two `PLACEHOLDER_` sentinels with the real values (both now in `.env.reference` from the Keys block). `sed -i ''` is the **BSD/macOS** form (this machine — zsh on darwin; the empty `''` = no backup file); the `|` delimiter is used because `SUPABASE_URL` contains `/`. Re-source both inline (landmine 25); an agent may equivalently use its editor's exact-string replace:
+```bash
+SUPABASE_URL=$(grep -m1 '^SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_PUBLISHABLE_KEY=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$SUPABASE_PUBLISHABLE_KEY" ] || { echo "a value is empty — the Keys block did not record it; fix that before patching"; exit 1; }; \
+sed -i '' -e "s|PLACEHOLDER_SUPABASE_URL|$SUPABASE_URL|" -e "s|PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY|$SUPABASE_PUBLISHABLE_KEY|" assets/js/auth.js; \
+grep -q 'PLACEHOLDER_' assets/js/auth.js && { echo "a PLACEHOLDER_ sentinel still present — sed did not match, do NOT commit"; exit 1; } || true
+git add assets/js/auth.js && git commit -m "chore(0.2): patch auth.js Supabase sentinels with real values [v8.0]"
+```
+
 **Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; **the signup probe above was REJECTED** (no stray probe account left behind); signing keys show ES256 (or HS256 — accepted, NOT a blocker per the signing-keys note above / landmine 12; note which for the record); **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
 **Rollback**: `REF=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml); supabase projects delete "$REF"` (project is empty; fully reversible at this stage).
 **Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
@@ -672,6 +694,15 @@ console.log(error ?? data.user.id);
 ### Phase 0.3 — Vercel: project + env + domains + first deploy
 
 **Checkpoint with Sean** before project create + env writes — and in the SAME sitting, retrieve the **Stripe TEST keys**: Stripe Dashboard → Developers → API keys, test mode → copy the test secret + publishable → `.env.reference` (`STRIPE_SECRET_KEY`/`STRIPE_PUBLISHABLE_KEY`, seeded in all three scopes per locked decision 12). It is **defer-safe within Slice 0** — nothing in Slice 0 reads Stripe env — but pin it to this checkpoint so an agent doesn't pull Sean back mid-seed; it must exist before Slice 1's first Stripe-Customer create.
+
+Write the Stripe keys + the two fixed email/webhook constants into `.env.reference` **now** — all four are re-sourced by the Vercel seed below, so a narrated-only copy would pipe EMPTY values into every scope (latent: no Slice-0 consumer, but Slice 1's first Stripe-Customer create / Slice 3 checkout fail on an empty key). UPSERT each (paste the two Stripe TEST keys in place of their `THE_*` sentinels; the other two are literals):
+```bash
+{ grep -v '^STRIPE_SECRET_KEY=' .env.reference 2>/dev/null || true; printf 'STRIPE_SECRET_KEY=%s\n' 'THE_STRIPE_TEST_SECRET'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+{ grep -v '^STRIPE_PUBLISHABLE_KEY=' .env.reference 2>/dev/null || true; printf 'STRIPE_PUBLISHABLE_KEY=%s\n' 'THE_STRIPE_TEST_PUBLISHABLE'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+{ grep -v '^STRIPE_WEBHOOK_SECRET=' .env.reference 2>/dev/null || true; printf 'STRIPE_WEBHOOK_SECRET=%s\n' 'pending-slice-3'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+{ grep -v '^EMAIL_FROM=' .env.reference 2>/dev/null || true; printf 'EMAIL_FROM=%s\n' 'sean@contract.august.style'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+```
+(`STRIPE_PUBLISHABLE_KEY` is recorded here regardless of whether it also needs Vercel seeding — Slice 3's `checkout.js` hardcodes both publishable keys by hostname, so whether the Vercel env copy is ever read is a separate Slice-3 question; the `.env.reference` record is correct either way.)
 
 ```bash
 vercel login                                     # if needed (HUMAN browser moment)
@@ -737,10 +768,12 @@ CRON_SECRET=$(grep -m1 '^CRON_SECRET=' .env.reference | cut -d= -f2-); printf '%
 #   EMAIL_INBOUND_SECRET (with the inline re-source prefix shown above),
 #   GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (already copied into .env.reference by the grep line above,
 #   from ~/Development/freelance-payments/.env — NOT this repo's .env, an unrelated key grab-bag).
-#   Then the EXCEPTION — GOOGLE_REDIRECT_URI is NOT grep-once-pipe-thrice: it's per-scope, two fixed
-#   literals with no source .env. Hand-write both into .env.reference, then seed the DEV URI to
-#   `preview dev` + `development` and the PROD URI to `production` as explicit literal adds (Phase 0.6
-#   step 1 lists both URIs). Plus later, as minted:
+#   Then the EXCEPTION — GOOGLE_REDIRECT_URI is NOT grep-once-pipe-thrice and is the ONE value exempt from
+#   the "shown grep-sourced write" rule: it's per-scope, two fixed literals seeded as EXPLICIT literal adds
+#   (below), NOT re-sourced from .env.reference — so it needs no capture/UPSERT. Record both in the
+#   scope-grouped .env.reference (Phase 0.8) for durability, then seed the DEV URI to `preview dev` +
+#   `development` and the PROD URI to `production` as explicit literal adds (Phase 0.6 step 1 lists both
+#   URIs). Plus later, as minted:
 #   EMAIL_FROM (sean@contract.august.style),
 #   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
 #   GOOGLE_REFRESH_TOKEN + GOOGLE_APP_FOLDER_ID (both from Phase 0.6),
@@ -834,7 +867,10 @@ curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Typ
   -d "{\"type\":\"MX\",\"name\":\"THE_NAME\",\"content\":\"THE_CONTENT\",\"priority\":THE_PRIORITY,\"ttl\":1}"
 ```
 **COUNT-CHECK before step 3**: records you added == rows Resend showed (across ALL types — a missing MX or a short DKIM set is the easy slip). Any missing row silently leaves Resend **Pending** — and that surfaces only at the gate's SPF/DKIM check (gate item 4), after a propagation delay, not here. Then the Resend dashboard shows the domain **Verified**.
-3. Mint the API key (Resend dashboard) → `RESEND_API_KEY` into `.env.reference` + Vercel env (Phase 0.3 list).
+3. Mint the API key (Resend dashboard) → record it (UPSERT — paste the minted key in place of `THE_KEY`), then it's added to Vercel env in Phase 0.3's list; step 4's test send re-sources it from `.env.reference`:
+```bash
+{ grep -v '^RESEND_API_KEY=' .env.reference 2>/dev/null || true; printf 'RESEND_API_KEY=%s\n' 'THE_KEY'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+```
 4. Test send (the `api/_lib/email.ts` path uses this exact call):
 ```bash
 # Key was minted in the dashboard (step 3) and recorded in .env.reference — re-source inline (landmine 25):
@@ -935,7 +971,10 @@ export default async function handler(req: any, res: any) {
 }
 ```
 **Mint-window note**: the callback prints a credential on the unauthenticated preview — run the mint immediately after the deploy, copy the token, don't share the URL; Slice 1 adds the admin-JWT gate to both actions (until then the path is never linked in UI, and a leaked refresh token is revocable at myaccount.google.com/permissions + re-mintable here).
-3. Mint: visit `https://dev.contract.august.style/api/google/auth` (the dev-branch domain — live from Phase 0.3/0.4; matches the registered dev redirect), consent, copy the refresh token → `.env.reference` + `vercel env add GOOGLE_REFRESH_TOKEN` (all 3 scopes).
+3. Mint: visit `https://dev.contract.august.style/api/google/auth` (the dev-branch domain — live from Phase 0.3/0.4; matches the registered dev redirect), consent, copy the refresh token the callback prints → record it (UPSERT — paste in place of `THE_TOKEN`), then `vercel env add GOOGLE_REFRESH_TOKEN` (all 3 scopes). Step 4's folder-create block re-sources it from `.env.reference`:
+```bash
+{ grep -v '^GOOGLE_REFRESH_TOKEN=' .env.reference 2>/dev/null || true; printf 'GOOGLE_REFRESH_TOKEN=%s\n' 'THE_TOKEN'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+```
 4. `GOOGLE_APP_FOLDER_ID`: create the app's working folder via the API (drive.file = app-created files only; the folder, templates, and temp copies must ALL be app-created — templates are a Slice 2 task). Exchange the refresh token for an access token first (this same call is Verification item 1):
 ```bash
 # All four steps (three creds + the folder-create consumer) run as ONE command — a fenced block is NOT
@@ -998,7 +1037,10 @@ aws s3 cp ~/Development/freelance-payments/assets/media/signature-horvath.png \
   --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"
 curl -A "Mozilla/5.0" -sI https://cdn.august.style/media/signature-horvath.png   # expect 200 image/png
 ```
-`SIGNATURE_IMAGE_URL=https://cdn.august.style/media/signature-horvath.png` → `.env.reference` + Vercel env. (Plain-curl 403 is expected per CDN_GUIDE — spoof a browser UA to verify.)
+`SIGNATURE_IMAGE_URL` is a fixed constant — record it (UPSERT) + add to Vercel env (Phase 0.3 list). (Plain-curl 403 is expected per CDN_GUIDE — spoof a browser UA to verify.)
+```bash
+{ grep -v '^SIGNATURE_IMAGE_URL=' .env.reference 2>/dev/null || true; printf 'SIGNATURE_IMAGE_URL=%s\n' 'https://cdn.august.style/media/signature-horvath.png'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+```
 **Verification**: a browser-UA `curl -sI` returns `200 image/png` — but that proves *serving*, NOT that Google's Docs image fetcher (neither a browser nor plain curl) passes. `.agents/CDN_GUIDE.md` documents only "Cloudflare blocks plain curl" and never states the rule's SCOPE, so read that block-rule scope at execution (the agent has the repo): if it filters non-browser UAs generally, carve the CDN exception now or plan a fallback host (the R2 public/dev URL, or a Supabase public bucket) — definitive proof lands at Slice 2's first `replaceImage`.
 **Rollback** (re-source inline — this is a later tool-call, landmine 25): `R2_ACCOUNT_ID=$(grep -m1 '^R2_ACCOUNT_ID=' .env.reference | cut -d= -f2-); R2_BUCKET_NAME=$(grep -m1 '^R2_BUCKET_NAME=' .env.reference | cut -d= -f2-); aws s3 rm "s3://$R2_BUCKET_NAME/media/signature-horvath.png" --profile r2 --endpoint-url "https://$R2_ACCOUNT_ID.r2.cloudflarestorage.com"`.
 
@@ -1078,8 +1120,8 @@ Finalize by hand (gitignored — Phase 0.1) — the file **exists since Phase 0.
 ## Cross-references
 
 - Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
-- Design → `v8_0_20_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Design → `v8_0_21_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
 - Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.7.0).
-- Gap-review records (each kept at its own version as a terminal record) → `v8_0_18_GAP_REVIEW_A.md` (Angle A round 7) · `v8_0_16_GAP_REVIEW_A.md` (round 6) · `v8_0_14_GAP_REVIEW_A.md` (round 5) · `v8_0_12_GAP_REVIEW_A.md` (round 4) · `v8_0_10_GAP_REVIEW_A.md` (round 3) · `v8_0_8_GAP_REVIEW_A.md` (round 2) · `v8_0_5_GAP_REVIEW_A.md` (round 1).
+- Gap-review records (each kept at its own version as a terminal record) → `v8_0_20_GAP_REVIEW_A.md` (Angle A round 8) · `v8_0_18_GAP_REVIEW_A.md` (round 7) · `v8_0_16_GAP_REVIEW_A.md` (round 6) · `v8_0_14_GAP_REVIEW_A.md` (round 5) · `v8_0_12_GAP_REVIEW_A.md` (round 4) · `v8_0_10_GAP_REVIEW_A.md` (round 3) · `v8_0_8_GAP_REVIEW_A.md` (round 2) · `v8_0_5_GAP_REVIEW_A.md` (round 1).
 - Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
 - Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.
