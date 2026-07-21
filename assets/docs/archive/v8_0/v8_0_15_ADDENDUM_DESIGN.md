@@ -1,4 +1,4 @@
-# v8.0.14 Addendum — Design (direction-level)
+# v8.0.15 Addendum — Design (direction-level)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: direction-only by design — Slice 0 ships a functional-minimal login shell; the real design work begins with Slice 1 (admin console + client portal) and this addendum grows to exclusively-executable depth then, through the Claude Design collaboration.
@@ -15,11 +15,11 @@
 
 - **Slice 0**: login page (functional shell only — real treatment arrives with the system; token block established, error state visible).
 - **Slice 1**: admin dashboard (client list, job list), create-client flow (incl. the one-time temp-password reveal), contract-details form (the negotiation surface: field states for *mine/theirs/pending-review*, change-flag affordances, AND section-level add/edit/delete with the same review-flag treatment — either party, Google-Docs-suggestion feel), **payment-schedule editor** (project amount, discount, an optional booking payment, and any number of milestone rows — each amount / milestone description / date-or-manual trigger — all editable in any order with the running sum-vs-net-owed shown live; job cancellation lives on this screen's job too. Flexible model per locked decision 7, not a fixed split), client portal fill-in view (same form, role-filtered), notification email templates (HTML — shared visual language with the platform).
-- **Slice 2**: contract section editor, contract review + typed-signature ceremony (the moment of the product — deserves weight), signing-confirmation modal, invoice/balance PDF templates (Google Docs — designed in Docs, not CSS).
+- **Slice 2**: contract section editor, contract review + typed-signature ceremony (the moment of the product — deserves weight; the client's PDF **reading experience** — an embedded `pdfjs-dist` reviewer vs. opening the `documents.get` signed URL browser-native — is decided here, see Carry-forward), signing-confirmation modal, invoice/balance PDF templates (Google Docs — designed in Docs, not CSS).
 - **Slice 3**: payment screen (digital-invoice feel: amount, remaining balance, discount line), Stripe Payment Element theming (Appearance API within elements), payment confirmation.
 
 ## Carry-forward notes
 
 - Legacy `theme:'night'` Stripe appearance variables (`PaymentView.tsx`) are reference-only — v8 theming decided fresh with the design system.
-- PDF viewer (pdfjs-dist) and its chrome will be restyled, not ported (legacy config at `src/config/pdfViewer.config.json` for reference).
+- PDF reading experience for the client's contract-review step is a **Slice-2 design-pass input** (neither architecture doc commits yet — `documents.get` returns only a short-lived signed Storage URL): either embed a `pdfjs-dist` reviewer (inline-annotation feel; its chrome restyled, not ported — legacy config at `src/config/pdfViewer.config.json` for reference) OR open the signed URL browser-native in a new tab. Undetermined until Slice 2 chooses; the pdfjs config is reference-only if the embed path is taken.
 - Email templates live under `api/_lib/emails/` (inside the one documented-excluded `_lib` dir — don't mint a second underscore directory on the community-confirmed exclusion) — plain, robust HTML; no framework.
