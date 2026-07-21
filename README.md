@@ -45,7 +45,7 @@ contract-payments/
 │   └── docs/             # CONTRACT_PAYMENTS.md (architecture) + archive/ (versioned planning)
 ├── public assets (html/css/js)   # Vanilla frontend — admin console + client portal
 ├── supabase/             # CLI-managed config + SQL migrations
-└── vercel.json           # Rewrites, headers, crons
+└── vercel.json           # Rewrites, crons
 ```
 
 **Full documentation**: [assets/docs/CONTRACT_PAYMENTS.md](assets/docs/CONTRACT_PAYMENTS.md)
@@ -57,7 +57,7 @@ contract-payments/
 | Document                                                          | Description                                    |
 | ----------------------------------------------------------------- | ---------------------------------------------- |
 | [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                  | Complete technical reference (living doc)      |
-| [Active roadmap](assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
+| [Active roadmap](assets/docs/archive/v8_0/v8_0_10_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
 | [Agent protocols](.agents/DEV_RULES.md)                           | Cross-project workflow and naming conventions  |
 
 ---

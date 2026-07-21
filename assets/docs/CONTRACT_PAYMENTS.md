@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.9 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.10 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_10_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_10_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -269,7 +269,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 | Variable                                                    | Purpose                           |
 | ----------------------------------------------------------- | --------------------------------- |
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY`                      | DB + Auth admin (server-only)     |
-| `SUPABASE_PUBLISHABLE_KEY`                                  | Frontend auth (safe to expose)    |
+| `SUPABASE_PUBLISHABLE_KEY`                                  | Frontend auth — local record only |
 | `STRIPE_SECRET_KEY` / `_PUBLISHABLE_KEY` / `_WEBHOOK_SECRET`| Payments                          |
 | `GOOGLE_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN`    | Docs pipeline                     |
 | `GOOGLE_TEMPLATE_*` (3) / `GOOGLE_APP_FOLDER_ID`            | Templates                         |
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_10_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
