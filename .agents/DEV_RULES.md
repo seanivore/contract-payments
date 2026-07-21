@@ -84,13 +84,14 @@ Breadth passes are useful early. **They are not the gate.** The line is no longe
 
 ### Access determines what a reviewer can even find
 
-A reviewer can only catch what its *access* lets it see. Run all three angles at least once — complementary, not redundant:
+A reviewer can only catch what its *access* lets it see. Run A/B/C at least once — complementary, not redundant — and D per its artifact test (§ *Angles*):
 
 | Angle                           | Access                         | The only thing it can truly test                                                                               |
 | ------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | **A — Cold / self-containment** | the plan doc ONLY, **no repo** | Is it *actually* exclusively executable? Anywhere it must open a file, guess, or recall is a defect.           |
 | **B — Fidelity**                | plan + repo                    | Do the quoted before/after blocks match the real code? Will edits apply cleanly?                               |
 | **C — Integration**             | plan + repo + architecture doc | Does it fit the wider system (scoping, idempotency, resource caps, conventions, AR conflicts, stale pointers)? |
+| **D — Contract seam**           | plan + repo + design addendum  | Does the payload contract line up surface↔endpoint (pre-design), or the UI honor the addendum (render)?        |
 
 The **cold / no-repo** reviewer is the only one that can *prove* self-containment — it physically cannot fill a gap from the code, so wherever it gets stuck is exactly where your builder would have to guess. A subagent inside your session can never be angle A. Non-Claude tools are excellent at A (paste the doc, no repo). B, C, and D run as fresh-context instances in the repo — human-launched windows or orchestrator-spawned peer agents under the § *Running the gate with peer agents* guardrails.
 
@@ -156,7 +157,7 @@ When the gate opens, the orchestrator **generates a `vX_Y_Z_REVIEW_PROMPTS.md`**
 Run angle A in a no-repo tool; B/C/D in fresh repo instances.
 
 ```
-You are a senior engineer doing a pre-build gap review. Effort: maximum. Do NOT change code or existing docs — your only output is your findings (write them to `[vX_Y_Z_GAP_REVIEW_<A|B|C>.md]`, or print the full file contents if you have no filesystem).
+You are a senior engineer doing a pre-build gap review. Effort: maximum. Do NOT change code or existing docs — your only output is your findings (write them to `[vX_Y_Z_GAP_REVIEW_<A|B|C|D>.md]`, or print the full file contents if you have no filesystem).
 
 CONTEXT
 - `[path to the IMPLEMENT]` is a packet a FRESH agent will execute against [this repo / from the doc alone], then test on [preview]. It is meant to be "exclusively executable": it embeds the exact current code and exact replacement for every edit, so the builder only LOCATES and APPLIES — never DISCOVERS or DECIDES.
@@ -166,6 +167,7 @@ ANGLE — [pick one]
 - A (cold / no-repo): you get ONLY the doc; its absence of a repo is the point. Find every place you'd have to open a file, guess, recall a library's behavior, or make a decision the doc didn't make for you.
 - B (fidelity): open the files the doc edits; verify every before-block matches the repo and every after-block applies cleanly.
 - C (integration): read `[architecture doc]` first; hunt system-fit gaps ([scoping], [idempotency], [resource caps], AR conflicts, stale pointers).
+- D (contract seam — ONE charge per block, chosen by the generator's artifact test): contract charge — trace every surface↔endpoint both directions ([machine-called endpoints exempt]) + the handoff-executable test; OR render charge — the built/specced UI against the design addendum (renders right, accessible, responsive).
 
 OUTPUT
 - A gap list RANKED by how likely each is to derail the build: location, what's wrong/missing, the concrete fix.
@@ -182,7 +184,7 @@ A reviewer who already saw draft v1 unconsciously fills gaps from memory instead
 
 Peer agents (spawned subagents) get a **fresh context** — they share none of the orchestrator's conversation state — and they inherit the **orchestrator session's model + effort**, so a gate round is only as strong as the session that fires it: fire gate rounds from a max-effort session. That makes peers gate-grade for the repo angles, under five non-negotiable guardrails (each compensates for a specific thing the human-launched flow provided for free):
 
-1. **The verbatim block IS the entire prompt.** Copy the angle's block out of `REVIEW_PROMPTS` byte-for-byte — nothing prepended, appended, or trimmed. An orchestrator authoring or "tightening" a reviewer's prompt is the conflict-of-interest leak, and the counter-reflex lines are the first thing a tidy-up deletes.
+1. **The verbatim block IS the entire prompt.** Copy the angle's block out of `REVIEW_PROMPTS` byte-for-byte — nothing prepended, appended, or trimmed. (Generating the standing `REVIEW_PROMPTS` file at fold time is the mandated, human-visible step — § *The reviewer prompts*; the leak is ad-libbing at SPAWN time, off the audited artifact.) An orchestrator "tightening" a reviewer's prompt at launch is the conflict-of-interest leak, and the counter-reflex lines are the first thing a tidy-up deletes.
 2. **New instance per pass** — unchanged from the human-launched rule.
 3. **Independent findings transport.** The reviewer writes its own `vX_Y_Z_GAP_REVIEW_<angle>.md`; the human reads the FILE, never the orchestrator's summary of it; in chat the orchestrator quotes verdict lines verbatim, never paraphrased.
 4. **Every launched pass is numbered and its report kept standing — none discarded** (a crashed pass is recorded as crashed). This kills verdict-shopping — re-rolling reviewers until one comes back clean; the standing rigor trail is the audit log the human can count.
@@ -425,7 +427,7 @@ Two integration facts stay here: CD's output is design that then gets **gap-revi
 
 **Read first (no exceptions):** `docs/PROJECT_NAME.md` → `README.md` → the highest-numbered `vX_Y_Z_IMPLEMENT.md` (your executable guide if it's gate-cleared, your working plan if you're still planning) → `.agents/PROJECT_LESSONS.md` (skim).
 
-**If you're planning, the gap-gate IS the job:** draft → fresh-instance review (3 angles) → fold → repeat → human approves → execute. **No code before the gate.**
+**If you're planning, the gap-gate IS the job:** draft → fresh-context review (angles A/B/C, + D by artifact test) → fold → repeat → human approves → execute. **No code before the gate.**
 
 **As you work:** commit often — per file, descriptive — so git holds the progress; if the plan is wrong, stop + surface + fold it into the next IMPLEMENT revision (don't silently patch); confirm via `git diff` before commit.
 
@@ -438,7 +440,7 @@ Two integration facts stay here: CD's output is design that then gets **gap-revi
 - create archive dirs at major-version level (`v3_0/`, never `v3/`);
 - put reference content in the IMPLEMENT (→ PROJECT_NAME / archive/resources);
 - pass-through fixes between execution chunks;
-- **self-certify the plan, or substitute in-session subagents for the fresh-instance gap-review gate.**
+- **self-certify the plan, or run ad-hoc in-session reviewers as the gate** — a peer pass counts ONLY under the five § *Running the gate with peer agents* guardrails (verbatim block as the entire prompt, new instance per pass, own findings file the human reads raw, every pass kept standing, human-kicked round); angle A is always external/no-repo.
 
 ---
 
