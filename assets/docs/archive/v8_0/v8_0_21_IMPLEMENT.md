@@ -451,9 +451,11 @@ git add supabase/ && git commit -m "feat(db): v8 initial schema — 9 tables, RL
 # (landmine 25a). `--output-format json` field shape on `projects api-keys` is NEEDS-VERIFICATION (it emits
 # `.id` on `projects create`; re-confirm the jq path at execution via `supabase projects api-keys --help`).
 # FLOOR: on empty capture the guard hard-exits with the recovery command — read the sb_publishable_ value
-# from the plain table form and hand-record it (never leave SUPABASE_PUBLISHABLE_KEY unwritten):
+# from the plain table form and hand-record it (never leave SUPABASE_PUBLISHABLE_KEY unwritten). `| head -n1`
+# keeps the capture single-line even if a project ever carried BOTH a legacy `anon` and a new `publishable`
+# key — a fresh sb_-only project (landmine 12) matches exactly one row, so it's belt-and-suspenders:
 REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); \
-PUB=$(supabase projects api-keys --project-ref "$REF" --output-format json | jq -r '.[] | select(.name=="anon" or .name=="publishable") | .api_key'); \
+PUB=$(supabase projects api-keys --project-ref "$REF" --output-format json | jq -r '.[] | select(.name=="anon" or .name=="publishable") | .api_key' | head -n1); \
 [ -n "$PUB" ] && [ "$PUB" != null ] || { echo "publishable key not captured — run 'supabase projects api-keys --project-ref \"$REF\"' (table form), read the sb_publishable_ value, hand-record SUPABASE_PUBLISHABLE_KEY= into .env.reference"; exit 1; }; \
 { grep -v '^SUPABASE_PUBLISHABLE_KEY=' .env.reference 2>/dev/null || true; printf 'SUPABASE_PUBLISHABLE_KEY=%s\n' "$PUB"; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
 ```
