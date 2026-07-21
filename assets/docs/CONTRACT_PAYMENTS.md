@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.0.16 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_16_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-21 **Version**: v8.0.17 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_17_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_16_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_17_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -144,7 +144,7 @@ admin creates client → creates job (status draft)
   → admin activates signing (status signing)
     → invoice PDF generated + emailed → client reviews + types signature
     → contractor PNG signature auto-placed → signed PDF stored + emailed (status signed)
-    → the signed transition fires the first payment request (the optional booking payment if one was authored, else the first milestone)
+    → the signed transition fires the first payment request (the optional booking payment if one was authored, else the first milestone) (edge case pending Slice-1 design pass — see IMPLEMENT)
   → the FIRST payment lands (status active)
     → remaining payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
     → client logs in → Stripe checkout (Elements) → webhook + session-status confirm
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_16_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_17_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
