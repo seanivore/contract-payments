@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.0.12 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_12_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-21 **Version**: v8.0.13 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_13_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_12_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_13_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -180,7 +180,7 @@ Balance owed is **always computed** from payment_requests, never stored.
 Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to `?_action=` (Everlastings pattern); shared code in `api/_lib/` (not endpoints).
 
 - `auth` — me · create-client (admin) · change-password · reset-client-password (admin)
-- `jobs` — create · get · list · update-fields · mark-reviewed · update-section · agree · activate-signing · mark-complete
+- `jobs` — create · get · list · update-fields · mark-reviewed · update-section (+ add/delete-section — full section CRUD, enumerated as Slice 1–2 details it) · agree · activate-signing · request-payment (admin: fires a pending **manual**-trigger `payment_request` → `requested` + payment email) · mark-complete
 - `sign` — sign (client submits typed name + date → writes the `signatures` row, auto-seeds the contractor row, regenerates the signed-contract PDF, emails it) · status (the exact split between `sign` and a standalone `status` action — and what `status` reports — is a Slice-2 detail, pinned when Slice 2 is detailed)
 - `documents` — generate · get (returns a short-lived signed Storage URL — PDFs are never streamed through functions; 4.5MB body cap)
 - `checkout` — create-session (returns the session client_secret) · session-status
@@ -189,7 +189,7 @@ Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to 
 - `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment-reminders; `CRON_SECRET`-gated
 - `google` — OAuth mint/callback for the Docs refresh token
 
-Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key.
+Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key. (Exception during **Slice 0 only**: `/api/google`'s auth/callback run UNGATED for the one-time OAuth mint; Slice 1 adds the admin-JWT gate — see the IMPLEMENT's Phase 0.6 mint-window note.)
 
 ---
 
@@ -212,7 +212,7 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 
 ```text
 ~/Development/contract-payments/
-├── index.html / admin + portal pages   # Vanilla frontend (final layout decided in Slice 2 design work)
+├── index.html / admin + portal pages   # Vanilla frontend (final layout decided in Slice 1–2 design work)
 ├── assets/
 │   ├── css/  js/                       # Hand-written styles + modules (state machine, pdf viewer, checkout)
 │   └── docs/
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_12_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_13_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
