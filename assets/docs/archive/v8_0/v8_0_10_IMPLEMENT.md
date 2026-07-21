@@ -1,7 +1,7 @@
-# v8.0.9 Implementation Plan — Contract-Payments Platform (clean rebuild)
+# v8.0.10 Implementation Plan — Contract-Payments Platform (clean rebuild)
 
 **Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
-**Revision driven by**: v8.0.9 folds **Gap Review A round 2** (cold/out-of-repo, on the v8.0.8 packet — record: `v8_0_8_GAP_REVIEW_A.md`): all seven round-1 folds CONFIRMED closed, both targeted SQL hunts (invariant-vs-default, two-owner transitions) clean; verdict NEEDS ANOTHER PASS (NARROW) on 2 MEDIUM + 4 LOW. Folded: Phase 0.2's session-minted env (`$DB_PASS`, `$SUPABASE_ACCESS_TOKEN`, the signup-probe vars, the admin-script env) is now **inline-sourced from `.env.reference` in the same command** — the CRON_SECRET tool-call-shell fix applied phase-wide (new landmine 25; the reviewer's extension of this to `$CLOUDFLARE_API_TOKEN` was REFUTED on-machine: that token is profile-exported from `~/.zshrc`, so it DOES persist into every tool-call shell); `CONTRACT_PAYMENTS.md`'s stale "guarded so discount can't exceed total" synced to the signing-activation invariant; `SUPABASE_PUBLISHABLE_KEY` dropped from the Vercel env seed (no consumer — the no-build-step frontend never reads Vercel env; kept in `.env.reference`/`.example.env`); the section-DELETE review path pinned to `events` (a hard-deleted row has no flag to carry) and `contract_sections.position`'s deliberately-non-unique ordering documented — both named Slice-2 design-pass inputs; the first-payment-selection rule (first-by-position vs deposit-if-authored can diverge) flagged to the Slice-1 design pass; the load-bearing `[hidden] !important` got its constraint comment. **Detailed payment + section-editing LOGIC stays deferred to the Slice-1/2 functionality-design passes** (a design venue distinct from the gap-review gate). Prior rounds, compressed: v8.0.8 = second breadth round + apex-hybrid clarification + decision-13 numbering + discount-CHECK drop; v8.0.7 = first breadth round + the payment-model correction (fully flexible schedule replaces the mis-filed legacy 50/50; either-party section CRUD); v8.0.6 = A round-1 fold; v8.0.1–v8.0.5 = draft + pre-gate rounds (Resend revision, self gap-hunt, breadth). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log).
+**Revision driven by**: v8.0.10 folds the POST-FOLD PEER BREADTH round on the v8.0.9 packet (owner-journey + integration/fidelity, both NARROW, converging on one headline): the **landmine-25 inline-source discipline is now PACKET-WIDE**, not just Phase 0.2 — Phase 0.3's generated-secrets block mints + appends to `.env.reference` atomically and every seed re-sources inline (the old `export`-then-pipe form could seed an EMPTY `CRON_SECRET` into all three scopes: silently inert per landmine 8, surfacing as the gate's misleading 401); Phase 0.5's Resend test-send + destination-add, Phase 0.4's delete-by-id, and Phase 0.6's verification curl all re-source or re-mint inline (`CLOUDFLARE_ZONE_ID`/`CLOUDFLARE_ACCOUNT_ID` recorded to `.env.reference` at first resolve); `vercel link` carries its explicit flags in the 0.3 block (landmine 22); `db push` carries `-p` inline-sourced (whether `link -p` stores the password durably is needs-verification); the Phase 0.2 gate item accepts HS256 per landmine 12; DEV_RULES citation → v4.7.0; README/CONTRACT_PAYMENTS cosmetic syncs. **v8.0.9** folded **Gap Review A round 2** (record `v8_0_8_GAP_REVIEW_A.md` — all seven round-1 folds confirmed closed, both targeted SQL hunts clean; 2 MEDIUM + 4 LOW): Phase 0.2's session-minted env (`$DB_PASS`, `$SUPABASE_ACCESS_TOKEN`, the signup-probe vars, the admin-script env) is now **inline-sourced from `.env.reference` in the same command** — the CRON_SECRET tool-call-shell fix applied phase-wide (new landmine 25; the reviewer's extension of this to `$CLOUDFLARE_API_TOKEN` was REFUTED on-machine: that token is profile-exported from `~/.zshrc`, so it DOES persist into every tool-call shell); `CONTRACT_PAYMENTS.md`'s stale "guarded so discount can't exceed total" synced to the signing-activation invariant; `SUPABASE_PUBLISHABLE_KEY` dropped from the Vercel env seed (no consumer — the no-build-step frontend never reads Vercel env; kept in `.env.reference`/`.example.env`); the section-DELETE review path pinned to `events` (a hard-deleted row has no flag to carry) and `contract_sections.position`'s deliberately-non-unique ordering documented — both named Slice-2 design-pass inputs; the first-payment-selection rule (first-by-position vs deposit-if-authored can diverge) flagged to the Slice-1 design pass; the load-bearing `[hidden] !important` got its constraint comment. **Detailed payment + section-editing LOGIC stays deferred to the Slice-1/2 functionality-design passes** (a design venue distinct from the gap-review gate). Prior rounds, compressed: v8.0.8 = second breadth round + apex-hybrid clarification + decision-13 numbering + discount-CHECK drop; v8.0.7 = first breadth round + the payment-model correction (fully flexible schedule replaces the mis-filed legacy 50/50; either-party section CRUD); v8.0.6 = A round-1 fold; v8.0.1–v8.0.5 = draft + pre-gate rounds (Resend revision, self gap-hunt, breadth). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log).
 **Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · `assets/docs/archive/v8_0/PROJECT_UPDATE.md` (the mandate these locked decisions come from) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
 **Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
 **If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
@@ -431,7 +431,9 @@ DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); supabase
 supabase migration new v8_initial_schema     # then write the schema SQL below into the generated file
 supabase migration new v8_storage_bucket      # SECOND migration — write ONLY the storage.buckets insert here
                                               #   (kept separate so a rejected bucket insert doesn't roll back the schema)
-supabase db push --linked
+DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); supabase db push --linked -p "$DB_PASS"
+                                              #   -p carried explicitly: whether `link -p` stores the password durably for a later
+                                              #   non-interactive push is needs-verification, and an agent-detected run never sees a prompt (landmine 22)
 git add supabase/ && git commit -m "feat(db): v8 initial schema — 9 tables, RLS locked [v8.0]"
 ```
 
@@ -641,7 +643,7 @@ console.log(error ?? data.user.id);
 ```
 (`ADMIN_PASS` = Sean's choice at the checkpoint; recorded in `.env.reference` under "accounts".)
 
-**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; **the signup probe above was REJECTED** (no stray probe account left behind); signing keys show ES256; **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
+**Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; **the signup probe above was REJECTED** (no stray probe account left behind); signing keys show ES256 (or HS256 — accepted, NOT a blocker per the signing-keys note above / landmine 12; note which for the record); **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
 **Rollback**: `supabase projects delete <REF>` (project is empty; fully reversible at this stage).
 **Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
 
@@ -650,8 +652,9 @@ console.log(error ?? data.user.id);
 **Checkpoint with Sean** before project create + env writes.
 
 ```bash
-vercel login                                     # if needed
-vercel link                                      # CREATE new project "contract-payments" (scope: seanivore), connect to this git repo
+vercel login                                     # if needed (HUMAN browser moment)
+vercel link --yes --project contract-payments    # CREATE new project (scope: seanivore), connect to this git repo
+                                                 #   explicit flags — agent-detected runs are non-interactive (landmine 22); bare `link` would stall
 vercel git connect git@github.com:seanivore/contract-payments.git   # if link didn't attach git
 # Production branch: main (Vercel default = repo default; GitHub HEAD verified = main. Confirm anyway;
 #   if wrong, fix at Dashboard → Settings → Git → Production Branch):
@@ -660,21 +663,26 @@ vercel project inspect contract-payments
 
 Env seeding — all three scopes, from `.env.reference` values as they're minted through Slice 0. **Env-lifecycle rule (load-bearing): Vercel env values are read at DEPLOY time — a value added after a deploy is invisible until the next one.** Seeding therefore runs in two waves: everything already known lands NOW (before the first deploy) — including `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (from the legacy `.env` / fixed strings, needed by the deployed `/api/google` in Phase 0.6); later-minted values (`GOOGLE_REFRESH_TOKEN` 0.6, `RESEND_API_KEY` 0.5, `SIGNATURE_IMAGE_URL` 0.7) are added as they arrive, and **Slice 0 ends with one final redeploy** (`git commit --allow-empty -m "chore: redeploy for final env" && git push`) so the gate runs against a deployment holding the complete env. **`preview` needs the explicit `dev` branch arg (CLI bug #16111 — still open)**. Prod/preview adds default to Sensitive (fine — `.env.reference` is the durable record; add `--no-sensitive` only if a value must be pull-able later). Write the three scope-adds out explicitly — **do NOT use an unquoted-`$scope` loop: the "preview dev" element must split into two args, which bash does and zsh (this machine's shell) does not**:
 ```bash
-# FIRST capture the two generated secrets ONCE — do NOT inline `openssl rand -hex 32` per scope
-# (that mints a DIFFERENT secret in each of the 3 scopes; the gate's `curl -H "Bearer $CRON_SECRET"`
-# would then match none of them). Generate, record in .env.reference, THEN seed from the variable:
-export CRON_SECRET=$(openssl rand -hex 32)          # exact value the Phase 0.3/gate health curl reads
-export EMAIL_INBOUND_SECRET=$(openssl rand -hex 32)
+# FIRST mint the two generated secrets ONCE and append them to .env.reference IN THE SAME COMMAND
+# — do NOT inline `openssl rand -hex 32` per scope (that mints a DIFFERENT secret in each of the
+# 3 scopes; the gate's `curl -H "Bearer $CRON_SECRET"` would then match none of them), and do NOT
+# hold them in a session `export` (landmine 25 — it's gone by the next tool-call, and the seeds
+# below would pipe an EMPTY value into all 3 scopes: silently-inert CRON_SECRET, landmine 8,
+# surfacing later as the gate's misleading 401). Mint+record atomically:
+printf 'CRON_SECRET=%s\nEMAIL_INBOUND_SECRET=%s\n' "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" >> .env.reference
+# ...then EVERY seed below re-sources inline from .env.reference in its own command line.
 
 printf '%s' "<value>" | vercel env add SUPABASE_URL production
 printf '%s' "<value>" | vercel env add SUPABASE_URL preview dev
 printf '%s' "<value>" | vercel env add SUPABASE_URL development
+# The generated secrets seed with the re-source prefix (same three-scope pattern each):
+CRON_SECRET=$(grep -m1 '^CRON_SECRET=' .env.reference | cut -d= -f2-); printf '%s' "$CRON_SECRET" | vercel env add CRON_SECRET production
 # Same three-line pattern for: SUPABASE_SECRET_KEY
 #   (NOT SUPABASE_PUBLISHABLE_KEY — deliberately not seeded: no function reads it, and the
 #   no-build-step frontend can never read Vercel env — the browser key is sentinel-patched into
 #   auth.js in 0.2, and Slice 3's checkout.js hardcodes its keys by hostname. It lives in
 #   .env.reference (probe + patch source) and .example.env (inventory) only.),
-#   CRON_SECRET (pipe "$CRON_SECRET"), EMAIL_INBOUND_SECRET (pipe "$EMAIL_INBOUND_SECRET"),
+#   CRON_SECRET + EMAIL_INBOUND_SECRET (each with the inline re-source prefix shown above),
 #   GOOGLE_CLIENT_ID + GOOGLE_CLIENT_SECRET (from ~/Development/freelance-payments/.env — NOT this repo's
 #   .env, which is an unrelated key grab-bag) + GOOGLE_REDIRECT_URI (dev URI in preview/development,
 #   production URI in production — Phase 0.6 lists both), plus later, as minted:
@@ -707,18 +715,24 @@ Token is exported as `CLOUDFLARE_API_TOKEN`. Resolve the zone, add the two Verce
 ```bash
 ZONE=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   "https://api.cloudflare.com/client/v4/zones?name=august.style" | jq -r '.result[0].id')
+printf 'CLOUDFLARE_ZONE_ID=%s\n' "$ZONE" >> .env.reference   # later tool-calls re-source it (landmine 25)
 # CNAME target = the per-project value from `vercel domains inspect` / dashboard (NOT cname.vercel-dns.com)
 for sub in contract dev.contract; do
   curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
     "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records" \
     -d "{\"type\":\"CNAME\",\"name\":\"$sub.august.style\",\"content\":\"<VERCEL_CNAME_TARGET>\",\"proxied\":false,\"ttl\":1}"
 done
-# Delete legacy records (list first, confirm names, then delete by id):
+# Delete legacy records (list first, confirm names, then delete by id — the confirm step means the
+# deletes run in a LATER tool-call, so $ZONE is re-sourced inline, landmine 25):
+ZONE=$(grep -m1 '^CLOUDFLARE_ZONE_ID=' .env.reference | cut -d= -f2-); \
 curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?name=payments.august.style" | jq '.result[] | {id,type,name,content}'
+ZONE=$(grep -m1 '^CLOUDFLARE_ZONE_ID=' .env.reference | cut -d= -f2-); \
 curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records?name=dev.payments.august.style" | jq '.result[] | {id,type,name,content}'
-# then per id: curl -X DELETE .../dns_records/<id>
+# then per id (same inline ZONE prefix):
+#   ZONE=$(grep -m1 '^CLOUDFLARE_ZONE_ID=' .env.reference | cut -d= -f2-); curl -s -X DELETE \
+#     -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/zones/$ZONE/dns_records/<id>"
 ```
 **Verification**: `vercel domains verify` passes for both (subcommand present on CLI 56; dashboard Domains page is the fallback check); `https://dev.contract.august.style` serves the dev preview; `dig payments.august.style` returns no records (NXDOMAIN or empty NOERROR — don't hard-assert the rcode).
 **Rollback**: DNS records are recreatable from this doc (old values preserved in the delete-step `jq` output — paste into the commit message for the record).
@@ -733,6 +747,8 @@ curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
 3. Mint the API key (Resend dashboard) → `RESEND_API_KEY` into `.env.reference` + Vercel env (Phase 0.3 list).
 4. Test send (the `api/_lib/email.ts` path uses this exact call):
 ```bash
+# Key was minted in the dashboard (step 3) and recorded in .env.reference — re-source inline (landmine 25):
+RESEND_API_KEY=$(grep -m1 '^RESEND_API_KEY=' .env.reference | cut -d= -f2-); \
 curl -s -X POST "https://api.resend.com/emails" \
   -H "Authorization: Bearer $RESEND_API_KEY" -H "Content-Type: application/json" \
   -d '{"from":"Sean August Horvath <sean@contract.august.style>","to":["sean@august.style"],"subject":"contract-payments Slice 0 send test","text":"It works."}'
@@ -752,16 +768,19 @@ wrangler email routing enable august.style    # no-op if already enabled (it is)
 dig +short MX august.style; dig +short TXT august.style        # re-run AFTER — assert byte-identical to before
 # Add subdomain to routing: Dashboard → Email Service → Email Routing → Settings → Subdomains →
 #   add "contract" (confirmed dashboard-only — no API/CLI surface for the subdomain add; ~30s manual).
-# Resolve the account id (reuses the Phase 0.4 zone lookup; record in .env.reference "accounts"):
+# Resolve the account id (reuses the Phase 0.4 zone lookup) and record it in the same command:
 ACCOUNT=$(curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   "https://api.cloudflare.com/client/v4/zones?name=august.style" | jq -r '.result[0].account.id')
+printf 'CLOUDFLARE_ACCOUNT_ID=%s\n' "$ACCOUNT" >> .env.reference
 # Destination address — LIKELY ALREADY VERIFIED (apex mail forwards to Gmail today). List first:
 curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
   "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/email/routing/addresses" | jq '.result[] | {email,verified}'
 # Only if sean@august.style is absent, add it (→ HUMAN: Sean clicks the Gmail verification email).
+#   This add runs AFTER inspecting the list — a later tool-call — so $ACCOUNT is re-sourced inline.
 #   NOTE: the shell token is DNS-scoped — the add endpoint needs Email Routing edit permission and may
 #   403; if so, do it in the dashboard (~30s). `wrangler email routing addresses create` is an
 #   OAuth-based alternative that sidesteps the token-scope 403.
+ACCOUNT=$(grep -m1 '^CLOUDFLARE_ACCOUNT_ID=' .env.reference | cut -d= -f2-); \
 curl -s -X POST -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type: application/json" \
   "https://api.cloudflare.com/client/v4/accounts/$ACCOUNT/email/routing/addresses" \
   -d '{"email":"sean@august.style"}'
@@ -827,6 +846,10 @@ curl -s -X POST -H "Authorization: Bearer $ACCESS" -H "Content-Type: application
 ```
 **Verification**: a refresh→access-token exchange succeeds (the `ACCESS=` call above); `files.list` shows the folder; consent screen shows "In production".
 ```bash
+# $ACCESS from the folder-create block is a different tool-call by now — re-mint it inline (landmine 25;
+# access tokens are short-lived anyway, so re-minting is the correct move, not just the safe one):
+ACCESS=$(curl -s -X POST "https://oauth2.googleapis.com/token" \
+  -d "grant_type=refresh_token&refresh_token=<GOOGLE_REFRESH_TOKEN>&client_id=<GOOGLE_CLIENT_ID>&client_secret=<GOOGLE_CLIENT_SECRET>" | jq -r '.access_token'); \
 curl -s -H "Authorization: Bearer $ACCESS" \
   "https://www.googleapis.com/drive/v3/files?q=mimeType='application/vnd.google-apps.folder'&fields=files(id,name)"
 # expect the "contract-payments" folder with the id captured as GOOGLE_APP_FOLDER_ID
@@ -927,8 +950,8 @@ Create by hand (gitignored — Phase 0.1): every key from `.example.env`, with a
 ## Cross-references
 
 - Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
-- Design → `v8_0_9_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
-- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.6.0).
+- Design → `v8_0_10_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.7.0).
 - Gap-review records → `v8_0_8_GAP_REVIEW_A.md` (Angle A round 2 — the round this version folds) · `v8_0_5_GAP_REVIEW_A.md` (round 1); each kept at its own version as a terminal record.
 - Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
 - Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.
