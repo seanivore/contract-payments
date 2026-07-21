@@ -1,7 +1,7 @@
-# v8.0.21 Implementation Plan — Contract-Payments Platform (clean rebuild)
+# v8.0.22 Implementation Plan — Contract-Payments Platform (clean rebuild)
 
 **Initiative**: Build the contract-and-payments platform at `contract.august.style` from scratch in this repo: admin creates clients + contracts on-platform, structured negotiation with change tracking, e-signature, Google-Docs PDFs, Cloudflare email, flexible milestone payments via Stripe Elements-with-Checkout-Sessions, all state in Supabase. Replaces the legacy freelance-payments platform entirely (no compatibility constraints; its outstanding client 2nd payment is a deliberate live test of THIS platform at go-live).
-**Revision driven by**: v8.0.21 folds Gap Review A **round 8** (record `v8_0_20_GAP_REVIEW_A.md`; verdict NARROW — another clean round: zero HIGH, **all six dispositions CONFIRMED**, the `<ANGLE_BRACKET>` class still closed, and the **condense pass certified** by the cold read to have dropped nothing load-bearing) plus its post-fold peer breadth round. Round 8's findings, all folded — one class at descending stakes: **every credential/value a later command re-sources from `.env.reference` now shows its write command** (the gate-relevant gap was the Phase 0.2 Supabase publishable/secret keys — revealed but never written, then consumed by `grep -m1` in the same phase; the same 'narrated-not-written' shape recurred at the Resend key, the Google refresh token, the signature URL, and — caught by grounding the class packet-wide *past* the review's own list, the recurring all-but-one shape — the Phase 0.3 Stripe TEST keys + `EMAIL_FROM` + webhook placeholder that the Vercel seed re-sources); plus the `auth.js` sentinel patch-back now shows its `sed` command, the four first-hand-entered values name their re-run UPSERT, and the design addendum names the create-job + admin-payment surfaces it was missing. **Gate maturity**: 8 cold Angle-A rounds run; the reviewer expects this fold to clear the packet for **READY TO BUILD** next round. The round-by-round history lives in the terminal GAP_REVIEW records (§ Cross-references), not here. **Detailed Slice-1/2/3/4 LOGIC stays deferred to the functionality-design passes** (a venue distinct from the gap-review gate). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log; Cloudflare Email-Routing-Rules API shape re-verified 2026-07-21).
+**Revision driven by**: v8.0.22 folds Gap Review A **round 9** (record `v8_0_21_GAP_REVIEW_A.md`; verdict **READY TO BUILD — the A-gate is CLOSED** after 9 cold rounds: zero HIGH, all six round-8 folds confirmed with no half-landings, the write-command class independently re-verified via the reviewer's own 17-key consumer census, the `<ANGLE_BRACKET>` class independently re-confirmed closed, no IMPLEMENT↔CONTRACT_PAYMENTS contradiction). Its four polish findings, all folded: the auth-PATCH/rollback `$REF` re-source moved off the unguarded `config.toml` sed onto the already-guarded `.env.reference` record (the one extraction that skipped the guard discipline, sitting on a destructive path); the Phase 0.3 seed comment split so the already-recorded values (Stripe TEST keys, `EMAIL_FROM`, webhook placeholder) aren't misread as "minted later"; an `sk_test_`/`pk_test_` prefix guard before the Stripe keys seed all three scopes (locked decision 12 — doubles as the unsubstituted-sentinel catch); and the design addendum names `reset-client-password` beside create-client. **Next phase**: B/C/D certification rounds run on the `archive/v8_1/` copy of this packet (`v8_1_0_*` — DEV_RULES § phase-demarcation versioning; this v8_0 directory stays as the terminal A-loop record) as in-session peer-agent passes per DEV_RULES v4.8.0. The round-by-round history lives in the terminal GAP_REVIEW records (§ Cross-references), not here. **Detailed Slice-1/2/3/4 LOGIC stays deferred to the functionality-design passes** (a venue distinct from the gap-review gate). Locked decisions from `PROJECT_UPDATE.md` + Sean's 2026-07-20 answers; platform claims verified against live docs 2026-07-20 (§ Research log; Cloudflare Email-Routing-Rules API shape re-verified 2026-07-21).
 **Required reading first**: `assets/docs/CONTRACT_PAYMENTS.md` (living architecture) · `README.md` · `.agents/DEV_RULES.md` (method) · `assets/docs/archive/v8_0/PROJECT_UPDATE.md` (the mandate these locked decisions come from) · project memory (`v8-locked-decisions`, `v8-landmines-carryover`, `legacy-platform-pointers`).
 **Stripe-guide note**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` was updated 2026-07-20 with a **dahlia breaking-update section** (ui_mode `custom`→`elements`; init method per current docs = `initCheckoutElementsSdk({clientSecret})`, legacy rule inverted; probe decides). Read that section first; its composition rules (no `update*` over mounted elements, probe-first) remain binding.
 **If you find missing context**: CONTRACT_PAYMENTS.md is living — confirm with Sean and update it; don't paper over a gap here. Decisions are locked (§ Locked decisions); a *new* decision surfacing mid-build is a plan bug → stop, surface to Sean, fix the plan, continue.
@@ -435,7 +435,7 @@ button[disabled] { opacity: var(--opacity-disabled); cursor: progress; }
 REGION=$(grep -m1 '^SUPABASE_REGION=' .env.reference | cut -d= -f2-); DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); REF=$(supabase projects create contract-payments --org-id tbehcmaddjhffderojlj --region "$REGION" --db-password "$DB_PASS" --output-format json | jq -r '.id'); [ -n "$REF" ] && [ "$REF" != null ] || { echo "project create returned no ref — recover it via 'supabase projects list --output-format json | jq' (match by project name), hand-record SUPABASE_REF= into .env.reference, then re-run from 'supabase init'"; exit 1; }; \
 { grep -vE '^(SUPABASE_REF|SUPABASE_URL)=' .env.reference 2>/dev/null || true; printf 'SUPABASE_REF=%s\nSUPABASE_URL=https://%s.supabase.co\n' "$REF" "$REF"; } > .env.reference.tmp && mv .env.reference.tmp .env.reference   # ONE chained command (landmine 25a): capture -> guard -> record, so $REF survives to the record (the ZONE/ACCOUNT blocks chain identically); an un-chained record would run in a fresh tool-call shell with $REF empty -> a blank SUPABASE_REF + malformed SUPABASE_URL
 supabase init                                   # creates supabase/config.toml + migrations/
-DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); supabase link --project-ref "$REF" -p "$DB_PASS" # REF re-sourced from .env.reference (captured from create above); after link it ALSO lives as project_id in supabase/config.toml, so the later auth PATCH / rollback may re-source from either (verify the config.toml key at execution)
+DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); supabase link --project-ref "$REF" -p "$DB_PASS" # REF re-sourced from .env.reference (captured from create above); after link it ALSO lives as project_id in supabase/config.toml (informational only — the auth PATCH and rollback below re-source from .env.reference like every other consumer)
 supabase migration new v8_initial_schema     # then write the schema SQL below into the generated file
 supabase migration new v8_storage_bucket      # SECOND migration — write ONLY the storage.buckets insert here
                                               #   (kept separate so a rejected bucket insert doesn't roll back the schema)
@@ -467,7 +467,7 @@ Both are source-re-derivable (re-running `api-keys` / the reveal returns the sam
 
 **Auth config** (hosted project — Management API, not config.toml): disable public signups. `$SUPABASE_ACCESS_TOKEN` is a **personal access token** (Dashboard → Account → Access Tokens — `supabase login` stores its own token in CLI config, NOT in this env var; mint one, record it in `.env.reference`, source inline):
 ```bash
-REF=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml); \
+REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); \
 SUPABASE_ACCESS_TOKEN=$(grep -m1 '^SUPABASE_ACCESS_TOKEN=' .env.reference | cut -d= -f2-); \
 curl -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
   -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" \
@@ -690,7 +690,7 @@ git add assets/js/auth.js && git commit -m "chore(0.2): patch auth.js Supabase s
 ```
 
 **Verification**: `supabase db push` clean; 9 tables + the `documents` bucket visible; a service-key REST `select` on `events` returns `[]`; `auth.admin.createUser` returned a user id; **the signup probe above was REJECTED** (no stray probe account left behind); signing keys show ES256 (or HS256 — accepted, NOT a blocker per the signing-keys note above / landmine 12; note which for the record); **patch-back done** — `assets/js/auth.js`'s `PLACEHOLDER_SUPABASE_URL` AND `PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY` sentinels replaced with the real values, committed.
-**Rollback**: `REF=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml); supabase projects delete "$REF"` (project is empty; fully reversible at this stage).
+**Rollback**: `REF=$(grep -m1 '^SUPABASE_REF=' .env.reference | cut -d= -f2-); [ -n "$REF" ] || { echo "SUPABASE_REF missing from .env.reference"; exit 1; }; supabase projects delete "$REF"` (project is empty; fully reversible at this stage; the delete is destructive, so this one re-source keeps a non-empty guard).
 **Doc impact**: none (CONTRACT_PAYMENTS.md already describes this data model).
 
 ### Phase 0.3 — Vercel: project + env + domains + first deploy
@@ -703,6 +703,12 @@ Write the Stripe keys + the two fixed email/webhook constants into `.env.referen
 { grep -v '^STRIPE_PUBLISHABLE_KEY=' .env.reference 2>/dev/null || true; printf 'STRIPE_PUBLISHABLE_KEY=%s\n' 'THE_STRIPE_TEST_PUBLISHABLE'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
 { grep -v '^STRIPE_WEBHOOK_SECRET=' .env.reference 2>/dev/null || true; printf 'STRIPE_WEBHOOK_SECRET=%s\n' 'pending-slice-3'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
 { grep -v '^EMAIL_FROM=' .env.reference 2>/dev/null || true; printf 'EMAIL_FROM=%s\n' 'sean@contract.august.style'; } > .env.reference.tmp && mv .env.reference.tmp .env.reference
+# TEST-key prefix guard (locked decision 12: only TEST keys anywhere before go-live) — a live-mode
+# mis-click would otherwise seed sk_live_/pk_live_ into all three Vercel scopes silently; it also
+# catches an unsubstituted THE_STRIPE_TEST_* sentinel before it ships:
+SK=$(grep -m1 '^STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); PK=$(grep -m1 '^STRIPE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+case "$SK" in sk_test_*) ;; *) echo "STRIPE_SECRET_KEY is not an sk_test_ key — re-copy from Stripe test mode (locked decision 12)"; exit 1;; esac; \
+case "$PK" in pk_test_*) ;; *) echo "STRIPE_PUBLISHABLE_KEY is not a pk_test_ key — re-copy from Stripe test mode (locked decision 12)"; exit 1;; esac
 ```
 (`STRIPE_PUBLISHABLE_KEY` is recorded here regardless of whether it also needs Vercel seeding — Slice 3's `checkout.js` hardcodes both publishable keys by hostname, so whether the Vercel env copy is ever read is a separate Slice-3 question; the `.env.reference` record is correct either way.)
 
@@ -775,14 +781,16 @@ CRON_SECRET=$(grep -m1 '^CRON_SECRET=' .env.reference | cut -d= -f2-); printf '%
 #   (below), NOT re-sourced from .env.reference — so it needs no capture/UPSERT. Record both in the
 #   scope-grouped .env.reference (Phase 0.8) for durability, then seed the DEV URI to `preview dev` +
 #   `development` and the PROD URI to `production` as explicit literal adds (Phase 0.6 step 1 lists both
-#   URIs). Plus later, as minted:
+#   URIs). Already recorded at this phase's checkpoint above (written to .env.reference before
+#   `vercel link` — seed with this batch, no second seeding pass needed):
 #   EMAIL_FROM (sean@contract.august.style),
-#   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
-#   GOOGLE_REFRESH_TOKEN + GOOGLE_APP_FOLDER_ID (both from Phase 0.6),
 #   STRIPE_SECRET_KEY + STRIPE_PUBLISHABLE_KEY (TEST keys in ALL scopes, from the Stripe Dashboard →
 #   Developers → API keys, test mode — same account as legacy; live keys are a Slice 4 step),
 #   STRIPE_WEBHOOK_SECRET (placeholder "pending-slice-3" — Slice 3 registers the TEST-mode endpoint on
 #   dev.contract and replaces it in preview/development; Slice 4 registers the LIVE endpoint for production).
+#   Plus later, as minted (these three genuinely don't exist yet at this checkpoint):
+#   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
+#   GOOGLE_REFRESH_TOKEN + GOOGLE_APP_FOLDER_ID (both from Phase 0.6).
 ```
 
 Domains (DNS records land in Phase 0.4 using the values these commands output):
@@ -1122,8 +1130,8 @@ Finalize by hand (gitignored — Phase 0.1) — the file **exists since Phase 0.
 ## Cross-references
 
 - Architecture / data model / API surface → `assets/docs/CONTRACT_PAYMENTS.md` (living).
-- Design → `v8_0_21_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
-- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.7.0).
-- Gap-review records (each kept at its own version as a terminal record) → `v8_0_20_GAP_REVIEW_A.md` (Angle A round 8) · `v8_0_18_GAP_REVIEW_A.md` (round 7) · `v8_0_16_GAP_REVIEW_A.md` (round 6) · `v8_0_14_GAP_REVIEW_A.md` (round 5) · `v8_0_12_GAP_REVIEW_A.md` (round 4) · `v8_0_10_GAP_REVIEW_A.md` (round 3) · `v8_0_8_GAP_REVIEW_A.md` (round 2) · `v8_0_5_GAP_REVIEW_A.md` (round 1).
+- Design → `v8_0_22_ADDENDUM_DESIGN.md` (direction-level; grows in Slice 1–2) · `.agents/_DESIGN/*`.
+- Method / versioning / branching / gap-review → `.agents/DEV_RULES.md` (v4.8.0).
+- Gap-review records (each kept at its own version as a terminal record) → `v8_0_21_GAP_REVIEW_A.md` (Angle A round 9 — **READY TO BUILD**, the A-gate close; its prompt doc `v8_0_21_REVIEW_PROMPTS.md` is the matched terminal pair) · `v8_0_20_GAP_REVIEW_A.md` (Angle A round 8) · `v8_0_18_GAP_REVIEW_A.md` (round 7) · `v8_0_16_GAP_REVIEW_A.md` (round 6) · `v8_0_14_GAP_REVIEW_A.md` (round 5) · `v8_0_12_GAP_REVIEW_A.md` (round 4) · `v8_0_10_GAP_REVIEW_A.md` (round 3) · `v8_0_8_GAP_REVIEW_A.md` (round 2) · `v8_0_5_GAP_REVIEW_A.md` (round 1).
 - Legacy reference material → project memory `legacy-platform-pointers` (schema, placeholder maps, pricing math, Stripe wiring).
 - Decisions + landmines → project memory `v8-locked-decisions`, `v8-landmines-carryover`.
