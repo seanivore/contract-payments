@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.1.1 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md` (A-gate cleared READY TO BUILD; B/C/D round 1 folded — B READY, C/D NARROW; one open Sean-fork: the Phase 0.4 MX/CNAME collision). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-21 **Version**: v8.1.2 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md` (A-gate cleared READY TO BUILD; B/C/D round 1 folded — B READY, C/D NARROW; round-1 findings + the resolved DNS fork folded; round 2 in flight). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -183,7 +183,7 @@ Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to 
 - `jobs` — create · get (embeds the job's recent `events` rows — the change-history read side; envelope at the Slice-1 seam-pin) · list · open-to-client (admin: `draft → negotiating` + the invitation email) · update (admin: job money — `total_cents`/`discount_cents`) · upsert-payment / delete-payment (admin: schedule-row CRUD — booking payment + milestones; shapes/UX = Slice-1 design pass, the actions' existence is contract) · update-fields · mark-reviewed · update-section (+ add/delete-section — full section CRUD, enumerated as Slice 1–2 details it) · agree · activate-signing · cancel (admin: any state except `complete`, terminal, bulk-voids per the lifecycle) · request-payment (admin: fires a pending **manual**-trigger `payment_request` → `requested` + payment email) · void-payment (admin, Slice-3-detailed: single-row void, `pending`/`requested` only, paired-adjustment rule) · mark-complete (fires the completion payment request + balance invoice; does NOT itself set `status='complete'` — only the final `paid` transition does; a possible rename to `request-completion` is an open Slice-3 question, see IMPLEMENT)
 - `sign` — sign (client submits typed name + date → writes the `signatures` row, auto-seeds the contractor row, regenerates the signed-contract PDF, emails it) · status (the exact split between `sign` and a standalone `status` action — and what `status` reports — is a Slice-2 detail, pinned when Slice 2 is detailed)
 - `documents` — generate (machine-internal orchestration step — called inside the activate-signing / sign / mark-complete flows; exposed as an action only for admin regeneration/recovery, no routine surface) · get (returns a short-lived signed Storage URL — PDFs are never streamed through functions; 4.5MB body cap)
-- `checkout` — create-session (returns the session client_secret) · session-status
+- `checkout` — create-session (returns the session client_secret + the pay page's display payload — amount, remaining balance, discount line; exact shape at Slice-3 detailing) · session-status
 - `webhook` — Stripe (standalone: raw-body signature verification)
 - `email` — inbound (POSTed by the Cloudflare Email Worker); outbound sending is `api/_lib/email.ts`, not an endpoint
 - `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment firing (due `date`-trigger rows → `requested`) + reminders; `CRON_SECRET`-gated
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
