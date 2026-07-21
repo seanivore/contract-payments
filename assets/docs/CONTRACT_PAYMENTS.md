@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.1.0 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_0_IMPLEMENT.md` (A-gate cleared READY TO BUILD; in the B/C/D certification round). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-21 **Version**: v8.1.1 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md` (A-gate cleared READY TO BUILD; B/C/D round 1 folded — B READY, C/D NARROW; one open Sean-fork: the Phase 0.4 MX/CNAME collision). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_0_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -179,17 +179,17 @@ Balance owed is **always computed** from payment_requests, never stored.
 
 Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to `?_action=` (Everlastings pattern); shared code in `api/_lib/` (not endpoints).
 
-- `auth` — me · create-client (admin) · change-password · reset-client-password (admin)
-- `jobs` — create · get · list · update-fields · mark-reviewed · update-section (+ add/delete-section — full section CRUD, enumerated as Slice 1–2 details it) · agree · activate-signing · request-payment (admin: fires a pending **manual**-trigger `payment_request` → `requested` + payment email) · mark-complete (fires the completion payment request + balance invoice; does NOT itself set `status='complete'` — only the final `paid` transition does; a possible rename to `request-completion` is an open Slice-3 question, see IMPLEMENT)
+- `auth` — me · create-client (admin) · change-password · reset-client-password (admin) · list-clients / get-client (admin — the dashboard client list, create-job picker, and reset affordance all read client rows; a just-created zero-job client must appear)
+- `jobs` — create · get (embeds the job's recent `events` rows — the change-history read side; envelope at the Slice-1 seam-pin) · list · open-to-client (admin: `draft → negotiating` + the invitation email) · update (admin: job money — `total_cents`/`discount_cents`) · upsert-payment / delete-payment (admin: schedule-row CRUD — booking payment + milestones; shapes/UX = Slice-1 design pass, the actions' existence is contract) · update-fields · mark-reviewed · update-section (+ add/delete-section — full section CRUD, enumerated as Slice 1–2 details it) · agree · activate-signing · cancel (admin: any state except `complete`, terminal, bulk-voids per the lifecycle) · request-payment (admin: fires a pending **manual**-trigger `payment_request` → `requested` + payment email) · void-payment (admin, Slice-3-detailed: single-row void, `pending`/`requested` only, paired-adjustment rule) · mark-complete (fires the completion payment request + balance invoice; does NOT itself set `status='complete'` — only the final `paid` transition does; a possible rename to `request-completion` is an open Slice-3 question, see IMPLEMENT)
 - `sign` — sign (client submits typed name + date → writes the `signatures` row, auto-seeds the contractor row, regenerates the signed-contract PDF, emails it) · status (the exact split between `sign` and a standalone `status` action — and what `status` reports — is a Slice-2 detail, pinned when Slice 2 is detailed)
-- `documents` — generate · get (returns a short-lived signed Storage URL — PDFs are never streamed through functions; 4.5MB body cap)
+- `documents` — generate (machine-internal orchestration step — called inside the activate-signing / sign / mark-complete flows; exposed as an action only for admin regeneration/recovery, no routine surface) · get (returns a short-lived signed Storage URL — PDFs are never streamed through functions; 4.5MB body cap)
 - `checkout` — create-session (returns the session client_secret) · session-status
 - `webhook` — Stripe (standalone: raw-body signature verification)
 - `email` — inbound (POSTed by the Cloudflare Email Worker); outbound sending is `api/_lib/email.ts`, not an endpoint
 - `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment firing (due `date`-trigger rows → `requested`) + reminders; `CRON_SECRET`-gated
 - `google` — OAuth mint/callback for the Docs refresh token
 
-Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key. (Exception during **Slice 0 only**: `/api/google`'s auth/callback run UNGATED for the one-time OAuth mint; Slice 1 adds the admin-JWT gate — see the IMPLEMENT's Phase 0.6 mint-window note.)
+Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key. **Tenant-scoping invariant**: every client-role action additionally resolves the JWT's `auth_user_id → clients.id` and scopes all reads/writes to that client's rows (shared `api/_lib` helper) — role checks alone are NOT isolation in the RLS-locked/no-policies design; `checkout create-session` additionally requires the payment_request to belong to the caller AND be in a payable status. (Exception during **Slice 0 only**: `/api/google`'s auth/callback run UNGATED for the one-time OAuth mint; Slice 1 adds the admin-JWT gate — see the IMPLEMENT's Phase 0.6 mint-window note.)
 
 ---
 
@@ -204,7 +204,7 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 - **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style`, itself on Cloudflare Email Routing → Gmail, is untouched).
 - **Send**: Resend REST from `api/_lib/email.ts` (domain verified via SPF/DKIM records on the subdomain); PDFs attached from Storage; every send logged to `email_log`.
 - **Receive**: Email Routing → Email Worker → POST `/api/email?_action=inbound` (shared-secret header) + forward to Gmail.
-- **Sends in the flow**: change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF.
+- **Sends in the flow**: open-to-client invitation (the `open-to-client` action — a link to log in and fill in/review; no password, credential delivery is out-of-band), change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF. (Cancellation deliberately sends nothing — admin communicates out-of-band.)
 
 ---
 
@@ -217,7 +217,7 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 │   ├── css/  js/                       # Hand-written styles + modules (state machine, pdf viewer, checkout)
 │   └── docs/
 │       ├── CONTRACT_PAYMENTS.md        # This doc (living architecture)
-│       └── archive/v8_0/               # v8 planning: IMPLEMENT, addenda, review prompts, gap reviews
+│       └── archive/v8_0/ + v8_1/       # v8 planning: IMPLEMENT, addenda, review prompts, gap reviews
 ├── api/                                # TS Vercel functions (9 files) + _lib/ shared code
 ├── supabase/                           # CLI config + migrations/
 ├── vercel.json                         # Rewrites (?_action=), crons
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_1/v8_1_0_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_1/v8_1_1_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
