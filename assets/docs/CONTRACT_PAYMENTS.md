@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-20 **Version**: v8.0.8 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_8_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-20 **Version**: v8.0.9 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md` (in gap-review). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_8_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -162,7 +162,7 @@ cancelled — admin-only, from any state except complete (including after signin
 Nine tables (exact SQL in the IMPLEMENT's Slice 0 migration). IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
 
 - **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
-- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross and is **negotiated, not fixed at creation** — it may be set and changed more than once; net owed = total − discount, guarded so discount can't exceed total), work dates, jurisdiction (`stripe_customer_id` lives on **clients**). `total_cents` is the single source of truth for money; contract-field money placeholders are read-only projections of it.
+- **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross and is **negotiated, not fixed at creation** — it may be set and changed more than once; net owed = total − discount; discount ≤ total is validated at signing-activation via the schedule-sum invariant, **not a continuous DB CHECK** — the values stay independently editable in any order during negotiation), work dates, jurisdiction (`stripe_customer_id` lives on **clients**). `total_cents` is the single source of truth for money; contract-field money placeholders are read-only projections of it.
 - **contract_fields** — `(job_id, field_key)` = one {{placeholder}} value; `updated_by`, `pending_review_by` review flag; change history lands in `events`
 - **contract_sections** — contract body sections (contain placeholders), position-ordered, **full CRUD by either party** during negotiation with the same `pending_review_by` review flag as fields; seeded from a prefab library, not a fixed set
 - **signatures** — party (contractor|client), legal name, date, signature image ref (contractor row automated)
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_0/v8_0_8_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_0/v8_0_9_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
