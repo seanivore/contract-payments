@@ -788,7 +788,7 @@ CRON_SECRET=$(grep -m1 '^CRON_SECRET=' .env.reference | cut -d= -f2-); printf '%
 #   Developers → API keys, test mode — same account as legacy; live keys are a Slice 4 step),
 #   STRIPE_WEBHOOK_SECRET (placeholder "pending-slice-3" — Slice 3 registers the TEST-mode endpoint on
 #   dev.contract and replaces it in preview/development; Slice 4 registers the LIVE endpoint for production).
-#   Plus later, as minted (these three genuinely don't exist yet at this checkpoint):
+#   Plus later, as minted (these genuinely don't exist yet at this checkpoint):
 #   SIGNATURE_IMAGE_URL (from Phase 0.7), RESEND_API_KEY (from Phase 0.5),
 #   GOOGLE_REFRESH_TOKEN + GOOGLE_APP_FOLDER_ID (both from Phase 0.6).
 ```
