@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.1.2 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md` (A-gate cleared READY TO BUILD; B/C/D round 1 folded — B READY, C/D NARROW; round-1 findings + the resolved DNS fork folded; round 2 in flight). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-21 **Version**: v8.1.3 **Status**: Pre-build — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_1/v8_1_3_IMPLEMENT.md` (A-gate cleared READY TO BUILD; B/C/D round 1 folded — B READY, C/D NARROW; B lane CLOSED; round-2 residues folded; C3/D3 in flight). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_1/v8_1_3_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -287,7 +287,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_1/v8_1_2_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_1/v8_1_3_IMPLEMENT.md`
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
