@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-21 **Version**: v8.2.0 **Status**: Pre-build, GATE-CERTIFIED — entire platform is **spec-only**; the active build guide is `assets/docs/archive/v8_2/v8_2_0_IMPLEMENT.md` (exclusively executable: the A-gate closed READY TO BUILD after 9 external rounds and the B/C/D peer certification closed all three lanes; Final Cuts done — execution can begin). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-22 **Version**: v8.2.0 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**. The active build guide is `assets/docs/archive/v8_2/v8_2_0_IMPLEMENT.md`; the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -9,7 +9,7 @@
 
   + **Purpose**: this document provides everything a new AI instance needs to understand and work on this project effectively; it also serves as comprehensive technical documentation
   + **Use**: read this first before making any changes; update it after non-trivial changes ship
-  + **Right now**: nothing is built. This doc describes the agreed target architecture; the IMPLEMENT is the source of truth for build order and exact commands.
+  + **Right now**: Slice 0 (foundation) is built and gate-passed — infra, auth, schema, deployment, email send+receive plumbing, Google OAuth, and the signature CDN are all live. Slices 1–4 (the product features) are still spec-only; the IMPLEMENT is the source of truth for build order and exact commands.
 
 ---
 
@@ -22,7 +22,7 @@
 
 Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this doc; this doc wins over frozen past IMPLEMENTs.
 
-**Notation**: **`[spec-only]`** prefixes planned-but-unshipped sections. Nothing has shipped yet, so that is *everything below* — the prefix is stated once here rather than repeated per-section; it will be removed section-by-section as slices ship.
+**Notation**: **`[spec-only]`** prefixes planned-but-unshipped behavior. **Slice 0 has shipped** — the foundation it delivered (infra, auth, schema, deployment, email send+receive plumbing, Google OAuth mint, signature CDN) is now as-built and carries inline **✅ Slice 0 — shipped** notes in the sections below. Everything else (Slices 1–4 product behavior) stays spec-only until its slice ships.
 
 ---
 
@@ -109,7 +109,7 @@ Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_2/v8_2
 
 | Version  | Theme                                       | Ship to  | Status    |
 | -------- | ------------------------------------------- | -------- | --------- |
-| **v8.0** | Slice 0 — Foundation (infra, auth, schema)  | Internal | Planning  |
+| **v8.0** | Slice 0 — Foundation (infra, auth, schema)  | Internal | ✅ SHIPPED (2026-07-22) |
 | **v8.x** | Slices 1–3 — negotiation, signing, payments | Internal | Direction |
 | **v8.x** | Slice 4 — go-live + legacy retirement       | Public   | Direction |
 
@@ -159,7 +159,7 @@ cancelled — admin-only, from any state except complete (including after signin
 
 ## Data Model
 
-Nine tables (exact SQL in the IMPLEMENT's Slice 0 migration). IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
+**✅ Slice 0 — shipped.** All nine tables are live in Supabase (project ref `pmjynysgocwzeebojoja`, us-east-1, ES256 signing; migrations in `supabase/migrations/`), alongside a private `documents` Storage bucket; RLS is on with no anon policies. The table set below shipped as specced. IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
 
 - **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
 - **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross and is **negotiated, not fixed at creation** — it may be set and changed more than once; net owed = total − discount; discount ≤ total is validated at signing-activation via the schedule-sum invariant, **not a continuous DB CHECK** — the values stay independently editable in any order during negotiation), work dates, jurisdiction (`stripe_customer_id` lives on **clients**). `total_cents` is the single source of truth for money; contract-field money placeholders are read-only projections of it.
@@ -179,6 +179,8 @@ Balance owed is **always computed** from payment_requests, never stored.
 
 Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to `?_action=` (Everlastings pattern); shared code in `api/_lib/` (not endpoints).
 
+**✅ Slice 0 — shipped:** three of the nine files exist so far — `auth` (`?_action=me` only), `google` (`auth`/`callback`), and `health` (cron) — plus `api/_lib/supa.ts`. The other six files and the remaining `auth` actions land in Slices 1–3. `vercel.json` already carries the **full** 10-route rewrite table ahead of the built handlers, so an unbuilt action resolves to its handler and returns a 400 until its code ships. **ESM note (as-built):** Vercel runs `api/**` as Node ESM (not esbuild-bundled), so every relative import MUST carry an explicit `.js` extension (e.g. `import { requireUser } from './_lib/supa.js'`) — extensionless imports 500 with `ERR_MODULE_NOT_FOUND`.
+
 - `auth` — me · create-client (admin) · change-password · reset-client-password (admin) · list-clients / get-client (admin — the dashboard client list, create-job picker, and reset affordance all read client rows; a just-created zero-job client must appear)
 - `jobs` — create · get (embeds the job's recent `events` rows — the change-history read side; envelope at the Slice-1 seam-pin) · list · open-to-client (admin: `draft → negotiating` + the invitation email) · update (admin: job money — `total_cents`/`discount_cents`) · upsert-payment / delete-payment (admin: schedule-row CRUD — booking payment + milestones; shapes/UX = Slice-1 design pass, the actions' existence is contract) · update-fields · mark-reviewed · update-section (+ add/delete-section — full section CRUD, enumerated as Slice 1–2 details it) · agree · activate-signing · cancel (admin: any state except `complete`, terminal, bulk-voids per the lifecycle) · request-payment (admin: fires a pending **manual**-trigger `payment_request` → `requested` + payment email) · void-payment (admin, Slice-3-detailed: single-row void, `pending`/`requested` only, paired-adjustment rule) · mark-complete (fires the completion payment request + balance invoice; does NOT itself set `status='complete'` — only the final `paid` transition does; a possible rename to `request-completion` is an open Slice-3 question, see IMPLEMENT)
 - `sign` — sign (client submits typed name + date → writes the `signatures` row, auto-seeds the contractor row, regenerates the signed-contract PDF, emails it) · status (the exact split between `sign` and a standalone `status` action — and what `status` reports — is a Slice-2 detail, pinned when Slice 2 is detailed)
@@ -195,15 +197,15 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 
 ## Document Pipeline
 
-Three Google Docs templates (contract, invoice, balance — evolved from the legacy `kon/inv/bal` set, placeholder list expanded for the negotiable-fields model). **Scope is `drive.file` (non-sensitive), which reaches only app-created files** — so the v8 templates are re-created THROUGH the app in Slice 2 (the legacy template docs are unreachable); the `GOOGLE_TEMPLATE_*` env vars stay empty until then. Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
+Three Google Docs templates (contract, invoice, balance — evolved from the legacy `kon/inv/bal` set, placeholder list expanded for the negotiable-fields model). **Scope is `drive.file` (non-sensitive), which reaches only app-created files** — so the v8 templates are re-created THROUGH the app in Slice 2 (the legacy template docs are unreachable); the `GOOGLE_TEMPLATE_*` env vars stay empty until then. **✅ Slice 0 — shipped (OAuth):** the pipeline runs on a NEW dedicated Google Cloud project `contract-august-style` (#377700331523) — a fresh Web-application OAuth client, `drive.file` scope ONLY, **Published to Production** (what kills the legacy platform's 7-day Testing-mode token expiry), refresh token minted, and the app's Drive folder created (`GOOGLE_APP_FOLDER_ID` = `11x3U0NSgSZZcanVpL3qmP--RGP_FQB9K`). The legacy 40+-scope "contract-invoice" app was deliberately NOT reused. **Open question (decide at Slice 2):** whether the doc set stays contract/invoice/balance or is renamed when the templates are actually built. Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
 
 ---
 
 ## Email Architecture
 
 - **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style`, itself on Cloudflare Email Routing → Gmail, is untouched).
-- **Send**: Resend REST from `api/_lib/email.ts` (domain verified via SPF/DKIM records on the subdomain); PDFs attached from Storage; every send logged to `email_log`.
-- **Receive**: Email Routing → Email Worker → POST `/api/email?_action=inbound` (shared-secret header) + forward to Gmail.
+- **Send**: **✅ Slice 0 — shipped:** the Resend domain `contract.august.style` is **Verified** (SPF + DKIM on the subdomain); From `sean@contract.august.style`; a test send + reply was confirmed end-to-end. In the product flows (Slice 1+), `api/_lib/email.ts` attaches PDFs from Storage and logs every send to `email_log`.
+- **Receive**: **✅ Slice 0 — shipped:** Cloudflare Email Routing on the `contract` subdomain plain-forwards `sean@contract.august.style → sean@august.style`. The entire receive side was provisioned **100% via API** — routing rule + `route1/2/3.mx.cloudflare.net` MX, no dashboard step (the "add-subdomain is dashboard-only" claim is wrong). Subaddressing and open/click tracking are OFF. The inbound **Worker** (POST `/api/email?_action=inbound`, shared-secret header, log-to-platform) is added in **Slice 1**; today it just forwards to Gmail.
 - **Sends in the flow**: open-to-client invitation (the `open-to-client` action — a link to log in and fill in/review; no password, credential delivery is out-of-band), change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF. (Cancellation deliberately sends nothing — admin communicates out-of-band.)
 
 ---
@@ -217,8 +219,8 @@ Three Google Docs templates (contract, invoice, balance — evolved from the leg
 │   ├── css/  js/                       # Hand-written styles + modules (state machine, pdf viewer, checkout)
 │   └── docs/
 │       ├── CONTRACT_PAYMENTS.md        # This doc (living architecture)
-│       └── archive/v8_0/ + v8_1/       # v8 planning: IMPLEMENT, addenda, review prompts, gap reviews
-├── api/                                # TS Vercel functions (9 files) + _lib/ shared code
+│       └── archive/v8_0..v8_2/         # v8 planning: IMPLEMENT, addenda, reviews; v8_2 also holds the Slice 0 build report
+├── api/                                # TS Vercel functions (9 planned; 4 built in Slice 0: auth, google, health, _lib/supa)
 ├── supabase/                           # CLI config + migrations/
 ├── vercel.json                         # Rewrites (?_action=), crons
 ├── .env.reference                      # Gitignored — every secret, labeled by scope (the durable record)
@@ -240,9 +242,11 @@ To be established in Slice 1–2 via the Claude Design collaboration (`.agents/_
 The full ledger lives in the IMPLEMENT (landmines section) and project memory (`v8-landmines-carryover`). Headlines:
 
   + **Stripe (Elements with Checkout Sessions — renamed from `ui_mode:'custom'` in 2026-03-25.dahlia)**: `ui_mode:'elements'`; client init per current docs is `initCheckoutElementsSdk({clientSecret})` (stripe-js ≥8 — the legacy "use initCheckout" rule is inverted; `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` carries the dahlia update section as of 2026-07-20); zero `update*` calls over mounted elements; probe the live bundle on a real preview first. Legacy 500s on `customer_creation`/`billing_address_collection`/`phone_number_collection` are unexplained by current docs — re-probe before relying on them.
-  + **Vercel**: `api/*.ts` in ESM is current practice (the old must-be-CommonJS rule is dead); Node 24 default. Crons run production-only; an empty `CRON_SECRET` makes gated jobs silently inert.
-  + **Supabase**: free tier pauses after ~7 idle days — the daily keepalive does a real DB read. CLI, not MCP.
-  + **Google OAuth**: app published to Production, unverified (solo-admin tool); tokens also auto-revoke if unused 6 months.
+  + **Vercel**: `api/*.ts` in ESM is current practice (the old must-be-CommonJS rule is dead); Node 24 default. **Relative `api/**` imports MUST carry an explicit `.js` extension** (Vercel runs them as Node ESM, not bundled) — extensionless imports 500 with `ERR_MODULE_NOT_FOUND`. Crons run production-only; an empty `CRON_SECRET` makes gated jobs silently inert. Deployment Protection (SSO) toggles from the CLI — `vercel project protection disable <project> --sso` — not just the dashboard.
+  + **Supabase**: free tier pauses after ~7 idle days — the daily keepalive does a real DB read. CLI, not MCP. New projects carry both legacy JWT keys AND modern `sb_publishable_`/`sb_secret_` keys — we use the `sb_` pair; the CLI **redacts** `sb_secret_` (reveal it once from the dashboard). `supabase link` takes `--password` (not `-p`); two `migration new` calls in the same second collide (write the files with distinct versions); `disable_signup` is a Management API PATCH (needs a personal access token).
+  + **Google OAuth**: app published to Production, unverified (solo-admin tool); tokens also auto-revoke if unused 6 months. Runs on its OWN dedicated project (`contract-august-style`, #377700331523), `drive.file`-only — NOT the legacy 40+-scope app.
+  + **Email/DNS (as-built)**: Cloudflare Email Routing on a subdomain is fully **API-provisionable** (routing rule + `route1/2/3.mx.cloudflare.net` MX). Both `contract.august.style` and `dev.contract.august.style` are **A records** (`76.76.21.21`), not CNAMEs — Vercel now recommends the A anchor IP for the dev subdomain too; `contract`'s A is required so its receive MX can coexist.
+  + **Repo-root `.env` breaks the Supabase CLI's dotenv parser** (a malformed `X-SUBSCRIPTION-TOKEN=` line — hyphens are invalid in env names, an unrelated grab-bag file); move it aside during Supabase CLI calls (never edit it).
   + **Verification happens on the deployed dev preview**, never `vercel dev`/localhost.
 
 ### Things That Look Like Bugs But Aren't
@@ -254,10 +258,10 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Deployment
 
-  + **Platform**: Vercel — git-connected; `dev` branch → preview, `main` → production. No build step.
-  + **Custom domains**: `contract.august.style` (production) + dev preview subdomain; DNS on Cloudflare, edited via CLI.
-  + **Env**: three scopes seeded via `vercel env add` (test Stripe keys until go-live); `.env.reference` is the durable local record of every key by scope.
-  + **Preview protection**: OFF during development (agents must reach endpoints); ON before go-live.
+  + **Platform**: Vercel — git-connected (project `prj_eqxbywmOPrx6b6iEsZDsVQbXy6tS`); `dev` branch → preview, `main` → production. No build step.
+  + **Custom domains**: `contract.august.style` (production) + `dev.contract.august.style` (preview, git branch `dev`) — **both are Cloudflare A records to `76.76.21.21`** (DNS-only / gray-cloud), edited via CLI. Old `payments.*` records deleted.
+  + **Env**: all three scopes seeded once via `vercel env add`, each correct from the start — **production = live Stripe keys, preview + development = test keys** (DEV_RULES v4.9.0; not "test everywhere then swap"). The prod scope stays dormant until `main` is promoted at Slice 4. `.env.reference` is the durable local record of every key by scope (a RECORD, not a machine grep-source).
+  + **Preview protection**: Deployment Protection (SSO) is **OFF** in dev now (agents must reach endpoints) — toggled via `vercel project protection disable --sso`; re-enabled before go-live (Slice 4).
   + **Branch flow**: DEV_RULES § Git Branching — push `dev` freely; `main` only with explicit sign-off.
 
 ---
@@ -270,7 +274,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 | ----------------------------------------------------------- | --------------------------------- |
 | `SUPABASE_URL` / `SUPABASE_SECRET_KEY`                      | DB + Auth admin (server-only)     |
 | `SUPABASE_PUBLISHABLE_KEY`                                  | Frontend auth — local record only |
-| `STRIPE_SECRET_KEY` / `_PUBLISHABLE_KEY` / `_WEBHOOK_SECRET`| Payments                          |
+| `STRIPE_SECRET_KEY` / `_PUBLISHABLE_KEY` / `_WEBHOOK_SECRET`| Payments (prod=live, preview+dev=test) |
 | `GOOGLE_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN`    | Docs pipeline                     |
 | `GOOGLE_TEMPLATE_*` (3) / `GOOGLE_APP_FOLDER_ID`            | Templates                         |
 | `RESEND_API_KEY`                                            | Transactional send auth           |
