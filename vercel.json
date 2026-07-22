@@ -1,0 +1,19 @@
+{
+  "cleanUrls": true,
+  "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/auth/me", "destination": "/api/auth?_action=me" },
+    { "source": "/api/auth/create-client", "destination": "/api/auth?_action=create-client" },
+    { "source": "/api/auth/change-password", "destination": "/api/auth?_action=change-password" },
+    { "source": "/api/auth/reset-client-password", "destination": "/api/auth?_action=reset-client-password" },
+    { "source": "/api/jobs/:id/fields", "destination": "/api/jobs?id=:id&_action=update-fields" },
+    { "source": "/api/jobs/:id/agree", "destination": "/api/jobs?id=:id&_action=agree" },
+    { "source": "/api/checkout/session", "destination": "/api/checkout?_action=create-session" },
+    { "source": "/api/checkout/status", "destination": "/api/checkout?_action=session-status" },
+    { "source": "/api/google/auth", "destination": "/api/google?_action=auth" },
+    { "source": "/api/google/callback", "destination": "/api/google?_action=callback" }
+  ],
+  "crons": [
+    { "path": "/api/health", "schedule": "0 9 * * *" }
+  ]
+}
