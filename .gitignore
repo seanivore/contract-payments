@@ -60,6 +60,12 @@ rusty-tags.vi
 .cheatsheet.txt
 .cheatsheet.md
 
-# Design Spec Images 
+# Design Spec Images
 .agent/apple-ui-design/**.jpeg
 .agent/apple-ui-design/**.jpg
+
+# Vercel + local secret records (Slice 0)
+.vercel
+.env.reference*
+.env*.local
+.env*

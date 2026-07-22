@@ -1,0 +1,8 @@
+assets/docs
+.agents
+.claude
+.cursor
+.vscode
+supabase
+README.md
+.example.env

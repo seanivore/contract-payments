@@ -1,0 +1,15 @@
+{
+  "name": "contract-payments",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "dependencies": {
+    "@supabase/supabase-js": "^2",
+    "googleapis": "^173",
+    "stripe": "^22"
+  },
+  "devDependencies": {
+    "typescript": "^5",
+    "@types/node": "^24"
+  }
+}
