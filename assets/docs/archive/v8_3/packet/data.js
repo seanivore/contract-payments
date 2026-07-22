@@ -17,7 +17,7 @@ export const CATALOG = [
   { order: 10,  field_key: 'client_name',            label: 'Client full / legal name',  type: 'text',     class: 'identity',   edit: 'either-party', req: true  },
   { order: 20,  field_key: 'client_business',        label: 'Client business name',       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 30,  field_key: 'client_title',           label: 'Client title / role',        type: 'text',     class: 'identity',   edit: 'either-party', req: false },
-  { order: 40,  field_key: 'client_email',           label: 'Client email (on contract)', type: 'email',    class: 'identity',   edit: 'either-party', req: true  },
+  { order: 40,  field_key: 'client_email',           label: 'Client email (on contract)', type: 'email',    class: 'identity',   edit: 'admin-only',   req: true  },
   { order: 50,  field_key: 'client_phone',           label: 'Client phone',               type: 'tel',      class: 'identity',   edit: 'either-party', req: false },
   { order: 60,  field_key: 'client_address_line1',   label: 'Street address',             type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 70,  field_key: 'client_address_city',    label: 'City',                       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
@@ -25,12 +25,10 @@ export const CATALOG = [
   { order: 90,  field_key: 'client_address_postal',  label: 'Postal code',                type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 100, field_key: 'client_address_country', label: 'Country',                    type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 110, field_key: 'contractor_legal_name',  label: 'Contractor legal name',      type: 'text',     class: 'identity',   edit: 'admin-only',   req: true  },
-  { order: 120, field_key: 'project_title',          label: 'Project name',               type: 'text',     class: 'stored',     edit: 'either-party', req: true  },
-  { order: 130, field_key: 'project_scope_summary',  label: 'Scope summary (one line)',   type: 'text',     class: 'stored',     edit: 'either-party', req: true  },
-  { order: 140, field_key: 'project_scope_full',     label: 'Full scope / description',   type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
-  { order: 150, field_key: 'deliverables',           label: 'Deliverables',               type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
+  { order: 120, field_key: 'project_title',          label: 'Project name',               type: 'text',     class: 'projection', edit: 'read-only',    req: true  },
+  { order: 130, field_key: 'project_scope',          label: 'Scope of work (client-read)',type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
+  { order: 140, field_key: 'deliverables',           label: 'Deliverables',               type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
   { order: 160, field_key: 'work_start',             label: 'Work start date',            type: 'date',     class: 'stored',     edit: 'either-party', req: true  },
-  { order: 170, field_key: 'work_end',               label: 'Target completion date',     type: 'date',     class: 'stored',     edit: 'either-party', req: false },
   { order: 180, field_key: 'legal_jurisdiction',     label: 'Governing-law jurisdiction', type: 'text',     class: 'stored',     edit: 'either-party', req: true  },
   { order: 200, field_key: 'subtotal',               label: 'Subtotal (gross)',           type: 'money',    class: 'projection', edit: 'read-only',    req: false },
   { order: 210, field_key: 'discount',               label: 'Discount',                   type: 'money',    class: 'projection', edit: 'read-only',    req: false },
@@ -74,18 +72,16 @@ const contract_fields = [
   f('job_ab12cd', 'client_address_postal', '78701', 'admin', null),
   f('job_ab12cd', 'client_address_country', 'US', 'admin', null),
   f('job_ab12cd', 'contractor_legal_name', 'Sean August Horvath', 'admin', null),
-  f('job_ab12cd', 'project_title', 'Marketing site build', 'admin', null),
-  f('job_ab12cd', 'project_scope_summary', 'Design + build a 6-page marketing site', 'admin', 'client'), // admin edited → client reviews
-  f('job_ab12cd', 'project_scope_full', '', 'admin', null),
+  // project_title is a projection from jobs.title (not a seeded row); money + project_title projections are computed.
+  f('job_ab12cd', 'project_scope', 'Design + build a 6-page marketing site', 'admin', 'client'), // admin edited → client reviews
   f('job_ab12cd', 'deliverables', '', 'admin', null),
   f('job_ab12cd', 'work_start', '', 'admin', null),
-  f('job_ab12cd', 'work_end', '', 'admin', null),
   f('job_ab12cd', 'legal_jurisdiction', '', 'admin', null),
 ];
 
 const contract_sections = [
   { job_id: 'job_ab12cd', section_key: 'scope', position: 0, title: 'Scope of Work',
-    body: 'The Contractor will deliver {{project_scope_full}}.', is_edited: true, updated_by: 'admin', pending_review_by: 'client', updated_at: '2026-07-22T06:19:00Z' },
+    body: 'The Contractor will deliver {{project_scope}}, with deliverables: {{deliverables}}.', is_edited: true, updated_by: 'admin', pending_review_by: 'client', updated_at: '2026-07-22T06:19:00Z' },
   { job_id: 'job_ab12cd', section_key: 'terms', position: 1, title: 'Payment Terms',
     body: 'Total due {{total_due}}, per the schedule below.', is_edited: false, updated_by: 'admin', pending_review_by: null, updated_at: '2026-07-22T06:15:00Z' },
 ];
@@ -103,7 +99,7 @@ const payments = [
 
 let events = [
   ev(124, 'job_ab12cd', 'client', 'field_changed', { field_key: 'client_business', old_value: 'Reyes Co', new_value: 'Reyes Studio', pending_review_by: 'admin' }, '2026-07-22T06:20:00Z'),
-  ev(123, 'job_ab12cd', 'admin', 'field_changed', { field_key: 'project_scope_summary', old_value: '', new_value: 'Design + build a 6-page marketing site', pending_review_by: 'client' }, '2026-07-22T06:19:00Z'),
+  ev(123, 'job_ab12cd', 'admin', 'field_changed', { field_key: 'project_scope', old_value: '', new_value: 'Design + build a 6-page marketing site', pending_review_by: 'client' }, '2026-07-22T06:19:00Z'),
   ev(120, 'job_ab12cd', 'system', 'job_created', {}, '2026-07-22T06:14:52Z'),
 ];
 

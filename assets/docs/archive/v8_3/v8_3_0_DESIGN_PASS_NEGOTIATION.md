@@ -172,6 +172,8 @@ The safety net is §3 itself: `section_deleted` IS in the content-change set, so
 
 ## 7. The contract-field CATALOG (first cut for Sean's review)
 
+> **⬆ REVISED by Sean (2026-07-22) — `packet/contract-fields.catalog.md` is now authoritative (19 fields).** Changes: merged `project_scope_summary` + `project_scope_full` → one client-readable `project_scope` (deliverables rendered prominently); dropped `work_end` (a completion target is a milestone, not a field); `project_title` → read-only projection from `jobs.title`; `client_email` → admin-only; address kept structured with the form using autocomplete/lookup. The first-cut below is retained as the design rationale.
+
 The shared module `api/_lib/contract-fields.ts` (mirrored to the frontend) defines every `field_key`. Job creation seeds `contract_fields` rows for every **stored** / **identity** entry (NOT the **projection** entries); the negotiation form renders from this list in `order`; Slice 2's template placeholders are `{{field_key}}` drawn from this list — never invented separately. `field_key` is flat `snake_case` (the legacy dotted `customer.business` keys are flattened). Column meaning: **class** = stored / identity / projection (§0); **edit** = either-party / admin-only; **req** = required to reach signing (validated at `activate-signing`, Slice 2 — NOT continuously).
 
 ### Counterparty identity (seeded from the `clients` row at job creation; per-job legal snapshot)

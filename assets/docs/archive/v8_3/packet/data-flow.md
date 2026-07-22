@@ -44,7 +44,7 @@ Admin gets any job; a client gets only their OWN non-`draft` jobs.
     { "field_key": "client_name", "value": "Dana Reyes", "updated_by": "client", "pending_review_by": "admin", "updated_at": "…" }
   ],
   "contract_sections": [
-    { "section_key": "scope", "position": 0, "title": "Scope of Work", "body": "… {{project_scope_full}} …",
+    { "section_key": "scope", "position": 0, "title": "Scope of Work", "body": "… {{project_scope}} · {{deliverables}} …",
       "is_edited": true, "updated_by": "admin", "pending_review_by": "client", "updated_at": "…" }
   ],
   "payments": [
@@ -98,5 +98,5 @@ Every action is `POST /api/<file>?_action=<name>` and (except the read) returns 
 - **Passwordless onboarding** — the client gets a login link; the temp password is handed over out-of-band. First login is gated: while `must_change_password`, the only reachable surfaces are `me` + the change-password screen.
 - **Tenant isolation** — a client sees only their own jobs, and only once `negotiating`+ (never `draft`).
 - **Edit-lock** — fields/sections/money are writable in `draft` (admin) and `negotiating` (both). A write at `agreed` is accepted but **reverts the job to `negotiating`** (both must re-agree). At `signing`+ writes hard-reject. So a signed contract always reflects a state both parties assented to.
-- **Read-only money** — the `subtotal`/`discount`/`total_due` fields are never editable in the contract form; the admin changes them only via the payment-schedule editor.
+- **Read-only projections** — `subtotal`/`discount`/`total_due` (from `jobs` money) and `project_title` (from `jobs.title`) are never editable in the contract form; the admin changes the money via the payment-schedule editor and the title at the job level. `client_email` (the email printed on the contract) is **admin-only** — seeded from `clients.email`, never client-editable, so it can't be confused with or drift from the account/login/receipt email.
 - **No rigid turn-taking** — either party may edit any either-party field/section at any negotiable time; the review flags + notification emails are the entire coordination mechanism.
