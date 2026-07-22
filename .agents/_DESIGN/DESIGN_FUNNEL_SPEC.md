@@ -5,6 +5,11 @@
   Fill every bracket. Keep it self-contained — the funnel agents see only this file, not the repo.
   Copy this file to the project (e.g. assets/docs/design/DESIGN_FUNNEL_SPEC.md) and point SPEC_PATH at it.
   Author "§2 The bar" by choosing from .agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md.
+
+  NOTE (v2 framing, see DESIGN_FUNNEL.md): funnels are planned bespoke per run — this template matches
+  the worked-example script (design_funnel.mjs). A bespoke funnel adapts or trims these sections to fit
+  its own script; keep the invariant that whatever spec you write is SELF-CONTAINED for the agents.
+  Funnels run in Claude Code only; Claude Design never sees this spec — it gets final specs + a UI build list.
 -->
 
 ## 1. What this is + who it's for

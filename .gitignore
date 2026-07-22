@@ -68,3 +68,4 @@ rusty-tags.vi
 .vercel
 .env.reference*
 .env*.local
+.env*

@@ -1,18 +1,23 @@
 # Claude Design Collaboration
 
-**Version**: v1.0.0 · **Last Updated**: 2026-07-09
-**Purpose**: how Claude Code and Claude Design build a real front end together — the handoff, the seam that keeps them safe, and the loop back for 1:1-synced fixes. Distinct from the funnel: the funnel *picks* a direction; this *builds* it.
-**Companions**: `.agents/_DESIGN/DESIGN_FUNNEL.md` (choosing the direction first), `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md` (the design-system reference you hand CD), `.agents/_DESIGN/CLAUDE_DESIGN_ANIM_SITE.md` (the visual-FX recipe for animated marketing sites).
+**Version**: v1.1.0 · **Last Updated**: 2026-07-21
+**Purpose**: how Claude Code and Claude Design build a real front end together — the handoff, the seam that keeps them safe, and the loop back for 1:1-synced fixes. Distinct from the funnel: the funnel *surfaces and ranks* directions; this *builds* the chosen one.
+**Companions**: `.agents/_DESIGN/DESIGN_FUNNEL.md` (surfacing/choosing the direction first), `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md` (the design-system reference you hand CD — its technique library plus the project's signature-moves spec cover animated-marketing-site FX; a separate ANIM_SITE recipe doc does not exist).
 
 > The trigger principle: now that writing code is cheap, build the admin/creator experience with the same care as the end-user experience — treat the client like we treat the client's customers.
 
 ---
 
-## What Claude Design is
+## What Claude Design is — and who does what
 
   + Two tools, one seam
     - Claude Design (CD): builds the front end in a *sandboxed* workspace — fast, real design, self-contained vanilla HTML/CSS/JS. It is NOT the git repo and is blind to the back end; it syncs only by explicitly copying files across (GitHub is the primary channel).
     - Claude Code (CC, here): owns the back end + integration — the data contract, the database/API, the wiring, the gap reviews.
+
+  + The division of labor, stated plainly (a recurring confusion — pin it)
+    - **CC does everything upstream of the build**: design funnels (peer-agent rendering runs — CD has no file access and no peer agents, it physically cannot run one), design research, the composite/spec authoring, the contract seam.
+    - **CD enters only at the end of design planning**, receiving **final specs + a complete build list of all the UI needed** (the Phase A packet below). CD never sees funnel specs, intermediate renders, or the repo.
+    - **The human** curates between those two worlds: ranks funnel output, composes winners from parts, approves the final spec that goes to CD.
 
   + When to use it
     - a surface whose front end deserves real design: a client-facing app, a management dashboard, a product from scratch

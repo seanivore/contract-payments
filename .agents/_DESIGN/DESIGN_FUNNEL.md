@@ -1,21 +1,31 @@
 # Design Funnel
 
-**Version**: v1.0.0 · **Last Updated**: 2026-07-09
-**Purpose**: the runnable, re-startable procedure that turns a design spec into **several distinct rendered directions** to rank. Multi-direction by default — no single grafted "winner."
-**Runs**: `.agents/_DESIGN/design_funnel.mjs` (the Workflow script) against `.agents/_DESIGN/DESIGN_FUNNEL_SPEC.md` (copied + filled per project).
-**Companions**: `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md` (the axes + named starts it diverges across), `.agents/_DESIGN/INTERACTIVE_DESIGN_PLAYBOOK.md` (how to brief), `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md` (the handoff after you pick).
+**Version**: v2.0.0 · **Last Updated**: 2026-07-21
+**Purpose**: a **loose, per-situation tool** — multi-agent rendering runs that surface several distinct rendered options to rank and pull pieces from. It is deliberately NOT one fixed procedure: funnels are not one-size-fits-all, and each one is **planned on the fly** from two inputs, then scripted bespoke for that run.
+**The two planning inputs** (know these before designing any funnel): **(1) what you're working with** — how much vision/palette/direction already exists — and **(2) what you need to figure out** — choosing between whole worlds? nuancing a decided look? surfacing one immaculate execution of a known surface? Once those two are clear, describe the funnel you want to the orchestrator/an agent, and it **authors a bespoke Workflow script for that run** — rounds, layers, agent counts, and models all sized to the job. `.agents/_DESIGN/design_funnel.mjs` is a **worked example** of such a script (the four-round shape below), not THE engine.
+**Companions**: `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md` (the axes + named starts to diverge across), `.agents/_DESIGN/INTERACTIVE_DESIGN_PLAYBOOK.md` (how to brief), `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md` (the handoff after you pick).
 
 ---
+
+## Who does what (this trips people up — read it)
+
+  + **Claude Code (the orchestrator + its peer agents)** runs funnels. A funnel is filesystem + Workflow-tool + many-agents territory — it can only execute here.
+  + **Claude Design NEVER runs funnels** — it has no system/file access and no peer agents. CD enters only at the very end of design planning, receiving **final specs + a complete build list of all the UI needed** (see `CLAUDE_DESIGN_COLLAB.md`). Nothing upstream of that ever goes to CD.
+  + **The human** curates: ranks the rendered results, and — the norm, not the exception — **pulls the pieces they like from across results at every stage**. Expect a composite, not a single whole winner.
 
 ## When to reach for it
 
-You want something nice, confirmed modern through research, but otherwise don't have a current specific vision. This could mean providing parts you already have like a palette, or types of potential palettes, but it could also mean providing a general vibe or archetype that should be aimed for. If you already can see exactly what you want, then you probably don't need a funnel, unless it is to get a concrete example and put into words what is only in the mind. 
+You want something nice, confirmed modern through research, but otherwise don't have a current specific vision. This could mean providing parts you already have like a palette, or types of potential palettes, but it could also mean providing a general vibe or archetype that should be aimed for. If you already can see exactly what you want, then you probably don't need a funnel, unless it is to get a concrete example and put into words what is only in the mind.
+
+It also earns its cost on surfaces you'd never call design-led: a render-heavy funnel over a "boring" `/admin` panel for an online store once returned six similar results — **and one was immaculate and polished in a way no single attempt would have found**. Surfacing that one outlier is the tool's value.
 
 ---
 
-## How it works
+## How it works — a worked example shape (not a fixed procedure)
 
-### The rounds
+The four-round shape below is what `design_funnel.mjs` implements and what the first real runs used. Treat it as a menu of proven rounds to size up or down (see Calibration) — a bespoke funnel might be render-only, might add a composite round, might run two small funnels in sequence.
+
+### The rounds (as implemented in the example script)
 
 Four rounds, run as a Workflow. ~two dozen agents; bounded; watch with `/workflows`.
 
@@ -119,19 +129,20 @@ Discussion with the orchestrator should occur to plan the funnel spec, helping b
 
 ### The script
 
-  + Where it lives
-    - `.agents/_DESIGN/design_funnel.mjs` — the fixed R1–R4 engine, multi-direction default
-    - `.agents/_DESIGN/DESIGN_FUNNEL_SPEC.md` — the per-project spec it reads
+  + Where the example lives
+    - `.agents/_DESIGN/design_funnel.mjs` — the worked-example R1–R4 script, multi-direction default
+    - `.agents/_DESIGN/DESIGN_FUNNEL_SPEC.md` — the per-project spec template it reads
 
-  + What you edit per project (the block at the top of the script)
+  + Running the example as-is: what you edit (the block at the top of the script)
     - `SPEC_PATH` — the filled spec
     - `N_DIRECTIONS` / `STARTS` — how many worlds, and which named starts to diverge across
     - `STACK` — the build constraint the Engineering veto enforces
     - `MODELS` — optional per-phase model overrides
     - `RENDER_CLUSTERS` — one showcase per direction by default; add clusters to slice each direction into component sets
 
-  + What stays fixed (the engine)
-    - the four rounds, the prompt-chaining, the schemas, and the "keep directions distinct" curation — this is what you perfect over time, centrally
+  + Authoring a bespoke script (the normal path)
+    - state the two planning inputs (what you're working with / what you need to figure out), then describe the funnel you want — rounds, how many renders, what gets compared — and have the orchestrator/an agent write a new Workflow script modeled on the example
+    - what carries over between funnels is not an engine but the **craft**: render-real-HTML always, keep directions distinct until the human ranks, preserve pitch sketches, expect a composed-from-parts winner, and the Calibration gotchas below
 
 ---
 
@@ -173,5 +184,6 @@ Run one (the `workflow.august.style` case-study site): 26 agents · ~68 min · ~
 
 ## Changelog
 
+- **v2.0.0** (2026-07-21) — reframed per Sean: the funnel is a **loose per-situation tool, planned on the fly** from two inputs (what you're working with / what you need to figure out) and **scripted bespoke per run** — `design_funnel.mjs` demoted from "the fixed engine" to a worked example; added the **Who does what** section (Claude Code + peer agents run funnels; Claude Design never does — it receives only final specs + a complete UI build list; the human composes winners from parts at every stage, as the norm); added the admin-panel lesson (render-heavy funnels earn their cost even on boring surfaces — one immaculate outlier out of six similar results).
 - **v1.1.0** (2026-07-14) — added *Calibration* from the first real run: right-size the rounds to the job (full funnel is for choosing between worlds, not refining a known look), the model split, `RENDER_CLUSTERS` as the apples-to-apples lever, don't-lose the R1 pitch sketches, expect a composed-from-parts winner, and the output-parsing / preamble / webfont gotchas.
 - **v1.0.0** (2026-07-09) — first version, extracted from `DEV_RULES.md` and generalized from the everlastings portal funnel. Multi-direction rendering is now the default (R3 emits an array of named directions; R4 renders each); the funnel is spec-driven and re-runnable from a fresh instance via the Workflow tool; model/effort levers documented; ships the reusable script + spec template in `_TEMPLATES/`.
