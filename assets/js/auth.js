@@ -1,8 +1,8 @@
 import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm';
 
 // Patched with real values at the end of Phase 0.2 (they don't exist until the project is created).
-const SUPABASE_URL = 'PLACEHOLDER_SUPABASE_URL';
-const SUPABASE_PUBLISHABLE_KEY = 'PLACEHOLDER_SUPABASE_PUBLISHABLE_KEY';
+const SUPABASE_URL = 'https://pmjynysgocwzeebojoja.supabase.co';
+const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_aPaj36-AMFhk0E1KCQWsAQ_kvKvQn2O';
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
 const $ = (id) => document.getElementById(id);
