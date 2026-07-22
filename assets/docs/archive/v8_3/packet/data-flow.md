@@ -1,0 +1,102 @@
+# data-flow.md — Slice 1 Contract Seam (Clients & negotiation)
+
+**For Claude Design: design TO this; do NOT implement it.** This is the entity / field / action contract for the Slice-1 admin console + client portal. The `data.js` mock in this packet realizes it — every field name here matches the real `/api` response line-for-line, so the mock arrays later swap for real responses without touching markup. Handback tags: **PORTABLE** (`*.html`, `*-app.js`, `portal.js/css`) · **SEAM** (`data.js` — port added helpers/fields, never the mock rows) · **SANDBOX-ONLY** (the fake-backend shim + commented `<script>` lines).
+
+**Source of truth:** the DB schema (`supabase/migrations/20260722061452_v8_initial_schema.sql`) for entity fields; the two functionality-design passes (`v8_3_0_DESIGN_PASS_PAYMENTS.md`, `v8_3_0_DESIGN_PASS_NEGOTIATION.md`) for actions + envelopes; `contract-fields.catalog.md` for the field set. Field names below are DB columns verbatim; all money is integer cents.
+
+## Computed, never stored (the mock must COMPUTE these, not hardcode-and-persist)
+
+- **`money`** `{ subtotal_cents, discount_cents, total_due_cents }` — from `jobs.total_cents` / `discount_cents` (`total_due = total − discount`). The contract form's read-only money fields bind here.
+- **`schedule_summary`** `{ total_cents, discount_cents, net_owed_cents, scheduled_cents, delta_cents, balanced, paid_cents, void_cents, row_count }` — from `payments[]` + `jobs`. The payment editor's live balance meter binds here. (`total_due_cents` in `money` == `net_owed_cents` here — same value, two surfaces.)
+- **viewer-relative field/section state** — a pure function of `pending_review_by` vs `viewer.role`: `null` = settled · `== viewer` = *needs-my-review* (the other party changed it) · `== other` = *awaiting-their-review* (I changed it).
+- **agreement status** — from `events`: `agreed` ⟺ both parties have an `agreed` event postdating the last content change AND zero live pending flags.
+
+## ID note — Sean to confirm (reinterprets locked-decision-11)
+
+Each `payment_requests.id` is a **fresh unique** `mkid --prefix pay` per row. The schema comment `pay_<stem> (same stem as its job)` and locked-decision-11's "shared stem per job docs" predate the corrected many-milestones model (locked decision 7); `id` is the PK, so a single shared `pay_<stem>` cannot be every row's PK. The shared `pay_` family stem is now vestigial for the schedule. (`jobs.id` = `job_<stem>`, `clients.id` = `cus_<stem>` are unchanged.) The mock uses distinct `pay_*` ids per row to reflect this.
+
+## Entities (field names = DB columns)
+
+- **clients** — `id` (`cus_…`), `auth_user_id`, `name`, `business`, `title`, `email`, `phone`, `address` (`{line1, city, state, postal_code, country}`), `stripe_customer_id`, `created_at`, `updated_at`.
+- **jobs** — `id` (`job_…`), `client_id`, `title`, `status` (`draft|negotiating|agreed|signing|signed|active|complete|cancelled`), `total_cents`, `discount_cents`, `work_start`, `work_end`, `legal_jurisdiction`, `contractor_legal_name`, `created_at`, `updated_at`.
+- **contract_fields** — pk `(job_id, field_key)`; `value`, `updated_by` (`admin|client`), `pending_review_by` (`admin|client|null`), `updated_at`. `field_key` set = the catalog.
+- **contract_sections** — pk `(job_id, section_key)`; `position`, `title`, `body` (has `{{placeholders}}`), `is_edited`, `updated_by`, `pending_review_by`, `updated_at`. (Section library CONTENT + placeholder decomposition are Slice 2; only the negotiation flag/review mechanic is Slice 1.)
+- **payment_requests** — `id` (`pay_…`, unique per row), `job_id`, `position`, `amount_cents`, `kind` (`deposit|scheduled|completion|final`), `milestone`, `trigger_type` (`date|manual`), `due_date`, `status` (`pending|requested|paid|void`), `stripe_checkout_session_id`, `stripe_payment_intent_id`, `receipt_url`, `requested_at`, `paid_at`, `last_reminded_at`, `created_at`, `updated_at`.
+- **events** — `id`, `job_id`, `actor` (`admin|client|system`), `type`, `payload` (jsonb), `created_at`. Type vocabulary: `job_created`, `opened_to_client`, `field_changed`, `field_reviewed`, `section_added`, `section_changed`, `section_deleted`, `money_changed`, `payment_upserted`, `payment_deleted`, `agreed`, `status_changed`. The **content-change set** (invalidates prior agrees) = `{field_changed, section_added, section_changed, section_deleted, money_changed}`.
+- *(Slice 2/3, not in the Slice-1 UI: `signatures`, `documents`, `email_log`.)*
+
+## Read — `GET jobs.get` (the negotiation surface, one call)
+
+Admin gets any job; a client gets only their OWN non-`draft` jobs.
+
+```json
+{
+  "job": { "id": "job_ab12cd", "client_id": "cus_ab12cd", "title": "Marketing site build",
+    "status": "negotiating", "total_cents": 500000, "discount_cents": 50000,
+    "work_start": null, "work_end": null, "legal_jurisdiction": null,
+    "contractor_legal_name": "Sean August Horvath",
+    "created_at": "2026-07-22T06:14:52Z", "updated_at": "2026-07-22T06:20:00Z" },
+  "client": { "id": "cus_ab12cd", "name": "Dana Reyes", "business": "Reyes Studio", "title": "Owner",
+    "email": "dana@reyes.studio", "phone": "+1 555 0100",
+    "address": { "line1": "12 Main St", "city": "Austin", "state": "TX", "postal_code": "78701", "country": "US" } },
+  "money": { "subtotal_cents": 500000, "discount_cents": 50000, "total_due_cents": 450000 },
+  "contract_fields": [
+    { "field_key": "client_name", "value": "Dana Reyes", "updated_by": "client", "pending_review_by": "admin", "updated_at": "…" }
+  ],
+  "contract_sections": [
+    { "section_key": "scope", "position": 0, "title": "Scope of Work", "body": "… {{project_scope_full}} …",
+      "is_edited": true, "updated_by": "admin", "pending_review_by": "client", "updated_at": "…" }
+  ],
+  "payments": [
+    { "id": "pay_9x2k1", "job_id": "job_ab12cd", "position": 1, "amount_cents": 200000, "kind": "deposit",
+      "milestone": "Booking payment", "trigger_type": "manual", "due_date": null, "status": "pending",
+      "stripe_checkout_session_id": null, "stripe_payment_intent_id": null, "receipt_url": null,
+      "requested_at": null, "paid_at": null, "last_reminded_at": null, "created_at": "…", "updated_at": "…" }
+  ],
+  "schedule_summary": { "total_cents": 500000, "discount_cents": 50000, "net_owed_cents": 450000,
+    "scheduled_cents": 450000, "delta_cents": 0, "balanced": true, "paid_cents": 0, "void_cents": 0, "row_count": 2 },
+  "events": [
+    { "id": 124, "actor": "client", "type": "field_changed",
+      "payload": { "field_key": "client_business", "old_value": "Reyes Co", "new_value": "Reyes Studio", "pending_review_by": "admin" },
+      "created_at": "…" }
+  ],
+  "viewer": { "role": "admin" }
+}
+```
+
+`payments[]` is ordered `(kind='deposit') DESC, position ASC` (display order == fire order). `events` is newest-first, capped (~50). `client.*` supplies identity-field defaults/display (from the `get-client` read).
+
+## Actions
+
+Every action is `POST /api/<file>?_action=<name>` and (except the read) returns the affected object plus any recomputed `money` / `schedule_summary`. Money is integer cents throughout.
+
+### Client accounts — `/api/auth` (admin console; shapes orchestrator-pinned from IMPLEMENT line 1104)
+
+- **create-client** (admin) — req `{ name, email, business?, title?, phone?, address?{line1,city,state,postal_code,country} }` → `{ client: {id: "cus_…", name, email, …}, temp_password: "shown ONCE", must_change_password: true }`. Mints `cus_` id + a Stripe Customer; the temp password is **displayed once** in the admin UI (credential delivery is out-of-band; no email carries it).
+- **list-clients** (admin) — → `{ clients: [ { id, name, business, email, job_count, created_at } ] }`. Feeds the dashboard client list + the create-job picker; a just-created zero-job client must appear.
+- **get-client** (admin) — req `{ client_id }` → `{ client: {…full profile…}, jobs: [ { id, title, status, total_cents, updated_at } ] }`.
+- **change-password** (client, self) — req `{ new_password }` → `{ ok: true, must_change_password: false }`. The client MUST `supabase.auth.refreshSession()` afterward (the flag lives in the JWT). **Server gate:** while `must_change_password` is true, every JWT-gated action except `auth me` / `change-password` returns **403**.
+- **reset-client-password** (admin) — req `{ client_id }` → `{ temp_password: "shown ONCE", must_change_password: true }`. The zero-auth-email recovery path.
+
+### Jobs & negotiation — `/api/jobs`
+
+- **create** (admin) — req `{ client_id, title }` → `{ job: {…, status:"draft"} }`. Mints `job_` id; seeds `contract_fields` from the catalog (stored + identity classes; projection classes get NO row); seeds the prefab `contract_sections` (library content is Slice 2). Client sees nothing until `open-to-client`.
+- **open-to-client** (admin) — req `{ job_id }` → `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id } }`. Guarded to `draft` only (`409` otherwise). Sends the passwordless invite.
+- **update** (admin — money) — req `{ job_id, total_cents?, discount_cents? }` (≥1 required, each independent, any order) → `{ job:{…}, schedule_summary:{…recomputed} }`. Each value integer `≥ 0`; NO `discount ≤ total` check. Allowed in `{draft, negotiating, agreed}` (`423` otherwise). Emits a `money_changed` event (in the content-change set) and, at `agreed`, reverts to `negotiating`.
+- **upsert-payment** (admin) — req `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` → `{ payment:{…full row}, schedule_summary:{…} }`. `id` absent = CREATE (server mints `pay_` id + appends `position = MAX+1`); present = EDIT. `position` never client-supplied. `amount_cents > 0`; `kind='deposit'` ⇒ ≤1 per job, forced `trigger_type='manual'` + `due_date=null`; `trigger_type='date'` ⇒ `due_date` required. EDIT only a `pending` row (`409` otherwise). Allowed in `{draft, negotiating, agreed}`.
+- **delete-payment** (admin) — req `{ job_id, id }` → `{ ok, deleted_id, schedule_summary:{…} }`. Hard delete (snapshots a `payment_deleted` event); a `pending` row in `{draft, negotiating, agreed}` only.
+- **update-fields** (either party) — req `{ job_id, fields:[ { field_key, value } ] }` → `{ ok, job_id, status, fields:[{field_key, value, updated_by, pending_review_by, updated_at}], events:[…field_changed…] }`. Server sets `updated_by = caller`, flips `pending_review_by = other`, one `field_changed` event per field. Rejects admin-only keys from a client (`403`) and projection keys from anyone (`400`); at `agreed` accepts and returns `status:"negotiating"` (the revert); at `signing`+ `409`.
+- **mark-reviewed** (either party) — req `{ job_id, fields:[field_key], sections:[section_key] }` → `{ ok, reviewed:{fields,sections}, events:[…field_reviewed…] }`. Clears `pending_review_by` only where it equals the caller; others silently skipped.
+- **agree** (either party) — req `{ job_id }` → success `{ ok, status:"agreed", agreed:true, agreed_at }` OR `{ ok, status:"negotiating", agreed:false, awaiting:"other_party" }`; rejected `409 { error:"must_review_first", pending:{fields,sections} }` if the caller still holds flags. On the flip to `agreed`, emails the admin (`template_key:"contract_agreed"`).
+- **cancel** (admin) — req `{ job_id }` → `{ ok, job_id, status:"cancelled" }`. Terminal, any state except `complete`; bulk-flips every `pending`/`requested` payment row to `void` (never touches `paid`). Sends NO automated email (out-of-band, deliberate).
+
+### Section CRUD (negotiation-time mechanic — Slice 1)
+`add-section` / `update-section` / `delete-section` on `/api/jobs` use the SAME flag/review/events mechanic as fields (either party; `pending_review_by` flips to the other). DELETE is a real row delete → no blocking flag; it rides a `section_deleted` event + email + the agree-invalidation. **The section library content, placeholder decomposition, and detailed add/delete UX are Slice 2** — do not design them here; only the change-flag behavior.
+
+## Server rules the UI must respect (behavioral — decided; CD honors them, doesn't build them)
+
+- **Passwordless onboarding** — the client gets a login link; the temp password is handed over out-of-band. First login is gated: while `must_change_password`, the only reachable surfaces are `me` + the change-password screen.
+- **Tenant isolation** — a client sees only their own jobs, and only once `negotiating`+ (never `draft`).
+- **Edit-lock** — fields/sections/money are writable in `draft` (admin) and `negotiating` (both). A write at `agreed` is accepted but **reverts the job to `negotiating`** (both must re-agree). At `signing`+ writes hard-reject. So a signed contract always reflects a state both parties assented to.
+- **Read-only money** — the `subtotal`/`discount`/`total_due` fields are never editable in the contract form; the admin changes them only via the payment-schedule editor.
+- **No rigid turn-taking** — either party may edit any either-party field/section at any negotiable time; the review flags + notification emails are the entire coordination mechanism.
