@@ -17,7 +17,7 @@ export const CATALOG = [
   { order: 10,  field_key: 'client_name',            label: 'Client full / legal name',  type: 'text',     class: 'identity',   edit: 'either-party', req: true  },
   { order: 20,  field_key: 'client_business',        label: 'Client business name',       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 30,  field_key: 'client_title',           label: 'Client title / role',        type: 'text',     class: 'identity',   edit: 'either-party', req: false },
-  { order: 40,  field_key: 'client_email',           label: 'Client email (on contract)', type: 'email',    class: 'identity',   edit: 'admin-only',   req: true  },
+  { order: 40,  field_key: 'client_email',           label: 'Client email (on contract)', type: 'email',    class: 'projection', edit: 'read-only',    req: true  },
   { order: 50,  field_key: 'client_phone',           label: 'Client phone',               type: 'tel',      class: 'identity',   edit: 'either-party', req: false },
   { order: 60,  field_key: 'client_address_line1',   label: 'Street address',             type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 70,  field_key: 'client_address_city',    label: 'City',                       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
@@ -64,7 +64,7 @@ const contract_fields = [
   f('job_ab12cd', 'client_name', 'Dana Reyes', 'admin', null),
   f('job_ab12cd', 'client_business', 'Reyes Studio', 'client', 'admin'),      // client edited → admin must review
   f('job_ab12cd', 'client_title', 'Owner', 'admin', null),
-  f('job_ab12cd', 'client_email', 'dana@reyes.studio', 'admin', null),
+  // client_email is a projection from clients.email (not a seeded row) — the form reads it from the envelope's client.email
   f('job_ab12cd', 'client_phone', '+1 555 0100', 'admin', null),
   f('job_ab12cd', 'client_address_line1', '12 Main St', 'admin', null),
   f('job_ab12cd', 'client_address_city', 'Austin', 'admin', null),

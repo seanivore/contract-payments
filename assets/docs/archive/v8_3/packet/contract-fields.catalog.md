@@ -16,7 +16,7 @@
 | 10 | `client_name` | Client full / legal name | text | identity | either-party | yes |
 | 20 | `client_business` | Client business name | text | identity | either-party | no |
 | 30 | `client_title` | Client title / role | text | identity | either-party | no |
-| 40 | `client_email` | Client email (as printed on contract) | email | identity | **admin-only** | yes |
+| 40 | `client_email` | Client email (as printed on contract) | email | **projection** | read-only | yes |
 | 50 | `client_phone` | Client phone | tel | identity | either-party | no |
 | 60 | `client_address_line1` | Street address | text | identity | either-party | no |
 | 70 | `client_address_city` | City | text | identity | either-party | no |
@@ -24,7 +24,7 @@
 | 90 | `client_address_postal` | Postal code | text | identity | either-party | no |
 | 100 | `client_address_country` | Country | text | identity | either-party | no |
 
-`client_email` is **admin-only** by design: it's the email printed on the contract, seeded from `clients.email`. It is deliberately NOT client-editable so it can never be confused with — or drift from — the client's login / mail-routing / Stripe-receipt address (`clients.email`), which the platform uses internally.
+`client_email` is a **read-only projection from `clients.email`** — there is ONE client email. `clients.email` is the account address that does login, platform notifications, inbound-mail association, and the Stripe receipt; the contract and invoices simply print that same address via `{{client_email}}`. It is never separately editable in the contract form (so it can't drift from login/receipts); the admin changes it at the account level. (Same projection pattern as `project_title` ← `jobs.title` and the money fields.)
 
 **Address — kept structured, but the form should use address autocomplete.** The five keys stay (clean contract tokens + a validated legal address); `clients.address` is `jsonb`, seeded onto them. The *form* should use an **address-lookup / autocomplete** input (the client types once, the structured fields fill) — this validates the legal address they're required to give and removes the "five fields to type" burden. The lookup provider is a build-time UX choice (a lookup API is a new dependency — flag at build, not committed here); the data model is structured regardless.
 
@@ -72,7 +72,7 @@
 - **Merged** `project_scope_summary` + `project_scope_full` → one `project_scope` (client-readable, not an architecture doc); `deliverables` kept + rendered prominently.
 - **Dropped** `work_end` — a completion target is a milestone, not a field.
 - **`project_title`** → read-only projection from `jobs.title` (one detailed, accurate title; no duplicate).
-- **`client_email`** → admin-only (see note above).
+- **`client_email`** → read-only projection from `clients.email` (one email everywhere: login, notifications, inbound-mail, Stripe receipt, and printed on the contract/invoices).
 - **Address** → structured fields retained, form uses autocomplete/lookup (Sean deferred the address call; this is the best-judgment resolution).
 
 Net: **19 fields** (was 21).
