@@ -1,4 +1,4 @@
-import { requireUser } from './_lib/supa';
+import { requireUser } from './_lib/supa.js';
 
 export default async function handler(req: any, res: any) {
   const action = (req.query._action as string) ?? 'me';

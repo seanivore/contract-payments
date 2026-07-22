@@ -1,4 +1,4 @@
-import { serviceClient } from './_lib/supa';
+import { serviceClient } from './_lib/supa.js';
 
 export default async function handler(req: any, res: any) {
   const auth = req.headers['authorization'];
