@@ -263,6 +263,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
   + **Env**: all three scopes seeded once via `vercel env add`, each correct from the start — **production = live Stripe keys, preview + development = test keys** (DEV_RULES v4.9.0; not "test everywhere then swap"). The prod scope stays dormant until `main` is promoted at Slice 4. `.env.reference` is the durable local record of every key by scope (a RECORD, not a machine grep-source).
   + **Preview protection**: Deployment Protection (SSO) is **OFF** in dev now (agents must reach endpoints) — toggled via `vercel project protection disable --sso`; re-enabled before go-live (Slice 4).
   + **Branch flow**: DEV_RULES § Git Branching — push `dev` freely; `main` only with explicit sign-off.
+  + **DB keep-alive (as-built 2026-07-22)**: `main` carries a deliberate **cron-only production deploy** — `/api/health` + a static "launching soon" landing only, no app frontend (`.vercelignore`'d) — because Vercel fires crons **only on production**. Its daily cron (`0 9 * * *`) keeps the shared Supabase free-tier DB warm through the dev build; `contract.august.style` serves the landing meanwhile. The full app promotes to `main` at Slice-4 go-live (`main` is force-set to `dev` then). This is the one sanctioned exception to keeping `main` dark — a no-webapp prod deploy isn't a premature launch.
 
 ---
 
