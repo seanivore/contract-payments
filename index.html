@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Contract Payments</title>
+  <link rel="stylesheet" href="/assets/css/main.css">
+</head>
+<body>
+  <main class="shell">
+    <h1 class="shell__title">Contract Payments</h1>
+
+    <form id="login-form" class="card">
+      <label class="field"><span>Email</span>
+        <input id="login-email" type="email" required autocomplete="username">
+      </label>
+      <label class="field"><span>Password</span>
+        <input id="login-password" type="password" required autocomplete="current-password">
+      </label>
+      <button id="login-submit" type="submit">Sign in</button>
+    </form>
+
+    <!-- Forced password change: Slice 1 wires the server side; the Slice 0 admin has no flag. -->
+    <form id="change-form" class="card" hidden>
+      <p class="note">Choose a new password to continue.</p>
+      <label class="field"><span>New password</span>
+        <input id="change-password" type="password" required minlength="12" autocomplete="new-password">
+      </label>
+      <button type="submit">Save password</button>
+    </form>
+
+    <!-- THE SLICE 0 GATE: this block rendering with role: admin is what must happen. -->
+    <section id="session" class="card" hidden>
+      <p>Signed in as <strong id="session-email"></strong></p>
+      <p>role: <strong id="session-role"></strong></p>
+      <button id="signout" type="button">Sign out</button>
+    </section>
+
+    <p id="error" class="error" role="alert" hidden></p>
+  </main>
+  <script type="module" src="/assets/js/auth.js"></script>
+</body>
+</html>
