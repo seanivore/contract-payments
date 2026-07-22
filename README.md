@@ -13,6 +13,20 @@
 
 ---
 
+## Project Status
+
+**Slice 0 (Foundation) — shipped.** Admin login is live at [`dev.contract.august.style`](https://dev.contract.august.style) → `role: admin`, and every external service (Supabase, Vercel, Google OAuth, Resend + Cloudflare email, Stripe test mode) is stood up and proven end-to-end.
+
+  + ✅ **Slice 0** — infrastructure, auth, schema, deployment, email + document/OAuth plumbing
+  + ◻ **Slice 1** — clients & contract negotiation
+  + ◻ **Slice 2** — document generation & e-signing
+  + ◻ **Slice 3** — payments (Stripe checkout, receipts, reminders)
+  + ◻ **Slice 4** — go-live + legacy retirement
+
+The capabilities described throughout this README are the target design; they ship slice by slice per the roadmap above.
+
+---
+
 ## Quick Start
 
 ```bash
