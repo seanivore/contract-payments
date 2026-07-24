@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-22 **Version**: v8.2.0 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**. The active build guide is `assets/docs/archive/v8_2/v8_2_0_IMPLEMENT.md`; the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-24 **Version**: v8.3.1 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**; **Slice 1 is in a mid-build planning round** (detailing to executable depth + the A/B/C/D gate — no Slice-1 code until it clears). The active build guide is `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (+ its three lockstep addenda: design, templates, testing); the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -103,7 +103,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_2/v8_2_0_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -224,7 +224,7 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 │   ├── css/  js/                       # Hand-written styles + modules (state machine, pdf viewer, checkout)
 │   └── docs/
 │       ├── CONTRACT_PAYMENTS.md        # This doc (living architecture)
-│       └── archive/v8_0..v8_2/         # v8 planning: IMPLEMENT, addenda, reviews; v8_2 also holds the Slice 0 build report
+│       └── archive/v8_0..v8_3/         # v8 planning: IMPLEMENT, addenda, reviews; v8_2 holds the Slice 0 build report; v8_3 is the active round (+ the CD packet)
 ├── api/                                # TS Vercel functions (9 planned; 4 built in Slice 0: auth, google, health, _lib/supa)
 ├── supabase/                           # CLI config + migrations/
 ├── vercel.json                         # Rewrites (?_action=), crons
@@ -297,7 +297,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_2/v8_2_0_IMPLEMENT.md`
+- **Active build guide**: `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (+ lockstep addenda `v8_3_1_ADDENDUM_DESIGN.md` / `_TEMPLATES.md` / `_TESTING.md`; the CD packet at `archive/v8_3/packet/`)
 - **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
