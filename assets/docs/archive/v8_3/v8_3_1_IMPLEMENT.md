@@ -115,9 +115,51 @@ Slice 1 delivers the admin console + client portal for **client accounts + struc
 
 **New this round (Sean 2026-07-24) — the terms-variable layer**: contract terms are **negotiable starter defaults, never fixed policy text**. The detailing includes a terms-variable extraction pass over `OLD_BUILD_TEMPLATES/contract.pdf` — every variable a party might negotiate (net-payment days, late fee, revision rates, the post-handoff free-adjustment window, the exclusivity/maintenance period, out-of-scope rates, …) gets a data-model home + its legacy starter value; and the schema is made accommodating NOW for anchor-date tracking (e.g. the final-handoff date that starts the free-changes clock) even where the tracking mechanics land in Slice 2/3.
 
+### Slice 1 — PINNED SKELETON (the shared shapes every phase builds against; pinned before the fan-out)
+
+**File inventory (the Slice-1 delta; Vercel function count after Slice 1: 5 of 12 — `auth`, `jobs`, `email`, `health`, `google`):**
+- `api/jobs.ts` — NEW; 13 actions: `get` · `create` · `open-to-client` · `update` · `upsert-payment` · `delete-payment` · `update-fields` · `mark-reviewed` · `agree` · `add-section` · `update-section` · `delete-section` · `cancel`.
+- `api/email.ts` — NEW; 1 action: `inbound` (machine-called; `x-inbound-secret` header).
+- `api/auth.ts` — EXTENDED; `me` (shipped) + `create-client` · `list-clients` · `get-client` · `change-password` · `reset-client-password`.
+- `api/google.ts` — EXTENDED; the admin-JWT gate lands on `auth`/`callback` (closing Slice 0's sanctioned mint-window exception).
+- `api/_lib/` — `supa.ts` EXTENDED (`requireAdmin`, `requireClient`, `requireJobAccess`; the `must_change_password` 403 gate) · NEW: `ids.ts`, `contract-fields.ts`, `contract-sections-library.ts`, `events.ts`, `money.ts`, `email.ts` (transport), `emails/` (`invite`, `change-review`, `contract-agreed`).
+- `cloudflare/email-worker.js` — NEW (deployed via `wrangler`, NOT a Vercel function; replaces Slice-0's plain-forward rule).
+- `vercel.json` — REWRITTEN (decision below). `supabase/migrations/` — ONE additive Slice-1 migration (SQL functions for the transaction story + the session-digest tracking columns; no table shape changes).
+
+**Rewrite-map decision (closes gap 1.2) [decide-and-flag]:** the pretty-path REST rewrites are **RETIRED**. The pinned seam (`packet/data-flow.md`) and CD's brief both call `POST /api/<file>?_action=<name>` directly — the Slice-0 starting map's pretty paths (`/api/jobs/:id/fields` etc., only 2 of 13 jobs actions covered) are a contradictory second addressing scheme nothing uses. After Slice 1 `vercel.json` carries the cron block and NO API rewrites (the `/pay` page is a static file path, not a rewrite; Slice 3 revisits only if a real need appears — reversible). `CONTRACT_PAYMENTS.md`'s "pretty REST paths" line updates when this folds.
+
+**Canonical error envelope + table (the UI binds these literal strings — peers must NOT invent codes; a new need lands HERE first).** Every error response is `{ error: "<code>", ...detail }`:
+- **401 `unauthorized`** — missing/invalid JWT on any gated action; wrong/missing `x-inbound-secret` (email inbound); wrong `CRON_SECRET` (health).
+- **403 `admin_only`** — client calls an admin action · **403 `password_change_required`** — `must_change_password` true on anything except `me`/`change-password` · **403 `forbidden_field`** — client writes an admin-only key (detail: `{field_key}`).
+- **400 `projection_field`** — anyone writes a projection key (detail: `{field_key}`) · **400 `invalid_input`** — malformed/missing required params (detail: `{message}`).
+- **404 `not_found`** — nonexistent row, OTHER-TENANT row, or a client touching a `draft` job. **Tenant misses are 404, never 403 — existence-hiding is the rule** (a 403 would confirm the row exists).
+- **409 `must_be_draft`** (open-to-client on non-draft) · **409 `must_review_first`** (agree while holding flags; detail: `{pending:{fields,sections}}`) · **409 `row_not_pending`** (edit/delete a non-`pending` payment row) · **409 `duplicate_deposit`** (second `kind='deposit'` row) · **409 `not_cancellable`** (cancel on `complete`).
+- **422** (Slice-2 activation set, named now so Slice 1 doesn't collide): `schedule_unbalanced` · `zero_net_owed` · `date_row_missing_due_date` · `required_fields_missing`.
+- **423 `edit_locked`** — any content/section/money write at `signing`+. ⚠️ Seam reconcile rides this pin: `packet/data-flow.md` currently says `423` for money-at-wrong-status but `409` for fields-at-`signing`+ — an internal inconsistency; the pinned rule is **423 for every edit-lock rejection**, and the packet line updates with this round (CD not yet building surfaces).
+
+**Status-transition owner table (8 states, 9 transitions — ONE owner each; nothing else ever writes `jobs.status`):**
+
+| # | transition | sole owner |
+|---|---|---|
+| 1 | (mint) → `draft` | `jobs create` |
+| 2 | `draft` → `negotiating` | `open-to-client` |
+| 3 | `negotiating` → `agreed` | `agree` (both parties' agrees postdate the last content change + zero pending flags) |
+| 4 | `agreed` → `negotiating` | ANY content write — `update-fields`, section add/update/delete, `update` (money) — the revert |
+| 5 | `agreed` → `signing` | `activate-signing` (Slice 2) |
+| 6 | `signing` → `signed` | signed-PDF generation (Slice 2) |
+| 7 | `signed` → `active` | first `paid` (Slice 3 guarded mark-paid) |
+| 8 | `active` → `complete` | final `paid` (Slice 3; all-paid-wins: a one-row schedule goes `signed` → `complete` direct) |
+| 9 | any-except-`complete` → `cancelled` | `cancel` |
+
+**Transaction story (closes gap 1.3) [decide-and-flag]:** single-system compound writes go through **Postgres functions called via RPC** — atomic by construction: `create_job_with_seed` (job row + catalog field seeds + 21 section seeds + `job_created` event), `update_fields_tx` (N field rows + N events + the revert in one unit), `cancel_job_tx` (bulk-void + event + status). The cross-system **`create-client` cannot be a transaction** (Supabase Auth → `clients` row → Stripe): its ORDER is pinned as auth-user → clients-row → Stripe-customer, with **full compensation on failure** (a step-2 failure deletes the auth user; a step-3 failure deletes the clients row AND the auth user) so the unique email is never orphan-locked and a retry is always clean; the exact code + the residual-orphan probe are Phase 1.1's spec.
+
+**Session-digest mechanism (gap 1.5 policy is settled; the mechanism direction pinned here, exact spec in Phase 1.4):** change-review notifications send ONCE per editing session per party. Session close = explicit exit (a lightweight `end-session` beacon) OR frontend inactivity timeout (auto-logout + the same beacon); the daily cron is the belt-and-braces sweep for sessions that died beaconless. The digest covers this job's content events by the closing party since the recipient's last notification; the migration adds the minimal per-job/per-party `last_notified_at` tracking (Phase 1.4 pins the exact shape).
+
+**Helper contracts (semantic pins — full TS signatures + file contents are each phase's spec):** `requireAdmin` = `requireUser` + role gate; `requireClient` = `requireUser` + `auth_user_id → clients` resolution + the `must_change_password` gate; `requireJobAccess(job_id)` = admin-any / client-own-non-draft with 404 existence-hiding; `mintId(prefix)` = Crockford alphabet `0123456789abcdefghjkmnpqrstvwxyz`, body length 14, CSPRNG, `<prefix>_<body>`, unique-violation retry (bounded); `CONTENT_CHANGE` + `appendEvent` + `lastContentChangeAt` in `events.ts` (ONE definition, imported everywhere); catalog write-auth in `contract-fields.ts` used by BOTH `update-fields` and the seeder; `sendEmail` in `email.ts` always BCCs `sean@august.style` and logs `email_log`.
+
 ### Slice 1 — the detailed phases (the executable spine; AUTHORED THIS ROUND)
 
-> **DETAILING IN PROGRESS.** The shared skeleton (file inventory · every `api/_lib` helper signature · the complete `?_action=` rewrite-map decision · the canonical error table · the status-transition owner table) is pinned FIRST, then each phase is written to Slice-0 density: exact file contents, exact commands, per-phase Verification, rollback notes, and subagent groupings. Ground truth for every phase: `packet/data-flow.md` line-for-line (CD builds against it), the two design passes, `supabase/migrations/20260722061452_v8_initial_schema.sql`, and the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
+> **DETAILING IN PROGRESS — each phase is being written to Slice-0 density** (exact file contents, exact commands with landmine-25 discipline, per-phase Verification, rollback notes) against the skeleton above. Ground truth for every phase: `packet/data-flow.md` line-for-line (CD builds against it), the two design passes, `supabase/migrations/20260722061452_v8_initial_schema.sql`, and the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
 
 - **Phase 1.0 — `api/_lib` foundation**: `supa.ts` extensions (`requireAdmin`, `requireJobAccess` — tenant scoping via `auth_user_id → clients.id`, since RLS is locked with no policies and role checks alone are NOT isolation; the `must_change_password` 403 gate) · `ids.ts` (the mkid TS port: Crockford alphabet `0123456789abcdefghjkmnpqrstvwxyz`, body length 14, CSPRNG via `crypto`, `<prefix>_<body>`, unique-violation retry) · `contract-fields.ts` (the 19-key catalog + the single catalog-driven write-auth helper) · `events.ts` (type vocabulary + the CONTENT_CHANGE set + append helper) · `money.ts` (`money` + `schedule_summary`, the exact `data-flow.md` shapes) · `email.ts` (Resend REST transport + the always-BCC rule) + `emails/` (invite, change-review, contract-agreed — real copy, never a credential) · `contract-sections-library.ts` (the 21 bodies seeded from `v8_3_1_ADDENDUM_TEMPLATES.md` §4).
 - **Phase 1.1 — `api/auth.ts`**: create-client (id mint → `auth.admin.createUser` → `clients` row → Stripe Customer, with the pinned failure ordering + orphan-auth-user cleanup), list-clients, get-client, change-password (+ `refreshSession` contract), reset-client-password, temp-password minting spec.
