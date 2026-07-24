@@ -1,5 +1,7 @@
 # v8.3.0 — Doc reconciliation fix-list (FIRST TASK of the Slice-1 detailing phase)
 
+> ✅ **EXECUTED (2026-07-24, the v8.3.1 round).** Every item below was worked: the packet fixes landed in `packet/` (B5/B6/E5/D5-seam), the live-doc fixes in `CONTRACT_PAYMENTS.md`/`README.md`/`.example.env`/`.env.reference`/the v8_2 kickoff banner, the guide-level fixes in the new **`v8_3_1_IMPLEMENT.md` + three addenda** (B1 blob cut, C1/C3/C4, D1–D5, E1–E4, F1/F2, G1–G3), and the memory fixes in `v8-locked-decisions`/`v8-build-progress` (A1/A2's full active-doc refresh lands with the round's closing memory update). Three pre-corrections from `INITIAL_MID_BUILD_GAP_REVIEW_PLAN/EXCLUSIVELY_EXECUTABLE_GAPS.md` §0 were honored (no `_RATIONALE.md` hunt; SETUP owned by Sean's companion + the IMPLEMENT block; no default gap-review rounds for reverse gaps). Checkboxes left as-written — this file is now archaeology.
+
 **Why this exists.** A fresh-eyes breadth pass (2026-07-22) swept the whole doc set + memory for drift. It found real contradictions that would mislead a fresh instance. **This list is the first task of the next phase** — reconcile it BEFORE detailing Slice 1, because several items would otherwise be re-opened or built wrong.
 
 Ordering is by *how likely the stale line is to be acted on*, not by severity of wording.
