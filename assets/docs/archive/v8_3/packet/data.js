@@ -51,56 +51,56 @@ const clients = [
 const jobs = [
   // A draft — client can't see it yet.
   { id: 'job_zz99xx', client_id: 'cus_ef34gh', title: 'Brand refresh', status: 'draft',
-    total_cents: 0, discount_cents: 0, work_start: null, work_end: null, legal_jurisdiction: null,
+    total_cents: 0, discount_cents: 0, work_start: null, legal_jurisdiction: null,
     contractor_legal_name: 'Sean August Horvath', created_at: '2026-07-22T08:00:00Z', updated_at: '2026-07-22T08:00:00Z' },
   // A live negotiation — the demo's centrepiece.
-  { id: 'job_ab12cd', client_id: 'cus_ab12cd', title: 'Marketing site build', status: 'negotiating',
-    total_cents: 500000, discount_cents: 50000, work_start: null, work_end: null, legal_jurisdiction: null,
+  { id: 'job_7q4r9t', client_id: 'cus_ab12cd', title: 'Marketing site build', status: 'negotiating',
+    total_cents: 500000, discount_cents: 50000, work_start: null, legal_jurisdiction: null,
     contractor_legal_name: 'Sean August Horvath', created_at: '2026-07-22T06:14:52Z', updated_at: '2026-07-22T06:20:00Z' },
 ];
 
-// contract_fields for job_ab12cd (seeded from CATALOG stored+identity classes; a couple carry live review flags).
+// contract_fields for job_7q4r9t (seeded from CATALOG stored+identity classes; a couple carry live review flags).
 const contract_fields = [
-  f('job_ab12cd', 'client_name', 'Dana Reyes', 'admin', null),
-  f('job_ab12cd', 'client_business', 'Reyes Studio', 'client', 'admin'),      // client edited → admin must review
-  f('job_ab12cd', 'client_title', 'Owner', 'admin', null),
+  f('job_7q4r9t', 'client_name', 'Dana Reyes', 'admin', null),
+  f('job_7q4r9t', 'client_business', 'Reyes Studio', 'client', 'admin'),      // client edited → admin must review
+  f('job_7q4r9t', 'client_title', 'Owner', 'admin', null),
   // client_email is a projection from clients.email (not a seeded row) — the form reads it from the envelope's client.email
-  f('job_ab12cd', 'client_phone', '+1 555 0100', 'admin', null),
-  f('job_ab12cd', 'client_address_line1', '12 Main St', 'admin', null),
-  f('job_ab12cd', 'client_address_city', 'Austin', 'admin', null),
-  f('job_ab12cd', 'client_address_state', 'TX', 'admin', null),
-  f('job_ab12cd', 'client_address_postal', '78701', 'admin', null),
-  f('job_ab12cd', 'client_address_country', 'US', 'admin', null),
-  f('job_ab12cd', 'contractor_legal_name', 'Sean August Horvath', 'admin', null),
+  f('job_7q4r9t', 'client_phone', '+1 555 0100', 'admin', null),
+  f('job_7q4r9t', 'client_address_line1', '12 Main St', 'admin', null),
+  f('job_7q4r9t', 'client_address_city', 'Austin', 'admin', null),
+  f('job_7q4r9t', 'client_address_state', 'TX', 'admin', null),
+  f('job_7q4r9t', 'client_address_postal', '78701', 'admin', null),
+  f('job_7q4r9t', 'client_address_country', 'US', 'admin', null),
+  f('job_7q4r9t', 'contractor_legal_name', 'Sean August Horvath', 'admin', null),
   // project_title is a projection from jobs.title (not a seeded row); money + project_title projections are computed.
-  f('job_ab12cd', 'project_scope', 'Design + build a 6-page marketing site', 'admin', 'client'), // admin edited → client reviews
-  f('job_ab12cd', 'deliverables', '', 'admin', null),
-  f('job_ab12cd', 'work_start', '', 'admin', null),
-  f('job_ab12cd', 'legal_jurisdiction', '', 'admin', null),
+  f('job_7q4r9t', 'project_scope', 'Design + build a 6-page marketing site', 'admin', 'client'), // admin edited → client reviews
+  f('job_7q4r9t', 'deliverables', '', 'admin', null),
+  f('job_7q4r9t', 'work_start', '', 'admin', null),
+  f('job_7q4r9t', 'legal_jurisdiction', '', 'admin', null),
 ];
 
 const contract_sections = [
-  { job_id: 'job_ab12cd', section_key: 'scope', position: 0, title: 'Scope of Work',
+  { job_id: 'job_7q4r9t', section_key: 'scope', position: 10, title: 'Scope of Work',
     body: 'The Contractor will deliver {{project_scope}}, with deliverables: {{deliverables}}.', is_edited: true, updated_by: 'admin', pending_review_by: 'client', updated_at: '2026-07-22T06:19:00Z' },
-  { job_id: 'job_ab12cd', section_key: 'terms', position: 1, title: 'Payment Terms',
+  { job_id: 'job_7q4r9t', section_key: 'payment', position: 40, title: 'Payment',
     body: 'Total due {{total_due}}, per the schedule below.', is_edited: false, updated_by: 'admin', pending_review_by: null, updated_at: '2026-07-22T06:15:00Z' },
 ];
 
 const payments = [
-  { id: 'pay_9x2k1', job_id: 'job_ab12cd', position: 1, amount_cents: 200000, kind: 'deposit',
+  { id: 'pay_9x2k1', job_id: 'job_7q4r9t', position: 1, amount_cents: 200000, kind: 'deposit',
     milestone: 'Booking payment', trigger_type: 'manual', due_date: null, status: 'pending',
     stripe_checkout_session_id: null, stripe_payment_intent_id: null, receipt_url: null,
     requested_at: null, paid_at: null, last_reminded_at: null, created_at: '2026-07-22T06:16:00Z', updated_at: '2026-07-22T06:16:00Z' },
-  { id: 'pay_7fq3p', job_id: 'job_ab12cd', position: 2, amount_cents: 250000, kind: 'scheduled',
+  { id: 'pay_7fq3p', job_id: 'job_7q4r9t', position: 2, amount_cents: 250000, kind: 'scheduled',
     milestone: 'On first-draft delivery', trigger_type: 'date', due_date: '2026-08-15', status: 'pending',
     stripe_checkout_session_id: null, stripe_payment_intent_id: null, receipt_url: null,
     requested_at: null, paid_at: null, last_reminded_at: null, created_at: '2026-07-22T06:17:00Z', updated_at: '2026-07-22T06:17:00Z' },
 ];
 
 let events = [
-  ev(124, 'job_ab12cd', 'client', 'field_changed', { field_key: 'client_business', old_value: 'Reyes Co', new_value: 'Reyes Studio', pending_review_by: 'admin' }, '2026-07-22T06:20:00Z'),
-  ev(123, 'job_ab12cd', 'admin', 'field_changed', { field_key: 'project_scope', old_value: '', new_value: 'Design + build a 6-page marketing site', pending_review_by: 'client' }, '2026-07-22T06:19:00Z'),
-  ev(120, 'job_ab12cd', 'system', 'job_created', {}, '2026-07-22T06:14:52Z'),
+  ev(124, 'job_7q4r9t', 'client', 'field_changed', { field_key: 'client_business', old_value: 'Reyes Co', new_value: 'Reyes Studio', pending_review_by: 'admin' }, '2026-07-22T06:20:00Z'),
+  ev(123, 'job_7q4r9t', 'admin', 'field_changed', { field_key: 'project_scope', old_value: '', new_value: 'Design + build a 6-page marketing site', pending_review_by: 'client' }, '2026-07-22T06:19:00Z'),
+  ev(120, 'job_7q4r9t', 'system', 'job_created', {}, '2026-07-22T06:14:52Z'),
 ];
 
 // small field/event constructors
