@@ -11,14 +11,14 @@
 - **viewer-relative field/section state** — a pure function of `pending_review_by` vs `viewer.role`: `null` = settled · `== viewer` = *needs-my-review* (the other party changed it) · `== other` = *awaiting-their-review* (I changed it).
 - **agreement status** — from `events`: `agreed` ⟺ both parties have an `agreed` event postdating the last content change AND zero live pending flags.
 
-## ID note — Sean to confirm (reinterprets locked-decision-11)
+## ID note — settled (Sean-confirmed 2026-07-22)
 
-Each `payment_requests.id` is a **fresh unique** `mkid --prefix pay` per row. The schema comment `pay_<stem> (same stem as its job)` and locked-decision-11's "shared stem per job docs" predate the corrected many-milestones model (locked decision 7); `id` is the PK, so a single shared `pay_<stem>` cannot be every row's PK. The shared `pay_` family stem is now vestigial for the schedule. (`jobs.id` = `job_<stem>`, `clients.id` = `cus_<stem>` are unchanged.) The mock uses distinct `pay_*` ids per row to reflect this.
+Each `payment_requests.id` is a **fresh unique** `pay_` id per row, minted server-side. The older "shared stem per job docs" phrasing predates the corrected many-milestones model (locked decision 7); `id` is the PK, so a single shared `pay_<stem>` cannot be every row's PK — the shared `pay_` family stem is vestigial for the schedule. (`jobs.id` = `job_<stem>`, `clients.id` = `cus_<stem>` are unchanged; a client's stem is never a job's stem — one client owns many jobs.) The mock uses distinct `pay_*` ids per row to reflect this.
 
 ## Entities (field names = DB columns)
 
 - **clients** — `id` (`cus_…`), `auth_user_id`, `name`, `business`, `title`, `email`, `phone`, `address` (`{line1, city, state, postal_code, country}`), `stripe_customer_id`, `created_at`, `updated_at`.
-- **jobs** — `id` (`job_…`), `client_id`, `title`, `status` (`draft|negotiating|agreed|signing|signed|active|complete|cancelled`), `total_cents`, `discount_cents`, `work_start`, `work_end`, `legal_jurisdiction`, `contractor_legal_name`, `created_at`, `updated_at`.
+- **jobs** — `id` (`job_…`), `client_id`, `title`, `status` (`draft|negotiating|agreed|signing|signed|active|complete|cancelled`), `total_cents`, `discount_cents`, `work_start`, `legal_jurisdiction`, `contractor_legal_name`, `created_at`, `updated_at`. *(No `work_end` — a completion target is just a milestone in the payment schedule.)*
 - **contract_fields** — pk `(job_id, field_key)`; `value`, `updated_by` (`admin|client`), `pending_review_by` (`admin|client|null`), `updated_at`. `field_key` set = the catalog.
 - **contract_sections** — pk `(job_id, section_key)`; `position`, `title`, `body` (has `{{placeholders}}`), `is_edited`, `updated_by`, `pending_review_by`, `updated_at`. (Section library CONTENT + placeholder decomposition are Slice 2; only the negotiation flag/review mechanic is Slice 1.)
 - **payment_requests** — `id` (`pay_…`, unique per row), `job_id`, `position`, `amount_cents`, `kind` (`deposit|scheduled|completion|final`), `milestone`, `trigger_type` (`date|manual`), `due_date`, `status` (`pending|requested|paid|void`), `stripe_checkout_session_id`, `stripe_payment_intent_id`, `receipt_url`, `requested_at`, `paid_at`, `last_reminded_at`, `created_at`, `updated_at`.
@@ -31,9 +31,9 @@ Admin gets any job; a client gets only their OWN non-`draft` jobs.
 
 ```json
 {
-  "job": { "id": "job_ab12cd", "client_id": "cus_ab12cd", "title": "Marketing site build",
+  "job": { "id": "job_7q4r9t", "client_id": "cus_ab12cd", "title": "Marketing site build",
     "status": "negotiating", "total_cents": 500000, "discount_cents": 50000,
-    "work_start": null, "work_end": null, "legal_jurisdiction": null,
+    "work_start": null, "legal_jurisdiction": null,
     "contractor_legal_name": "Sean August Horvath",
     "created_at": "2026-07-22T06:14:52Z", "updated_at": "2026-07-22T06:20:00Z" },
   "client": { "id": "cus_ab12cd", "name": "Dana Reyes", "business": "Reyes Studio", "title": "Owner",
@@ -44,11 +44,11 @@ Admin gets any job; a client gets only their OWN non-`draft` jobs.
     { "field_key": "client_name", "value": "Dana Reyes", "updated_by": "client", "pending_review_by": "admin", "updated_at": "…" }
   ],
   "contract_sections": [
-    { "section_key": "scope", "position": 0, "title": "Scope of Work", "body": "… {{project_scope}} · {{deliverables}} …",
+    { "section_key": "scope", "position": 10, "title": "Scope of Work", "body": "… {{project_scope}} · {{deliverables}} …",
       "is_edited": true, "updated_by": "admin", "pending_review_by": "client", "updated_at": "…" }
   ],
   "payments": [
-    { "id": "pay_9x2k1", "job_id": "job_ab12cd", "position": 1, "amount_cents": 200000, "kind": "deposit",
+    { "id": "pay_9x2k1", "job_id": "job_7q4r9t", "position": 1, "amount_cents": 200000, "kind": "deposit",
       "milestone": "Booking payment", "trigger_type": "manual", "due_date": null, "status": "pending",
       "stripe_checkout_session_id": null, "stripe_payment_intent_id": null, "receipt_url": null,
       "requested_at": null, "paid_at": null, "last_reminded_at": null, "created_at": "…", "updated_at": "…" }
@@ -81,7 +81,7 @@ Every action is `POST /api/<file>?_action=<name>` and (except the read) returns 
 ### Jobs & negotiation — `/api/jobs`
 
 - **create** (admin) — req `{ client_id, title }` → `{ job: {…, status:"draft"} }`. Mints `job_` id; seeds `contract_fields` from the catalog (stored + identity classes; projection classes get NO row); seeds the prefab `contract_sections` (library content is Slice 2). Client sees nothing until `open-to-client`.
-- **open-to-client** (admin) — req `{ job_id }` → `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id } }`. Guarded to `draft` only (`409` otherwise). Sends the passwordless invite.
+- **open-to-client** (admin) — req `{ job_id }` → `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id } }`. Guarded to `draft` only (`409` otherwise). Sends the invite email — a **plain link to the login page** (no token, no magic link; the temp password travels out-of-band and no platform email ever carries a credential).
 - **update** (admin — money) — req `{ job_id, total_cents?, discount_cents? }` (≥1 required, each independent, any order) → `{ job:{…}, schedule_summary:{…recomputed} }`. Each value integer `≥ 0`; NO `discount ≤ total` check. Allowed in `{draft, negotiating, agreed}` (`423` otherwise). Emits a `money_changed` event (in the content-change set) and, at `agreed`, reverts to `negotiating`.
 - **upsert-payment** (admin) — req `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` → `{ payment:{…full row}, schedule_summary:{…} }`. `id` absent = CREATE (server mints `pay_` id + appends `position = MAX+1`); present = EDIT. `position` never client-supplied. `amount_cents > 0`; `kind='deposit'` ⇒ ≤1 per job, forced `trigger_type='manual'` + `due_date=null`; `trigger_type='date'` ⇒ `due_date` required. EDIT only a `pending` row (`409` otherwise). Allowed in `{draft, negotiating, agreed}`.
 - **delete-payment** (admin) — req `{ job_id, id }` → `{ ok, deleted_id, schedule_summary:{…} }`. Hard delete (snapshots a `payment_deleted` event); a `pending` row in `{draft, negotiating, agreed}` only.
