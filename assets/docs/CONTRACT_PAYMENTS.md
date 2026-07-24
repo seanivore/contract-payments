@@ -64,8 +64,8 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 │  Postgres (RLS   │  │  Elements w/     │  │  Template copy →     │
 │  locked, no anon)│  │  ad-hoc price_   │  │  replace placeholders│
 │  Auth (admin +   │  │  data per pay-   │  │  → export PDF        │
-│  client users)   │  │  ment request;   │  │  (contract, invoice, │
-│  Storage (PDFs)  │  │  payment ledger  │  │  balance)            │
+│  client users)   │  │  ment request;   │  │  (contract + invoice │
+│  Storage (PDFs)  │  │  payment ledger  │  │  — balance retired)  │
 └──────────────────┘  └──────────────────┘  └──────────────────────┘
                           ↕
 ┌──────────────────────────────────────────────────────────────────┐
@@ -133,18 +133,23 @@ Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_2/v8_2
 
 ### How It Actually Works — the contract lifecycle
 
-All eight `jobs.status` values, with the exact action that causes each transition:
+The eight `jobs.status` values and the NINE transitions between them (the ninth is the revert), each with the exact action that causes it:
 
 ```
 admin creates client → creates job (status draft)
   ── draft is ADMIN-ONLY: the client sees nothing until the next step
   → admin's explicit "open to client" action (status negotiating)
-    → both parties edit contract_fields (a change flips pending_review_by to the other party)
-  → both agree + zero pending flags (status agreed)
-  → admin activates signing (status signing)
-    → invoice PDF generated + emailed → client reviews + types signature
-    → contractor PNG signature auto-placed → signed PDF stored + emailed (status signed)
-    → the signed transition fires the first payment request (the optional booking payment if one was authored, else the first milestone) (edge case pending Slice-1 design pass — see IMPLEMENT)
+    → both parties edit contract_fields/sections/money (a change flips pending_review_by to the other party)
+  → both agree + zero pending flags + both agrees postdate the last content change (status agreed)
+  ── the NINTH transition: ANY content write while agreed (field, section, or money) REVERTS the
+     job to negotiating — both parties must re-agree; a signed contract always reflects joint assent
+  → admin activates signing (status signing — writes hard-reject from here on)
+    → client reviews the contract (contractor signature block still blank) + types their signature
+    → contractor PNG signature auto-placed AFTER the client's (contractor signs LAST — Sean's call
+      2026-07-24) → signed PDF stored → emailed to the client TOGETHER WITH the first invoice +
+      first payment request (status signed)
+    → first-fire ordering is SETTLED: the optional booking payment (kind='deposit') fires first if
+      one was authored, else the first milestone by position — order by (kind='deposit') DESC, position ASC
   → the FIRST payment lands (status active)
     → remaining payment_requests fire (date cron or admin trigger) → email w/ invoice PDF
     → client logs in → Stripe checkout (Elements) → webhook + session-status confirm
@@ -159,7 +164,7 @@ cancelled — admin-only, from any state except complete (including after signin
 
 ## Data Model
 
-**✅ Slice 0 — shipped.** All nine tables are live in Supabase (project ref `pmjynysgocwzeebojoja`, us-east-1, ES256 signing; migrations in `supabase/migrations/`), alongside a private `documents` Storage bucket; RLS is on with no anon policies. The table set below shipped as specced. IDs from `mkid` families — one stem per job across its document set (`job_…`, `pay_…`); clients get `cus_…`. Non-sequential by design (never `--uuid7`).
+**✅ Slice 0 — shipped.** All nine tables are live in Supabase (project ref `pmjynysgocwzeebojoja`, us-east-1, ES256 signing; migrations in `supabase/migrations/`), alongside a private `documents` Storage bucket; RLS is on with no anon policies. The table set below shipped as specced. IDs are minted per row — `job_…` and `cus_…` stems are independent (a client owns many jobs), and each `payment_requests.id` is a **fresh unique `pay_…`** (the shared job-stem "family" is vestigial — Sean-confirmed 2026-07-22). Non-sequential by design (never `--uuid7`).
 
 - **clients** — profile + `auth_user_id` link (admin is an auth user with `app_metadata.role='admin'`, not a row here)
 - **jobs** — title, client, status enum (`draft → negotiating → agreed → signing → signed → active → complete | cancelled`), totals/discount in cents (total = gross and is **negotiated, not fixed at creation** — it may be set and changed more than once; net owed = total − discount; discount ≤ total is validated at signing-activation via the schedule-sum invariant, **not a continuous DB CHECK** — the values stay independently editable in any order during negotiation), work dates, jurisdiction (`stripe_customer_id` lives on **clients**). `total_cents` is the single source of truth for money; contract-field money placeholders are read-only projections of it.
@@ -197,14 +202,14 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 
 ## Document Pipeline
 
-**TWO Google Docs templates — contract + invoice** (Sean's call, 2026-07-22). The legacy `kon/inv/bal` set carried a separate *balance* doc purely as a workaround: the old two-payment structure couldn't mint a second invoice for the final payment. With the flexible N-milestone schedule, **every collection is just an invoice**, so `balance` is retired (the `documents.kind` enum keeps the value, unused). **Structural rule — `replaceAllText` cannot loop:** the **invoice is per-payment-request** (one invoice per collection → fixed placeholders: that payment's amount / milestone / due date, plus totals and running balance), and the **contract renders the whole schedule as ONE app-generated block** (`{{payment_schedule}}` — the app formats the N rows into text before the replace). Placeholder list expanded for the negotiable-fields model. **Scope is `drive.file` (non-sensitive), which reaches only app-created files** — so the v8 templates are re-created THROUGH the app in Slice 2 (the legacy template docs are unreachable); the `GOOGLE_TEMPLATE_*` env vars stay empty until then. **✅ Slice 0 — shipped (OAuth):** the pipeline runs on a NEW dedicated Google Cloud project `contract-august-style` (#377700331523) — a fresh Web-application OAuth client, `drive.file` scope ONLY, **Published to Production** (what kills the legacy platform's 7-day Testing-mode token expiry), refresh token minted, and the app's Drive folder created (`GOOGLE_APP_FOLDER_ID` = `11x3U0NSgSZZcanVpL3qmP--RGP_FQB9K`). The legacy 40+-scope "contract-invoice" app was deliberately NOT reused. **Resolved (Sean, 2026-07-22):** the doc set is **contract + invoice** — see above. The blank docs are created at build kickoff (so Sean can design them in parallel), shipped with an orchestrator-authored **placeholder + section spec** (every `{{placeholder}}` name for both templates + the prefab contract sections and their naming, seeded from the legacy contract). Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
+**TWO Google Docs templates — contract + invoice** (Sean's call, 2026-07-22). The legacy `kon/inv/bal` set carried a separate *balance* doc purely as a workaround: the old two-payment structure couldn't mint a second invoice for the final payment. With the flexible N-milestone schedule, **every collection is just an invoice**, so `balance` is retired (the `documents.kind` enum keeps the value, unused). **Structural rule — `replaceAllText` cannot loop:** the **invoice is per-payment-request** (one invoice per collection → fixed placeholders: that payment's amount / milestone / due date, plus totals and running balance), and the **contract renders the whole schedule as ONE app-generated block** (`{{payment_schedule}}` — the app formats the N rows into text before the replace). Placeholder list expanded for the negotiable-fields model. **Scope is `drive.file` (non-sensitive), which reaches only app-created files** — so the v8 templates were re-created THROUGH the app (the legacy template docs are unreachable). **✅ Done (2026-07-22):** both blank docs exist in the app folder, ids recorded in `.env.reference` and seeded to all three Vercel scopes (creating them re-proved the OAuth pipeline end-to-end). **✅ Slice 0 — shipped (OAuth):** the pipeline runs on a NEW dedicated Google Cloud project `contract-august-style` (#377700331523) — a fresh Web-application OAuth client, `drive.file` scope ONLY, **Published to Production** (what kills the legacy platform's 7-day Testing-mode token expiry), refresh token minted, and the app's Drive folder created (`GOOGLE_APP_FOLDER_ID` = `11x3U0NSgSZZcanVpL3qmP--RGP_FQB9K`). The legacy 40+-scope "contract-invoice" app was deliberately NOT reused. **Resolved (Sean, 2026-07-22):** the doc set is **contract + invoice** — see above. The blank docs are already created (2026-07-22 — Sean designs them in parallel), and the **placeholder + section spec** exists (every `{{placeholder}}` name for both templates + the prefab contract sections, seeded from the legacy contract — the template spec in `assets/docs/archive/v8_3/`). Flow per document: copy template → `documents.batchUpdate` replaceAllText over `{{placeholders}}` → contractor signature PNG placed programmatically (mechanism verified in the IMPLEMENT) → `files.export` PDF → Supabase Storage → `documents` row (sha256) → emailed as attachment where the flow calls for it. Legacy placeholder maps live in `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (see project memory `legacy-platform-pointers`).
 
 ---
 
 ## Email Architecture
 
 - **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style`, itself on Cloudflare Email Routing → Gmail, is untouched).
-- **Send**: **✅ Slice 0 — shipped:** the Resend domain `contract.august.style` is **Verified** (SPF + DKIM on the subdomain); From `sean@contract.august.style`; a test send + reply was confirmed end-to-end. In the product flows (Slice 1+), `api/_lib/email.ts` attaches PDFs from Storage and logs every send to `email_log`.
+- **Send**: **✅ Slice 0 — shipped:** the Resend domain `contract.august.style` is **Verified** (SPF + DKIM on the subdomain); From `sean@contract.august.style`; a test send + reply was confirmed end-to-end. In the product flows (Slice 1+), `api/_lib/email.ts` attaches PDFs from Storage and logs every send to `email_log`. **Standing rule (Sean, 2026-07-24): every outbound platform email BCCs `sean@august.style`** — the admin's always-on copy of all platform mail, applied in the transport, never per-template. The contractor contact printed on contracts/invoices is `sean@contract.august.style` (the sending address, so a reply just works).
 - **Receive**: **✅ Slice 0 — shipped:** Cloudflare Email Routing on the `contract` subdomain plain-forwards `sean@contract.august.style → sean@august.style`. The entire receive side was provisioned **100% via API** — routing rule + `route1/2/3.mx.cloudflare.net` MX, no dashboard step (the "add-subdomain is dashboard-only" claim is wrong). Subaddressing and open/click tracking are OFF. The inbound **Worker** (POST `/api/email?_action=inbound`, shared-secret header, log-to-platform) is added in **Slice 1**; today it just forwards to Gmail.
 - **Sends in the flow**: open-to-client invitation (the `open-to-client` action — a link to log in and fill in/review; no password, credential delivery is out-of-band), change-review notifications, contract-final notice (to admin), signing activation w/ invoice PDF, signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF. (Cancellation deliberately sends nothing — admin communicates out-of-band.)
 
@@ -277,7 +282,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 | `SUPABASE_PUBLISHABLE_KEY`                                  | Frontend auth — local record only |
 | `STRIPE_SECRET_KEY` / `_PUBLISHABLE_KEY` / `_WEBHOOK_SECRET`| Payments (prod=live, preview+dev=test) |
 | `GOOGLE_CLIENT_ID` / `_CLIENT_SECRET` / `_REFRESH_TOKEN`    | Docs pipeline                     |
-| `GOOGLE_TEMPLATE_*` (3) / `GOOGLE_APP_FOLDER_ID`            | Templates                         |
+| `GOOGLE_TEMPLATE_*` (2: contract, invoice) / `GOOGLE_APP_FOLDER_ID` | Templates                 |
 | `RESEND_API_KEY`                                            | Transactional send auth           |
 | `EMAIL_INBOUND_SECRET`                                      | Email Worker → /api shared secret |
 | `CRON_SECRET`                                               | Vercel cron auth                  |
