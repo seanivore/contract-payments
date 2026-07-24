@@ -1,6 +1,6 @@
-# v8.3.0 — Pre-compact reconciliation fix-list
+# v8.3.0 — Doc reconciliation fix-list (FIRST TASK of the Slice-1 detailing phase)
 
-**Why this exists.** A fresh-eyes breadth pass (2026-07-22, before a session compact) swept the whole doc set + memory for drift. It found real contradictions that would mislead a fresh instance. **This list is the first task of the next phase** — reconcile it BEFORE detailing Slice 1, because several items would otherwise be re-opened or built wrong.
+**Why this exists.** A fresh-eyes breadth pass (2026-07-22) swept the whole doc set + memory for drift. It found real contradictions that would mislead a fresh instance. **This list is the first task of the next phase** — reconcile it BEFORE detailing Slice 1, because several items would otherwise be re-opened or built wrong.
 
 Ordering is by *how likely the stale line is to be acted on*, not by severity of wording.
 
