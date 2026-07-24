@@ -113,13 +113,13 @@ No dedicated column is required. If per-request recomputation ever costs (it wil
 
 **Writable statuses for field/section/money writes:**
 
-| status | field/section writes | note |
-|---|---|---|
-| `draft` | admin only | client has no visibility yet (§5) |
-| `negotiating` | both (per field class) | the normal negotiation window |
-| `agreed` | accepted → **reverts to `negotiating`** | the owned NINTH transition |
-| `signing` | **hard reject `409`** | contract is write-frozen for PDF generation |
-| `signed` / `active` / `complete` / `cancelled` | **hard reject `409`** | terminal-for-editing |
+| status                                         | field/section writes                    | note                                        |
+| ---------------------------------------------- | --------------------------------------- | ------------------------------------------- |
+| `draft`                                        | admin only                              | client has no visibility yet (§5)           |
+| `negotiating`                                  | both (per field class)                  | the normal negotiation window               |
+| `agreed`                                       | accepted → **reverts to `negotiating`** | the owned NINTH transition                  |
+| `signing`                                      | **hard reject `409`**                   | contract is write-frozen for PDF generation |
+| `signed` / `active` / `complete` / `cancelled` | **hard reject `409`**                   | terminal-for-editing                        |
 
 ### Decision at `agreed`: revert `agreed → negotiating` (the owned ninth transition)
 
@@ -178,55 +178,55 @@ The shared module `api/_lib/contract-fields.ts` (mirrored to the frontend) defin
 
 ### Counterparty identity (seeded from the `clients` row at job creation; per-job legal snapshot)
 
-| order | field_key | label | type | class | edit | req |
-|---|---|---|---|---|---|---|
-| 10 | `client_name` | Client full / legal name | text | identity | either-party | yes |
-| 20 | `client_business` | Client business name | text | identity | either-party | no |
-| 30 | `client_title` | Client title / role | text | identity | either-party | no |
-| 40 | `client_email` | Client email (as printed on contract) | email | identity | either-party | yes |
-| 50 | `client_phone` | Client phone | tel | identity | either-party | no |
-| 60 | `client_address_line1` | Street address | text | identity | either-party | no |
-| 70 | `client_address_city` | City | text | identity | either-party | no |
-| 80 | `client_address_state` | State / region | text | identity | either-party | no |
-| 90 | `client_address_postal` | Postal code | text | identity | either-party | no |
-| 100 | `client_address_country` | Country | text | identity | either-party | no |
+| order | field_key                | label                                 | type  | class    | edit         | req |
+| ----- | ------------------------ | ------------------------------------- | ----- | -------- | ------------ | --- |
+| 10    | `client_name`            | Client full / legal name              | text  | identity | either-party | yes |
+| 20    | `client_business`        | Client business name                  | text  | identity | either-party | no  |
+| 30    | `client_title`           | Client title / role                   | text  | identity | either-party | no  |
+| 40    | `client_email`           | Client email (as printed on contract) | email | identity | either-party | yes |
+| 50    | `client_phone`           | Client phone                          | tel   | identity | either-party | no  |
+| 60    | `client_address_line1`   | Street address                        | text  | identity | either-party | no  |
+| 70    | `client_address_city`    | City                                  | text  | identity | either-party | no  |
+| 80    | `client_address_state`   | State / region                        | text  | identity | either-party | no  |
+| 90    | `client_address_postal`  | Postal code                           | text  | identity | either-party | no  |
+| 100   | `client_address_country` | Country                               | text  | identity | either-party | no  |
 
 ### Contractor identity (admin-only)
 
-| order | field_key | label | type | class | edit | req |
-|---|---|---|---|---|---|---|
-| 110 | `contractor_legal_name` | Contractor legal name | text | identity | admin-only | yes |
+| order | field_key               | label                 | type | class    | edit       | req |
+| ----- | ----------------------- | --------------------- | ---- | -------- | ---------- | --- |
+| 110   | `contractor_legal_name` | Contractor legal name | text | identity | admin-only | yes |
 
 `contractor_legal_name` seeds from `jobs.contractor_legal_name` (schema default `'Sean August Horvath'`). Other contractor identity (business name, address) is template-static in Slice 2, not a per-job field.
 
 ### Project scope
 
-| order | field_key | label | type | class | edit | req |
-|---|---|---|---|---|---|---|
-| 120 | `project_title` | Project name | text | stored | either-party | yes |
-| 130 | `project_scope_summary` | Scope summary (one line) | text | stored | either-party | yes |
-| 140 | `project_scope_full` | Full scope / description | textarea | stored | either-party | yes |
-| 150 | `deliverables` | Deliverables | textarea | stored | either-party | yes |
+| order | field_key               | label                    | type     | class  | edit         | req |
+| ----- | ----------------------- | ------------------------ | -------- | ------ | ------------ | --- |
+| 120   | `project_title`         | Project name             | text     | stored | either-party | yes |
+| 130   | `project_scope_summary` | Scope summary (one line) | text     | stored | either-party | yes |
+| 140   | `project_scope_full`    | Full scope / description | textarea | stored | either-party | yes |
+| 150   | `deliverables`          | Deliverables             | textarea | stored | either-party | yes |
 
 `project_title` seeds from `jobs.title` at creation (the admin's internal job title becomes the contract's default project name; they may legitimately diverge afterward).
 
 ### Dates & legal
 
-| order | field_key | label | type | class | edit | req |
-|---|---|---|---|---|---|---|
-| 160 | `work_start` | Work start date | date | stored | either-party | yes |
-| 170 | `work_end` | Target completion date | date | stored | either-party | no |
-| 180 | `legal_jurisdiction` | Governing-law jurisdiction | text | stored | either-party | yes |
+| order | field_key            | label                      | type | class  | edit         | req |
+| ----- | -------------------- | -------------------------- | ---- | ------ | ------------ | --- |
+| 160   | `work_start`         | Work start date            | date | stored | either-party | yes |
+| 170   | `work_end`           | Target completion date     | date | stored | either-party | no  |
+| 180   | `legal_jurisdiction` | Governing-law jurisdiction | text | stored | either-party | yes |
 
 Decision (a genuine fork): `work_start` / `work_end` / `legal_jurisdiction` are negotiated as **stored** `contract_fields` (text), because that is the only place the flag/review machinery lives and these are genuinely two-way negotiable ("can we push the start date?"). The typed `jobs.work_start` / `jobs.work_end` / `jobs.legal_jurisdiction` columns are the FREEZE-TIME canonical copy — written (with `text → date` parse) at `activate-signing`, then the contract is write-frozen so they cannot drift. Until freeze those columns stay null and nothing reads them. Rejected alternative: edit them as admin-only `jobs.update` columns outside the flag cycle — rejected because it breaks the uniform two-way review model (a client couldn't flag a start-date change) and contradicts IMPLEMENT's "both parties edit contract_fields."
 
 ### Money (read-only projection — never a `contract_fields` row)
 
-| order | field_key | label | type | class | edit | req |
-|---|---|---|---|---|---|---|
-| 200 | `subtotal` | Subtotal (gross) | money | projection | read-only | — |
-| 210 | `discount` | Discount | money | projection | read-only | — |
-| 220 | `total_due` | Total due (net owed) | money | projection | read-only | — |
+| order | field_key   | label                | type  | class      | edit      | req |
+| ----- | ----------- | -------------------- | ----- | ---------- | --------- | --- |
+| 200   | `subtotal`  | Subtotal (gross)     | money | projection | read-only | —   |
+| 210   | `discount`  | Discount             | money | projection | read-only | —   |
+| 220   | `total_due` | Total due (net owed) | money | projection | read-only | —   |
 
 `subtotal ← jobs.total_cents`, `discount ← jobs.discount_cents`, `total_due ← jobs.total_cents − jobs.discount_cents`. Rendered read-only to BOTH parties in the editor; the admin changes the underlying numbers via `jobs.update` (payment-schedule pass). The seeder creates NO rows for these; the Slice-2 generator fills `{{subtotal}}`/`{{discount}}`/`{{total_due}}` from `jobs`, not from `contract_fields`. Per-payment amounts, nicknames, due dates, `amount_paid`, `amount_due` (legacy `price1/price2.*`) are NOT in this catalog — they belong to the payment-schedule pass and `payment_requests`.
 

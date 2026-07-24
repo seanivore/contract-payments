@@ -54,18 +54,18 @@ Ordering is by *how likely the stale line is to be acted on*, not by severity of
 
 `v8_3_0_IMPLEMENT.md` has **no SETUP section**, and its "Open calls for Sean" lists only two — both ✅ resolved. **A fresh instance reading top-to-bottom concludes there are zero open human items. There are at least ten**, currently scattered:
 
-| Human item | Currently hiding in |
-|---|---|
+| Human item                                                                                 | Currently hiding in                 |
+| ------------------------------------------------------------------------------------------ | ----------------------------------- |
 | Google Places: enable billing, enable Places API (New), referrer-restricted key, quota cap | `packet/contract-fields.catalog.md` |
-| Stripe webhook `webhook_endpoints create` — test **and** live, written together | Slice-3 direction paragraph |
-| Net payment terms (draft: 7 days) + late fee (draft: $150) confirmation | `TEMPLATE_SPEC` open questions |
-| `jobs.work_end` orphan-column call | `TEMPLATE_SPEC` open questions |
-| Revision rates ($435/day, $88/hour) confirmation | `TEMPLATE_SPEC` open questions |
-| Which contractor email prints on documents | `TEMPLATE_SPEC` open questions |
-| Document number scheme (`KON-`/`INV-`) | `TEMPLATE_SPEC` open questions |
-| Pre-signed review copy — Sean's comfort call | `TEMPLATE_SPEC` open questions |
-| Aesthetic anchor (taste call) + simple flagship pick | memory + IMPLEMENT |
-| The legacy contract TEXT Sean must supply | memory |
+| Stripe webhook `webhook_endpoints create` — test **and** live, written together            | Slice-3 direction paragraph         |
+| Net payment terms (draft: 7 days) + late fee (draft: $150) confirmation                    | `TEMPLATE_SPEC` open questions      |
+| `jobs.work_end` orphan-column call                                                         | `TEMPLATE_SPEC` open questions      |
+| Revision rates ($435/day, $88/hour) confirmation                                           | `TEMPLATE_SPEC` open questions      |
+| Which contractor email prints on documents                                                 | `TEMPLATE_SPEC` open questions      |
+| Document number scheme (`KON-`/`INV-`)                                                     | `TEMPLATE_SPEC` open questions      |
+| Pre-signed review copy — Sean's comfort call                                               | `TEMPLATE_SPEC` open questions      |
+| Aesthetic anchor (taste call) + simple flagship pick                                       | memory + IMPLEMENT                  |
+| The legacy contract TEXT Sean must supply                                                  | memory                              |
 
 - [ ] **Author a single `## SETUP` block at the top of `v8_3_0_IMPLEMENT.md`** collecting all of the above, each with its 3-minute-rule disposition (agent-runnable now vs. needs Sean at a terminal), to be burned down during planning and **empty by execution kickoff**.
 - [ ] **No env home for the Places key** — add `GOOGLE_PLACES_API_KEY` (or the chosen provider's name) to `.example.env` + `.env.reference`.
