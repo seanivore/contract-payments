@@ -4,6 +4,16 @@
 
 Conventions honored throughout: placeholders flat snake_case in double braces; nesting exactly one level; flag-don't-assert; proven contract language never silently rewritten — every deviation is listed.
 
+**DISPOSITIONS (2026-07-28 — Sean's E-answer batch + `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md`; folded into `v8_3_1_ADDENDUM_TEMPLATES.md` this date. The body below stays as the standing record — nothing is deleted; read each item through its disposition):**
+
+- **Item 1 — SUPERSEDED** (directive §I-3: NESTED sections as rows + a programmatically BUILT body). Neither drafted option landed; §1.4/§1.5's paste-ready blocks were NOT applied. Numbering is computed from the 2-tier tree (pass-2 §1.6); the appendix model and `{{additional_sections}}` retired with the placeholder-pair model (pass-2 §5); the E2 decision card is void.
+- **Item 2 — CONFIRMED, APPLIED** (E3). §2.1's pinned block landed as ADDENDUM_TEMPLATES §2c verbatim (one delivery-mechanism update: contract-side the block is builder-emitted per §2a; the invoice keeps the document-level token); §2.2's §3 ripples applied.
+- **Item 3 — APPLIED.** §3.1 landed as ADDENDUM_TEMPLATES §2g; the three 422 codes (`token_syntax` / `unknown_token` / `required_token_missing`) are now IN the IMPLEMENT's canonical error table (O1 accepted at the 2026-07-28 reconcile).
+- **Item 4 — APPLIED.** The byte-trace ran clean; the P1–P6 pin fixes landed in ADDENDUM_TEMPLATES (§2b work_start print format, §2d audit-copy sentence, §2e seed mapping, §3 invoice-number/timezone pins, §5 projection note).
+- **Item 5 — APPLIED.** U1–U5/U7 repairs landed in §4's notes; §5.5's static frame landed as §2e-bis (closing U6) — **with the `or "kon"` nickname DROPPED and the doc numbers as `CONTRACT-<stem>` / `INVOICE-<stem>-<n>`** (E6 overrides the drafted S6 form; the S6 email change to `sean@contract.august.style` stands).
+- **Item 6 — APPLIED, EXTENDED** (E4 maximalist + E5). NINE terms fields, not seven: T1–T7 + `adjustment_window_days` (starter **30**, not the drafted 14) + `revision_window_hours` (pass-2 §7/D-4 reverses this item's "definitional" exclusion). Net **28** fields — 6.4's "26/27" arithmetic is superseded. The 6.3 body deltas applied, incl. the T8 clause with its thirty (30)-rendering starter; T9/`jobs.handoff_at` still rides the Slice-2 migration per O3.
+- **Item 7 — CLOSED** (directive §I-3 answers the stored form): **markdown-subset text column stands** — document STRUCTURE lives in rows, so the structured-blocks candidate is moot. CD's weigh-in is no longer needed; REVERSE_GAPS #4 and the packet §9 entry close per pass-2 §8.
+
 ---
 
 ## ITEM 1 — §2a ↔ §6.6 numbering contradiction + the flat-vs-nested call
