@@ -35,7 +35,7 @@ git clone git@github.com:seanivore/contract-payments.git
 cd contract-payments
 
 # No build step — vanilla frontend + Vercel functions.
-# Verification happens on the deployed dev preview, not localhost (see DEV_RULES).
+# Verification happens on the deployed dev preview, never localhost.
 git checkout dev && git push origin dev   # → Vercel preview deploy
 ```
 
@@ -70,9 +70,10 @@ contract-payments/
 
 | Document                                                          | Description                                    |
 | ----------------------------------------------------------------- | ---------------------------------------------- |
-| [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                  | Complete technical reference (living doc)      |
-| [Active roadmap](assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md)    | Current build guide (highest-numbered version) |
-| [Agent protocols](.agents/DEV_RULES.md)                           | Cross-project workflow and naming conventions  |
+| [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                 | Complete technical reference (living doc)     |
+| [Goals](assets/docs/GOALS.md)                                    | What this is for — the review yardstick       |
+| [Active build guide](assets/docs/archive/v8_4/)                  | Current round (highest-numbered directory)    |
+| [Agent protocols](~/.agents/AGENTS.md)                           | Cross-project working method (one global copy)|
 
 ---
 
@@ -90,7 +91,7 @@ contract-payments/
 
 ## Contributing
 
-Solo project — see [.agents/DEV_RULES.md](.agents/DEV_RULES.md) for the working method (exclusively-executable planning, gap-review gate, branch model).
+Solo project. The working method — exclusively-executable planning, the gap-review gate, the branch model — lives in one global copy at `~/.agents/`: start at `AGENTS.md`, then `protocol/GAP_REVIEW.md` for the gate and `protocol/GIT_AND_DEPLOY.md` for branches and environments.
 
 ---
 
