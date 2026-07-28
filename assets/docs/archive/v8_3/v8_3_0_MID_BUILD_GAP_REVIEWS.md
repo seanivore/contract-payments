@@ -1,3 +1,7 @@
+# ⚠️ HISTORICAL RECORD — why the v8.3 round backed up
+
+> **Context only — not a build instruction, and nothing here is current.** This is Sean's message that triggered the mid-build planning round, plus the execution-side agent's reply listing the five builder-stopping gaps it found. All five were closed during the v8.3.1 round. The live set is `../v8_4/`.
+
 My realization and message to the Build Orchestrating Agent. This provides context regarding why we are where we are now. 
 
 ---

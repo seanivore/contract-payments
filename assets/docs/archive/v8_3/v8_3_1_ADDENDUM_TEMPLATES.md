@@ -1,5 +1,7 @@
 # v8.3.1 Addendum — Templates (Google Docs contract + invoice; the placeholder/content contract)
 
+> **⚠️ SUPERSEDED — this is the pre-transformation copy.** The live document is `../v8_4/v8_4_0_ADDENDUM_TEMPLATES.md`. Kept here as the diffable record of what the v8.4.0 assembly changed; **do not build from this file.**
+
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope** — this layer has never been gap-reviewed, and a hand-typed `{{client_adress_city}}` renders as literal text in a signed legal contract; the placeholder↔database trace is exactly what the gate must certify.
 
 **What this is.** The authoritative `{{placeholder}}` set for the two v8 Google Docs templates, plus the prefab contract-section library (§4) that seeds `contract_sections` at job creation (a **Slice-1** consumer — `api/_lib/contract-sections-library.ts` — even though rendering is Slice 2). The placeholder names here are the exact strings the generator carries (frame tokens via `replaceAllText`; body tokens resolved in TS by the builder — §2a), and the section bodies here are the exact text the seeder writes.

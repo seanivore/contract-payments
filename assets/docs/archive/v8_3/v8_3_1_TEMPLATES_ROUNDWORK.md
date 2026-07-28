@@ -1,6 +1,6 @@
 # v8.3.1 Round Work — TEMPLATE/PLACEHOLDER layer (peer author deliverable)
 
-**Charge**: the 7-item ROUND WORK list in `v8_3_1_ADDENDUM_TEMPLATES.md`'s masthead. **DOCUMENT-ONLY** — nothing below has been written into repo files; every proposal is paste-ready and labeled with WHERE it lands. Ground truth read in full: the templates addendum, `OLD_BUILD_TEMPLATES/` (contract.pdf all 8pp + invoice.pdf + both .txt twins), `packet/contract-fields.catalog.md` (19 fields), `packet/data-flow.md`, the Slice-0 schema migration, `v8_3_1_IMPLEMENT.md` (GOALS/SETUP/skeleton/terms paragraph), `v8_3_0_DESIGN_PASS_PAYMENTS.md`, `REVERSE_GAPS.md`. Additionally verified against the live legacy source `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (lines 761–787): `format_date` = `strftime('%B %d, %Y')` (zero-padded day), `format_currency` = `f"${dollars:,.2f}"` (ASCII `$`, comma thousands, two decimals) — the addendum's ported-helper claims are byte-accurate. Also verified: `packet/data.js` carries exactly `scope`@10 + `payment`@40, matching the library (the §2a "reconciled" claim holds).
+**Charge**: the 7-item ROUND WORK list in `v8_3_1_ADDENDUM_TEMPLATES.md`'s masthead. **DOCUMENT-ONLY** — nothing below has been written into repo files; every proposal is paste-ready and labeled with WHERE it lands. Ground truth read in full: the templates addendum, `OLD_BUILD_TEMPLATES/` (contract.pdf all 8pp + invoice.pdf + both .txt twins), `packet/contract-fields.catalog.md` (19 fields as read at authoring time — the catalog is now **28**, per Item 6's disposition below), `packet/data-flow.md`, the Slice-0 schema migration, `v8_3_1_IMPLEMENT.md` (GOALS/SETUP/skeleton/terms paragraph), `v8_3_0_DESIGN_PASS_PAYMENTS.md`, `REVERSE_GAPS.md`. Additionally verified against the live legacy source `~/Development/freelance-payments-dev/.github/scripts/orchestration/admin_push.py` (lines 761–787): `format_date` = `strftime('%B %d, %Y')` (zero-padded day), `format_currency` = `f"${dollars:,.2f}"` (ASCII `$`, comma thousands, two decimals) — the addendum's ported-helper claims are byte-accurate. Also verified: `packet/data.js` carries exactly `scope`@10 + `payment`@40, matching the library (the §2a "reconciled" claim holds).
 
 Conventions honored throughout: placeholders flat snake_case in double braces; nesting exactly one level; flag-don't-assert; proven contract language never silently rewritten — every deviation is listed.
 
@@ -68,6 +68,7 @@ Keep flat storage; add a static grouping constant in the library: article 1 "Ser
 
 **WHERE: `v8_3_1_ADDENDUM_TEMPLATES.md` §6, item 6 — replace the whole item:**
 
+> *(⚠️ SUPERSEDED BLOCK — never applied. Item 1 was superseded by the nested-tree decision, so the appendix model below is dead and the unfilled `<date>` was never resolved. Read it as a discarded draft, not as text awaiting a value.)*
 > 6. ✅ **Added sections land in an appendix — RESOLVED (ROUND WORK #1, Sean's numbering call <date>).** Party-added sections render inside `{{additional_sections}}` after all 21 library slots (a direct consequence of `replaceAllText` having no loop), and clause numbering is computed in RENDER order (§2a): live library sections by `position`, then appendix sections by `position`, one continuous flat sequence — so an added section's printed number always continues after the last live library clause, and the old contradiction (a position-5 insert *numbered* 5 but *printed* after 21) cannot arise. Numbering style = **flat 1–N** (Sean's call; the legacy's nested 1.1/9.4 layout was load-bearing in prose exactly once, already renamed per §2a). The single-`{{contract_body}}`-block alternative (perfect ordering, uniform plain-text styling, no per-section Doc design) remains rejected.
 
 ### 1.6 Decision card — Sean
@@ -460,7 +461,7 @@ Ripples the orchestrator also owns: `packet/data-flow.md` (the contract_fields s
 
 ---
 
-## ITEM 7 — stored-form contingency (markdown subset vs structured blocks; CD's weigh-in pending)
+## ITEM 7 — stored-form contingency (markdown subset vs structured blocks) — ✅ CLOSED, CD's weigh-in withdrawn (see the dispositions at the top of this file)
 
 Whatever CD picks, **nothing in Items 1–6 moves**: placeholder names, the §5 mapping, the numbering resolution, the schedule block, and the terms extraction are all storage-form-agnostic (the schedule and additional-sections blocks are generated at render, and inner-token replacement happens against whatever text the Slice-2 translation emits). The fold is mechanical, four touchpoints:
 

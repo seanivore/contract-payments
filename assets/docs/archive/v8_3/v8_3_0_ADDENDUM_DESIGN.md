@@ -1,4 +1,6 @@
-# v8.3.0 Addendum — Design (Slice 1 technical packet, in progress)
+# ⚠️ SUPERSEDED — v8.3.0 Addendum — Design (Slice 1 technical packet, in progress)
+
+> **SUPERSEDED in full by `v8_4_0_ADDENDUM_DESIGN.md` in `../v8_4/`.** Kept as the pre-pivot record; **do not build from it.** It describes the world before Design Pass 2: a 19-field catalog, flat sections, `CLAUDE_DESIGN_COLLAB` v1.2.0, and the shared-stem `pay_` id model — all four since superseded.
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: **Slice 1 detailing in progress.** Slice 0 shipped a functional-minimal login shell. This addendum is now growing into the **Claude Design technical packet** — the complete UI build list + a written functionality/UX description per surface + the data contract (the seam) — per `.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md` (v1.2.0). The **aesthetic anchor** (the component system — type/palette/buttons) is **DEFERRED** (Sean's taste-call, one of the three anchor paths). The seam artifacts live in `packet/` (`data-flow.md`, `contract-fields.catalog.md`, `data.js`); the reverse-gap channel is `REVERSE_GAPS.md`. This reaches exclusively-executable depth only when it clears the A/B/C/D gate.

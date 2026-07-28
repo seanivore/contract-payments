@@ -1,5 +1,7 @@
 # v8.3.1 Addendum — Testing (the proof catalog: what "working" means, per slice)
 
+> **⚠️ SUPERSEDED — this is the pre-transformation copy.** The live document is `../v8_4/v8_4_0_ADDENDUM_TESTING.md`. Kept here as the diffable record of what the v8.4.0 assembly changed; **do not build from this file.**
+
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope.**
 **Status**: first authored this round (no testing addendum existed at any prior version — Slice 0's gate lived inline in its IMPLEMENT). This doc owns the TEST catalog; the IMPLEMENT's phases point here (Phase 1.6 = the Slice-1 exit gate). **ROUND WORK:** the Slice-1 gate below is being detailed to Slice-0 density this round — every step becomes an exact, copy-runnable command (curl with inline `.env.reference` re-sourcing per landmine 25; no bare placeholders) before the A/B/C/D gate opens.
 

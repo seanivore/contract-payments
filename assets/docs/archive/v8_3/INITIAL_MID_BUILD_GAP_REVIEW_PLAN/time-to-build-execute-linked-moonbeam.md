@@ -1,4 +1,6 @@
-# Slice 1 Detailing Phase — reconcile, SETUP, detail to executable depth, open the gate
+# ⚠️ HISTORICAL — Slice 1 Detailing Phase — reconcile, SETUP, detail to executable depth, open the gate
+
+> **The saved phase plan that opened the v8.3 round. Executed; kept as the record.** Written before the v8.3.1 renumbering, so the filenames it names as its intended output (`v8_3_0_IMPLEMENT.md`, `v8_3_0_REVIEW_PROMPTS.md`) never existed in that form. The live set is `../../v8_4/`.
 
 ## Context
 

@@ -1,4 +1,6 @@
-# v8.3 — SETUP (Sean's list)
+# ⚠️ RETIRED — v8.3 — SETUP (Sean's list)
+
+> **Retired 2026-07-28 along with the round it served.** Every item on this list is closed: the Google Places key was minted, restricted, quota-capped, recorded, and seeded to all three Vercel scopes; the CD packet is final and in Sean's hands. What remains — starting each formal review round, and the Slice-2 Google Docs design steps plus the Slice-3 Stripe webhook creation — lives in the SETUP block at the top of `../v8_4/v8_4_0_IMPLEMENT.md`, which is now the ONE home. Kept as the record of how the list was burned down.
 
 **This is the one document addressed to you.** Everything else in `v8_3/` is written for the orchestrating agent. Per `DEV_RULES` v4.11.0 §SETUP: these get burned down during planning and the block is **empty before execution opens** — so no build ever stalls waiting on a terminal.
 

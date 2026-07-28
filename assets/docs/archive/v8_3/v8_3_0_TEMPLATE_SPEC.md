@@ -1,4 +1,6 @@
-# Template Spec — Slice 2 (Google Docs contract + invoice)
+# ⚠️ SUPERSEDED — Template Spec — Slice 2 (Google Docs contract + invoice)
+
+> **SUPERSEDED in full by `v8_4_0_ADDENDUM_TEMPLATES.md` in `../v8_4/`** (via `v8_3_1_ADDENDUM_TEMPLATES.md`, which renamed this document into the addendum family). Kept as the pre-pivot record; **do not build from it and do not quote it as current.** Specific facts below that are now WRONG: the field catalog is **28** fields, not 19 · the prefab section library is a **24-row two-tier tree**, not a flat 21 · the `{{additional_sections}}` appendix model is retired (party-added sections print in place in tree order) · `GOOGLE_TEMPLATE_BALANCE_ID` was deleted from all Vercel scopes, not left "permanently empty" · §7's hand-transcription checklist is superseded (the app writes every token, so placeholder spelling is exact by construction).
 
 **What this is.** The authoritative `{{placeholder}}` set for the two v8 Google Docs templates, plus the prefab contract-section library that seeds `contract_sections` at job creation. It is the artifact Sean designs the two Docs against, and the artifact `api/_lib/` implements: the placeholder names here are the exact strings the generator's `replaceAllText` requests carry, and the section bodies here are the exact text the seeder writes.
 
