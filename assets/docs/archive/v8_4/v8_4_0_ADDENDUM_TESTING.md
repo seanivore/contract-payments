@@ -390,8 +390,13 @@ JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
 CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/auth?_action=end-session" -H "Authorization: Bearer $JWT" >/dev/null; \
-curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&to_addr=eq.$CE&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
-  | jq -e 'length==1' >/dev/null && echo "PASS 9c/9d" || { echo "FAIL 9d: admin-session digest to client"; exit 1; }
+# The recipient is asserted in jq, NOT as a PostgREST filter: the gate address is a plus-tagged Gmail
+# alias, and a bare `+` in a query VALUE decodes to a space — `to_addr=eq.…+cpgate…` would silently
+# search for an address containing a space, match nothing, and fail this step for a reason that has
+# nothing to do with the product. (Percent-encoding it would also work; filtering in jq is simpler and
+# is what 9e does.)
+curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id,to_addr" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e --arg e "$CE" '[.[] | select(.to_addr == $e)] | length == 1' >/dev/null && echo "PASS 9c/9d" || { echo "FAIL 9d: admin-session digest to client"; exit 1; }
 ```
 ```bash
 # 9e — the beaconless death: the daily cron sweep. Server-side the INACTIVITY path is the same beacon
