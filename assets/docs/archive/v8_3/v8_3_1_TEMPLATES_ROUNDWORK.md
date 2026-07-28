@@ -171,40 +171,40 @@ Method: every §5 row's placeholder string compared character-for-character agai
 
 ### 4.1 Direction A — every §5 placeholder → its source (verdicts)
 
-| placeholder (distinct, both templates) | source (exact spelling) | verdict |
-|---|---|---|
-| `{{section_<key>}}` ×21 | `contract_sections.body` | ✓ column |
-| `{{section_<key>_title}}` ×21 | `contract_sections.title` + computed ordinal | ✓ (ordinal rule fixed by Item 1) |
-| `{{additional_sections}}` | generated (non-library live rows) | ✓ defined §2e |
-| `{{payment_schedule}}` | generated | ✓ defined §2c (pinned by Item 2) |
-| `{{project_scope}}` | catalog `project_scope` (stored) | ✓ identical |
-| `{{deliverables}}` | catalog `deliverables` (stored) | ✓ identical |
-| `{{work_start}}` | catalog `work_start`; frozen `jobs.work_start` | ✓ (print format unpinned — fix P3) |
-| `{{legal_jurisdiction}}` | catalog `legal_jurisdiction`; `jobs.legal_jurisdiction` | ✓ identical |
-| `{{subtotal}}` | catalog `subtotal` ← `jobs.total_cents` | ✓ |
-| `{{discount}}` | catalog `discount` ← `jobs.discount_cents` | ✓ |
-| `{{total_due}}` | catalog `total_due` ← computed | ✓ |
-| `{{project_title}}` | catalog `project_title` ← `jobs.title` | ✓ |
-| `{{client_name}}` `{{client_business}}` `{{client_title}}` `{{client_phone}}` | catalog identity keys | ✓ identical ×4 |
-| `{{client_email}}` | catalog `client_email` ← `clients.email` (projection — NO row) | ✓ (generator must read `clients.email`, note P6) |
-| `{{client_address_line1}}` `_city}}` `_state}}` `_postal}}` `_country}}` | catalog identity keys | ✓ identical ×5 (seed mapping note P2) |
-| `{{client_identity_line}}` `{{client_address}}` | computed, defined §2e | ✓ |
-| `{{contractor_legal_name}}` | catalog `contractor_legal_name` ← `jobs.contractor_legal_name` | ✓ |
-| `{{contract_number}}` | computed `KON-` + `jobs.id` stem | ✓ (§6.5 answered) |
-| `{{effective_date}}` `{{contractor_signed_date}}` | `signatures(party='contractor').signed_date` | ✓ column (semantics under signs-last = §2f round work, out of this item) |
-| `{{client_signed_name}}` | `signatures(party='client').legal_name` | ✓ |
-| `{{client_signed_date}}` | `signatures(party='client').signed_date` | ✓ |
-| *(image)* `contractor-signature` | env `SIGNATURE_IMAGE_URL` | ✓ (audit-copy note P5) |
-| `{{invoice_number}}` | computed `INV-<stem>-<payment_requests.position>` | ✓ (divergence note P1) |
-| `{{invoice_date}}` | computed generation date | ✓ (timezone pin P4) |
-| `{{payment_amount}}` | `payment_requests.amount_cents` | ✓ |
-| `{{payment_milestone}}` | `payment_requests.milestone` + fallback | ✓ (fallback updated by Item 2) |
-| `{{payment_due_date}}` `{{payment_trigger}}` | computed from `kind`/`trigger_type`/`due_date` | ✓ |
-| `{{payment_position}}` | computed ordinal, non-void fire order | ✓ (divergence note P1) |
-| `{{payment_count}}` | `schedule_summary.row_count` (non-void) | ✓ consistent with §2c filter |
-| `{{amount_paid_to_date}}` | `schedule_summary.paid_cents` | ✓ |
-| `{{balance_outstanding}}` `{{balance_after_payment}}` | computed, defined §3 | ✓ |
-| `{{pay_url}}` | computed from `payment_requests.id` | ✓ |
+| placeholder (distinct, both templates)                                        | source (exact spelling)                                        | verdict                                                                  |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `{{section_<key>}}` ×21                                                       | `contract_sections.body`                                       | ✓ column                                                                 |
+| `{{section_<key>_title}}` ×21                                                 | `contract_sections.title` + computed ordinal                   | ✓ (ordinal rule fixed by Item 1)                                         |
+| `{{additional_sections}}`                                                     | generated (non-library live rows)                              | ✓ defined §2e                                                            |
+| `{{payment_schedule}}`                                                        | generated                                                      | ✓ defined §2c (pinned by Item 2)                                         |
+| `{{project_scope}}`                                                           | catalog `project_scope` (stored)                               | ✓ identical                                                              |
+| `{{deliverables}}`                                                            | catalog `deliverables` (stored)                                | ✓ identical                                                              |
+| `{{work_start}}`                                                              | catalog `work_start`; frozen `jobs.work_start`                 | ✓ (print format unpinned — fix P3)                                       |
+| `{{legal_jurisdiction}}`                                                      | catalog `legal_jurisdiction`; `jobs.legal_jurisdiction`        | ✓ identical                                                              |
+| `{{subtotal}}`                                                                | catalog `subtotal` ← `jobs.total_cents`                        | ✓                                                                        |
+| `{{discount}}`                                                                | catalog `discount` ← `jobs.discount_cents`                     | ✓                                                                        |
+| `{{total_due}}`                                                               | catalog `total_due` ← computed                                 | ✓                                                                        |
+| `{{project_title}}`                                                           | catalog `project_title` ← `jobs.title`                         | ✓                                                                        |
+| `{{client_name}}` `{{client_business}}` `{{client_title}}` `{{client_phone}}` | catalog identity keys                                          | ✓ identical ×4                                                           |
+| `{{client_email}}`                                                            | catalog `client_email` ← `clients.email` (projection — NO row) | ✓ (generator must read `clients.email`, note P6)                         |
+| `{{client_address_line1}}` `_city}}` `_state}}` `_postal}}` `_country}}`      | catalog identity keys                                          | ✓ identical ×5 (seed mapping note P2)                                    |
+| `{{client_identity_line}}` `{{client_address}}`                               | computed, defined §2e                                          | ✓                                                                        |
+| `{{contractor_legal_name}}`                                                   | catalog `contractor_legal_name` ← `jobs.contractor_legal_name` | ✓                                                                        |
+| `{{contract_number}}`                                                         | computed `KON-` + `jobs.id` stem                               | ✓ (§6.5 answered)                                                        |
+| `{{effective_date}}` `{{contractor_signed_date}}`                             | `signatures(party='contractor').signed_date`                   | ✓ column (semantics under signs-last = §2f round work, out of this item) |
+| `{{client_signed_name}}`                                                      | `signatures(party='client').legal_name`                        | ✓                                                                        |
+| `{{client_signed_date}}`                                                      | `signatures(party='client').signed_date`                       | ✓                                                                        |
+| *(image)* `contractor-signature`                                              | env `SIGNATURE_IMAGE_URL`                                      | ✓ (audit-copy note P5)                                                   |
+| `{{invoice_number}}`                                                          | computed `INV-<stem>-<payment_requests.position>`              | ✓ (divergence note P1)                                                   |
+| `{{invoice_date}}`                                                            | computed generation date                                       | ✓ (timezone pin P4)                                                      |
+| `{{payment_amount}}`                                                          | `payment_requests.amount_cents`                                | ✓                                                                        |
+| `{{payment_milestone}}`                                                       | `payment_requests.milestone` + fallback                        | ✓ (fallback updated by Item 2)                                           |
+| `{{payment_due_date}}` `{{payment_trigger}}`                                  | computed from `kind`/`trigger_type`/`due_date`                 | ✓                                                                        |
+| `{{payment_position}}`                                                        | computed ordinal, non-void fire order                          | ✓ (divergence note P1)                                                   |
+| `{{payment_count}}`                                                           | `schedule_summary.row_count` (non-void)                        | ✓ consistent with §2c filter                                             |
+| `{{amount_paid_to_date}}`                                                     | `schedule_summary.paid_cents`                                  | ✓                                                                        |
+| `{{balance_outstanding}}` `{{balance_after_payment}}`                         | computed, defined §3                                           | ✓                                                                        |
+| `{{pay_url}}`                                                                 | computed from `payment_requests.id`                            | ✓                                                                        |
 
 **Verdict: zero spelling mismatches.** Every §5 placeholder resolves to an identically-spelled catalog `field_key`, a real schema column, or a §-defined computed value. The §4 bodies' inner tokens byte-match §2b's table exactly (8 distinct: `project_scope`, `deliverables`, `work_start` ×2 sections, `subtotal`, `discount`, `total_due`, `client_email`, `legal_jurisdiction`) — no extra, no missing, all catalog-identical.
 
@@ -354,17 +354,17 @@ Full walk of `contract.pdf`, every clause. Extraction principle applied (and wor
 
 ### 6.1 The extraction table
 
-| # | field_key | legacy starter (verbatim) | type | feeds bodies (occurrences) | anchor date |
-|---|---|---|---|---|---|
-| T1 | `net_payment_days` | "seven (7) days" ["{{price2.pay_days}} days"] | number | `payment_system` ×3 | `requested_at` (exists) |
-| T2 | `late_fee` | "$150.00" ["{{price2.late_fee}}"] | money | `payment_system` ×1 | `requested_at` (exists) |
-| T3 | `revision_day_rate` | "$435/day" | money | `revisions` ×1 | — |
-| T4 | `revision_hourly_rate` | "$88/hour" | money | `revisions` ×1 | — |
-| T5 | `revision_hours_threshold` | "three (3)" hours | number | `revisions` ×2 | — |
-| T6 | `exclusivity_months` | "three (3) months" | number | `exclusivity` ×3 | handoff (T9) |
-| T7 | `termination_notice_days` | "seven (7) days written notice" | number | `termination` ×1 | — (notice is out-of-band) |
-| T8 | `adjustment_window_days` | **NOT IN LEGACY** — Sean's starter needed (recommend 14) | number | `revisions` (new clause — Sean) | handoff (T9) |
-| T9 | *(anchor, not a field)* `jobs.handoff_at` | — | timestamptz col | — | IS the anchor |
+| #   | field_key                                 | legacy starter (verbatim)                                | type            | feeds bodies (occurrences)      | anchor date               |
+| --- | ----------------------------------------- | -------------------------------------------------------- | --------------- | ------------------------------- | ------------------------- |
+| T1  | `net_payment_days`                        | "seven (7) days" ["{{price2.pay_days}} days"]            | number          | `payment_system` ×3             | `requested_at` (exists)   |
+| T2  | `late_fee`                                | "$150.00" ["{{price2.late_fee}}"]                        | money           | `payment_system` ×1             | `requested_at` (exists)   |
+| T3  | `revision_day_rate`                       | "$435/day"                                               | money           | `revisions` ×1                  | —                         |
+| T4  | `revision_hourly_rate`                    | "$88/hour"                                               | money           | `revisions` ×1                  | —                         |
+| T5  | `revision_hours_threshold`                | "three (3)" hours                                        | number          | `revisions` ×2                  | —                         |
+| T6  | `exclusivity_months`                      | "three (3) months"                                       | number          | `exclusivity` ×3                | handoff (T9)              |
+| T7  | `termination_notice_days`                 | "seven (7) days written notice"                          | number          | `termination` ×1                | — (notice is out-of-band) |
+| T8  | `adjustment_window_days`                  | **NOT IN LEGACY** — Sean's starter needed (recommend 14) | number          | `revisions` (new clause — Sean) | handoff (T9)              |
+| T9  | *(anchor, not a field)* `jobs.handoff_at` | —                                                        | timestamptz col | —                               | IS the anchor             |
 
 Home for T1–T8: **new catalog `contract_fields` rows** — class `stored`, edit `either-party`, req `yes`, **seeded WITH their starter value** (a new catalog concept: a `default` column — see 6.4). NOT jobs columns: post-signing the rows are already immutable (`signing`+ hard-rejects writes), so the frozen contract term IS the row — no freeze-time copy needed (unlike `work_start`, which needed a typed date column for cron arithmetic). Slice-3 consumers (late-fee/reminder math) parse the frozen row values; numeric validation happens at `update-fields` (catalog-typed input → 400 `invalid_input`) and is re-asserted at activation.
 
