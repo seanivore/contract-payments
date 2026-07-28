@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-24 **Version**: v8.3.1 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**; **Slice 1 is in a mid-build planning round** (detailing to executable depth + the A/B/C/D gate — no Slice-1 code until it clears). The active build guide is `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (+ its three lockstep addenda: design, templates, testing); the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-28 **Version**: v8.4.0 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**; **Slice 1 is in a mid-build planning round** (detailing to executable depth + the A/B/C/D gate — no Slice-1 code until it clears). The active build guide is `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (+ its three lockstep addenda: design, templates, testing); the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -20,7 +20,7 @@
   + **CONTRACT_PAYMENTS.md** holds finalized architecture, the design system, file-structure references, common pitfalls, and the strategic roadmap *summary* (milestone-level only).
   + **`vX_Y_Z_IMPLEMENT.md`** holds the active per-slice detail. As slices ship, their architectural detail migrates here.
 
-Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this doc; this doc wins over frozen past IMPLEMENTs.
+Conflict rule (`~/.agents/protocol/DIRECTORY_PROTOCOL.md` § The two master documents): current IMPLEMENT wins over this doc; this doc wins over frozen past IMPLEMENTs.
 
 **Notation**: **`[spec-only]`** prefixes planned-but-unshipped behavior. **Slice 0 has shipped** — the foundation it delivered (infra, auth, schema, deployment, email send+receive plumbing, Google OAuth mint, signature CDN) is now as-built and carries inline **✅ Slice 0 — shipped** notes in the sections below. Everything else (Slices 1–4 product behavior) stays spec-only until its slice ships.
 
@@ -105,7 +105,7 @@ Conflict rule (DEV_RULES § Master Documents): current IMPLEMENT wins over this 
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -238,7 +238,7 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 ├── supabase/                           # CLI config + migrations/
 ├── vercel.json                         # Rewrites (?_action=), crons
 ├── .env.reference                      # Gitignored — every secret, labeled by scope (the durable record)
-└── .agents/                            # Fleet-synced protocols (DEV_RULES, Stripe guide, design docs)
+└── .agents/AGENTS.md                   # One-line redirect to ~/.agents/ (the one global protocol copy)
 ```
 
 File-level detail arrives as slices ship; the IMPLEMENT carries the exact-per-file plan.
@@ -247,7 +247,7 @@ File-level detail arrives as slices ship; the IMPLEMENT carries the exact-per-fi
 
 ## Design System & Styling
 
-To be established in Slice 1–2 via the Claude Design collaboration (`.agents/_DESIGN/CLAUDE_DESIGN_COLLAB.md`) and captured in `v8_x_ADDENDUM_DESIGN.md`. Standing mandate: **admin console and client portal share the same polish** — the admin experience is not a second-class internal tool. Aesthetic bar per `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md`.
+To be established in Slice 1–2 via the Claude Design collaboration (`~/.agents/design/CLAUDE_DESIGN_COLLAB.md`) and captured in `v8_x_ADDENDUM_DESIGN.md`. Standing mandate: **admin console and client portal share the same polish** — the admin experience is not a second-class internal tool. Aesthetic bar per `.agents/_DESIGN/INTERACTIVE_DESIGN_LANGUAGE.md`.
 
 ---
 
@@ -274,9 +274,9 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
   + **Platform**: Vercel — git-connected (project `prj_eqxbywmOPrx6b6iEsZDsVQbXy6tS`); `dev` branch → preview, `main` → production. No build step.
   + **Custom domains**: `contract.august.style` (production) + `dev.contract.august.style` (preview, git branch `dev`) — **both are Cloudflare A records to `76.76.21.21`** (DNS-only / gray-cloud), edited via CLI. Old `payments.*` records deleted.
-  + **Env**: all three scopes seeded once via `vercel env add`, each correct from the start — **production = live Stripe keys, preview + development = test keys** (DEV_RULES v4.9.0; not "test everywhere then swap"). The prod scope stays dormant until `main` is promoted at Slice 4. `.env.reference` is the durable local record of every key by scope (a RECORD, not a machine grep-source).
+  + **Env**: all three scopes seeded once via `vercel env add`, each correct from the start — **production = live Stripe keys, preview + development = test keys** (`~/.agents/protocol/GIT_AND_DEPLOY.md` § Environment keys; not "test everywhere then swap"). The prod scope stays dormant until `main` is promoted at Slice 4. `.env.reference` is the durable local record of every key by scope (a RECORD, not a machine grep-source).
   + **Preview protection**: Deployment Protection (SSO) is **OFF and stays off** — Sean's standing call (low risk for a private pre-launch tool; agents must reach endpoints). **Not** re-enabled at Slice-4 go-live; revisit only once the project is fully complete (testing done, everything migrated over). Toggled via `vercel project protection disable|enable --sso`.
-  + **Branch flow**: DEV_RULES § Git Branching — push `dev` freely; `main` only with explicit sign-off.
+  + **Branch flow**: `~/.agents/protocol/GIT_AND_DEPLOY.md` § The branches — push `dev` freely; `main` only with explicit sign-off.
   + **DB keep-alive (as-built 2026-07-22)**: `main` carries a deliberate **cron-only production deploy** — `/api/health` + a static "launching soon" landing only, no app frontend (`.vercelignore`'d) — because Vercel fires crons **only on production**. Its daily cron (`0 9 * * *`) keeps the shared Supabase free-tier DB warm through the dev build; `contract.august.style` serves the landing meanwhile. The full app promotes to `main` at Slice-4 go-live (`main` is force-set to `dev` then). This is the one sanctioned exception to keeping `main` dark — a no-webapp prod deploy isn't a premature launch.
 
 ---
@@ -298,7 +298,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ### Key Principles — **REMEMBER THIS**
 
-  1. **No code before the gap-review gate clears** — the IMPLEMENT is gate-certified first (DEV_RULES).
+  1. **No code before the gap-review gate clears** — the IMPLEMENT is gate-certified first (`~/.agents/protocol/GAP_REVIEW.md`).
   2. **DB is truth; Stripe is ledger; Docs is renderer; Cloudflare is mail** — don't let state leak into the wrong system.
   3. **Everything through /api** — the frontend never holds a privileged key or writes the DB directly.
 
@@ -306,8 +306,10 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_3/v8_3_1_IMPLEMENT.md` (+ lockstep addenda `v8_3_1_ADDENDUM_DESIGN.md` / `_TEMPLATES.md` / `_TESTING.md`; the CD packet at `archive/v8_3/packet/`)
-- **Method**: `.agents/DEV_RULES.md` · **Stripe contract**: `.agents/STRIPE_CUSTOM_CHECKOUT_GUIDE.md` · **Design**: `.agents/_DESIGN/`
+- **Active build guide**: `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (+ lockstep addenda `v8_4_0_ADDENDUM_DESIGN.md` / `_TEMPLATES.md` / `_TESTING.md`; the CD packet at `archive/v8_4/packet/`)
+- **Goals / review yardstick**: `assets/docs/GOALS.md`
+- **Round record (sealed)**: `assets/docs/archive/v8_3/` — see its README before quoting anything from it
+- **Method**: `~/.agents/AGENTS.md` (+ `protocol/GAP_REVIEW.md`, `protocol/DIRECTORY_PROTOCOL.md`, `protocol/GIT_AND_DEPLOY.md`) · **Stripe contract**: `~/.agents/references/STRIPE_CHECKOUT.md` · **Design**: `~/.agents/design/`
 - **Legacy reference**: `~/Development/freelance-payments-dev` (schema, placeholder maps, wiring — see project memory `legacy-platform-pointers`)
 
 ---
