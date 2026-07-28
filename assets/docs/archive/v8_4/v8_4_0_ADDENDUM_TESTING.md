@@ -21,7 +21,7 @@
 
 - **Run from the repo root** against the literal base `https://dev.contract.august.style` (landmine 16: never the production domain before go-live). `jq` and `curl` required; every step is ONE chained command (landmine 25a: a fenced block is not an atomicity boundary).
 - **Two files, two jobs.** `.env.reference` is the durable key record (landmine 25) and **a run NEVER writes to it** — every lookup below is a READ. Gate-run scratch (JWTs, minted actors, captured ids) is written to **`.gate-scratch`** at the repo root, in strip-then-append UPSERT form; the file is gitignored (`.gate-scratch*`) and deliberately per-run — a re-run mints fresh disposable actors and REPLACES the lines. Cleanup deletes the file. Re-sourcing stays inline in every command regardless, because agent tool-calls do not share shell state.
-- **`.env.reference` is scope-prefixed**: Vercel-scoped values carry `DEV_` / `PREVIEW_` / `PROD_`, so no name repeats and no lookup is ambiguous. **The gate runs against the dev preview, so every scoped lookup below is `DEV_`** (`DEV_SUPABASE_URL`, `DEV_SUPABASE_SECRET_KEY`, `DEV_STRIPE_SECRET_KEY`, `DEV_RESEND_API_KEY`, `DEV_EMAIL_INBOUND_SECRET`, `DEV_CRON_SECRET`). Non-scoped values stay bare (`SUPABASE_PUBLISHABLE_KEY`, `ADMIN_EMAIL`, `ADMIN_PASS`, `CLOUDFLARE_ZONE_ID`). Every lookup keeps its non-empty guard.
+- **`.env.reference` is scope-prefixed**: Vercel-scoped values carry `DEV_` / `PREVIEW_` / `PROD_`, so no name repeats and no lookup is ambiguous. **The gate runs against the deployed dev preview, which Vercel serves from the PREVIEW scope — so every scoped lookup below is `PREVIEW_`** (`PREVIEW_SUPABASE_URL`, `PREVIEW_SUPABASE_SECRET_KEY`, `PREVIEW_STRIPE_SECRET_KEY`, `PREVIEW_RESEND_API_KEY`, `PREVIEW_EMAIL_INBOUND_SECRET`, `PREVIEW_CRON_SECRET`). **Not `DEV_`** — Vercel's DEVELOPMENT scope belongs to `vercel dev` / localhost, which this project never tests against, so it is the one scope that is never exercised. These commands read the database and Stripe DIRECTLY to assert what the deployed app did; they must therefore hold the same values that deployment holds, or they are checking a different backend than the one under test. The two scopes carry identical values today, which is exactly why the wrong choice would go unnoticed until they diverge. Non-scoped values stay bare (`SUPABASE_PUBLISHABLE_KEY`, `ADMIN_EMAIL`, `ADMIN_PASS`, `CLOUDFLARE_ZONE_ID`). Every lookup keeps its non-empty guard.
 - **JSON bodies are built with `jq -n --arg`** — never by interpolating sourced values into a quoted JSON string (a password containing `"` would break the body silently).
 - **DB asserts** read PostgREST with the secret key (bypasses locked RLS): `curl "$SUPABASE_URL/rest/v1/<table>?<filter>" -H "apikey: $SK" -H "Authorization: Bearer $SK"`.
 - **JWT expiry**: Supabase access tokens live ~1h. Any mid-run `401 unauthorized` on a previously-working actor means re-run that actor's mint step (1, 3c, B1) — not a bug.
@@ -33,7 +33,7 @@
 **1. Admin auth** — sign in as admin (password grant against Supabase), capture the JWT; `auth me` → `role: admin`.
 
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PK=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 AE=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 AP=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
@@ -66,17 +66,17 @@ case "$CUS" in cus_*) ;; *) echo "FAIL step 2: id not cus_-prefixed: $CUS"; exit
 echo "PASS step 2 (create): $CUS"
 ```
 ```bash
-# clients row complete + Stripe Customer exists (the DEV_ scope key is the test key — see conventions)
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+# clients row complete + Stripe Customer exists (the PREVIEW_ scope key is the test key — see conventions)
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 CUS=$(grep -m1 '^GATE_CLIENT_A_ID=' .gate-scratch | cut -d= -f2-); \
 ROW=$(curl -s "$SUPABASE_URL/rest/v1/clients?id=eq.$CUS&select=id,name,business,title,email,phone,address,stripe_customer_id,auth_user_id" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq '.[0]'); \
 printf '%s' "$ROW" | jq -e '.name=="Gate Client A" and .business=="Gate Co" and .title=="Owner"
   and .address.city=="Austin" and (.stripe_customer_id|length)>0 and (.auth_user_id|length)>0' >/dev/null \
   || { echo "FAIL step 2 (row): $ROW"; exit 1; }; \
-STK=$(grep -m1 '^DEV_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
-[ -n "$STK" ] || { echo "FAIL step 2: DEV_STRIPE_SECRET_KEY missing from .env.reference"; exit 1; }; \
+STK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+[ -n "$STK" ] || { echo "FAIL step 2: PREVIEW_STRIPE_SECRET_KEY missing from .env.reference"; exit 1; }; \
 SCUS=$(printf '%s' "$ROW" | jq -r '.stripe_customer_id'); \
 curl -s "https://api.stripe.com/v1/customers/$SCUS" -u "$STK:" | jq -e --arg e "$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-)" \
   '.id==$ARGS.positional[0] and .email==$e' --args "$SCUS" >/dev/null \
@@ -87,7 +87,7 @@ curl -s "https://api.stripe.com/v1/customers/$SCUS" -u "$STK:" | jq -e --arg e "
 
 ```bash
 # 3a — temp-password sign-in works; a gated action 403s password_change_required; me stays reachable
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PK=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
 TMP=$(grep -m1 '^GATE_CLIENT_A_TMP=' .gate-scratch | cut -d= -f2-); \
@@ -110,7 +110,7 @@ curl -s -X POST "https://dev.contract.august.style/api/auth?_action=change-passw
   -H "Authorization: Bearer $TJWT" -H 'Content-Type: application/json' \
   -d "$(jq -n --arg p "$NEWPW" '{new_password:$p}')" | jq -e '.ok==true and .must_change_password==false' >/dev/null \
   || { echo "FAIL 3b: change-password"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PK=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
 CJWT=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PK" -H 'Content-Type: application/json' \
@@ -154,8 +154,8 @@ printf '%s' "$RESP" | jq -e '.job.status=="draft"' >/dev/null || { echo "FAIL st
 ```bash
 # seed asserts: 23 field rows (terms WITH defaults) / zero projection rows / 24 sections in the tree /
 # §4 tree spot-checks (parent, split bodies, empty `general`) / job_created event
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 FK=$(curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&select=field_key,value" -H "apikey: $SK" -H "Authorization: Bearer $SK"); \
 [ "$(printf '%s' "$FK" | jq 'length')" = 23 ] || { echo "FAIL step 5: field seed count != 23: $FK"; exit 1; }; \
@@ -211,8 +211,8 @@ RESP=$(curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=open-
 printf '%s' "$RESP" | jq -e --arg e "$CE" '.ok==true and .status=="negotiating" and .email.to==$e
   and .email.template_key=="invite" and (.email.message_id|length)>0' >/dev/null \
   || { echo "FAIL step 7: $RESP"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.invite&direction=eq.out&select=to_addr,message_id" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq -e --arg e "$CE" 'length==1 and .[0].to_addr==$e' >/dev/null \
   || { echo "FAIL step 7: invite not in email_log"; exit 1; }; \
@@ -302,8 +302,8 @@ SKEY=$(printf '%s' "$RESP" | jq -r '.section.section_key'); \
 [ -n "$SKEY" ] && [ "$SKEY" != null ] || { echo "FAIL 8e: $RESP"; exit 1; }; \
 printf '%s' "$RESP" | jq -e '.section.pending_review_by=="admin" and ([.events[] | select(.type=="section_added")] | length)==1' >/dev/null \
   || { echo "FAIL 8e: flag/event"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 [ "$(curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.$SKEY&select=section_key" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length')" = 1 ] \
   || { echo "FAIL 8e: minted key not unique/present"; exit 1; }; \
 { grep -v '^GATE_SECTION_KEY=' .gate-scratch 2>/dev/null || true; printf 'GATE_SECTION_KEY=%s\n' "$SKEY"; } > .gate-scratch.tmp \
@@ -327,8 +327,8 @@ JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-section" -H "Authorization: Bearer $JWT" \
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, section_key:"severability"}')" \
   | jq -e '.ok==true' >/dev/null || { echo "FAIL 8g: delete"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 [ "$(curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.severability" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length')" = 0 ] \
   || { echo "FAIL 8g: row survived"; exit 1; }; \
 curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.section_deleted&select=payload" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
@@ -346,8 +346,8 @@ R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/j
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, section_key:"general", parent_key:"services_compensation", after_key:"scope"}')"); \
 [ "$(printf '%s' "$R" | tail -1)" = 422 ] && [ "$(printf '%s' "$R" | head -1 | jq -r '.error')" = invalid_parent ] \
   || { echo "FAIL 8h: $R"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.general&select=parent_key" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e '.[0].parent_key==null' >/dev/null && echo "PASS 8h" || { echo "FAIL 8h: general moved"; exit 1; }
 ```
@@ -359,8 +359,8 @@ curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.g
 ```bash
 # 9a — never one-per-edit: after ALL of step 8's edits, ZERO change-review emails exist yet
 # (template_key "change_review" is PINNED — minted by Phase 1.0, consumed by 1.4)
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 [ "$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length')" = 0 ] \
   && echo "PASS 9a: zero per-edit sends" || { echo "FAIL 9a: change-review email fired per-edit"; exit 1; }
@@ -372,8 +372,8 @@ JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 CJWT=$(grep -m1 '^GATE_CLIENT_A_JWT=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/auth?_action=end-session" -H "Authorization: Bearer $CJWT" \
   | jq -e '.ok==true' >/dev/null || { echo "FAIL 9b: beacon"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 [ "$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id,to_addr" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length')" = 1 ] \
   && echo "PASS 9b: exactly one digest" || { echo "FAIL 9b: digest count != 1"; exit 1; }
@@ -382,8 +382,8 @@ JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 # 9c — a second beacon sends NOTHING new (idempotent close); 9d — the admin's close digests the client
 CJWT=$(grep -m1 '^GATE_CLIENT_A_JWT=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/auth?_action=end-session" -H "Authorization: Bearer $CJWT" >/dev/null; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 [ "$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length')" = 1 ] \
   || { echo "FAIL 9c: duplicate digest on re-beacon"; exit 1; }; \
@@ -413,10 +413,10 @@ curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_r
 JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
 CUS=$(grep -m1 '^GATE_CLIENT_A_ID=' .gate-scratch | cut -d= -f2-); \
 CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
-CRON=$(grep -m1 '^DEV_CRON_SECRET=' .env.reference | cut -d= -f2-); \
-[ -n "$SUPABASE_URL" ] && [ -n "$SK" ] && [ -n "$CRON" ] || { echo "FAIL 9e: missing DEV_ key(s) in .env.reference"; exit 1; }; \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+CRON=$(grep -m1 '^PREVIEW_CRON_SECRET=' .env.reference | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$SK" ] && [ -n "$CRON" ] || { echo "FAIL 9e: missing PREVIEW_ key(s) in .env.reference"; exit 1; }; \
 SJOB=$(curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=create" -H "Authorization: Bearer $JWT" \
   -H 'Content-Type: application/json' -d "$(jq -n --arg c "$CUS" '{client_id:$c, title:"Gate sweep job"}')" | jq -r '.job.id'); \
 [ -n "$SJOB" ] && [ "$SJOB" != null ] || { echo "FAIL 9e: sweep job create"; exit 1; }; \
@@ -492,8 +492,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-chang
     reasoning:"Scope was one site only — templates were not discussed."}')" \
   | jq -e '.ok==true and ([.events[] | select(.type=="field_rejected")] | length)==1' >/dev/null \
   || { echo "FAIL 10b-3: reject call"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&field_key=eq.deliverables&select=value,updated_by,pending_review_by" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e '.[0].value=="" and .[0].updated_by=="admin" and .[0].pending_review_by=="client"' >/dev/null \
@@ -512,8 +512,8 @@ R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/j
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" -H "Authorization: Bearer $CJWT" \
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, verb:"approve", fields:["deliverables"], sections:[]}')" \
   | jq -e '.ok==true' >/dev/null || { echo "FAIL 10b-5: approve"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&field_key=eq.deliverables&select=pending_review_by" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq -e '.[0].pending_review_by==null' >/dev/null \
   && echo "PASS 10b-4/10b-5" || { echo "FAIL 10b-5: flag not cleared"; exit 1; }
@@ -554,8 +554,8 @@ printf '%s' "$RESP" | jq -e '.ok==true and .agreed==true and .status=="agreed" a
 curl -s "https://dev.contract.august.style/api/jobs?_action=get&job_id=$JOB" -H "Authorization: Bearer $CJWT" \
   | jq -e '.agreement.agreed==true and (.agreement.client_agreed_at|length)>0' >/dev/null \
   || { echo "FAIL 11d: agreement block not agreed"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.contract_agreed&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e 'length==1' >/dev/null && echo "PASS 11c/11d" || { echo "FAIL 11d: contract_agreed email"; exit 1; }
 ```
@@ -599,8 +599,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update" -H "
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, discount_cents:50000}')" \
   | jq -e '.schedule_summary.discount_cents==50000 and .schedule_summary.net_owed_cents==450000' >/dev/null \
   || { echo "FAIL 12b: discount"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.money_changed&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e 'length==2' >/dev/null && echo "PASS 12b" || { echo "FAIL 12b: money_changed events"; exit 1; }
 ```
@@ -660,8 +660,8 @@ R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/j
 # 12i — 409 row_not_pending. SANCTIONED FIXTURE (the only one in the run): non-pending rows are
 # Slice-2/3 flips, unreachable through the Slice-1 API while the job stays editable — so the row is
 # PATCHed to 'requested' directly, the guard proven, and the row PATCHed back.
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 P1=$(grep -m1 '^GATE_PAY_M1=' .gate-scratch | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
 JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
@@ -683,8 +683,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-payme
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" --arg i "$P2" '{job_id:$j, id:$i}')" \
   | jq -e --arg i "$P2" '.ok==true and .deleted_id==$i and .schedule_summary.scheduled_cents==350000 and .schedule_summary.balanced==false and .schedule_summary.row_count==2' >/dev/null \
   || { echo "FAIL 12j: delete"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.payment_deleted&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e 'length==1' >/dev/null && echo "PASS 12j" || { echo "FAIL 12j: event"; exit 1; }
 ```
@@ -705,8 +705,8 @@ DEP=$(grep -m1 '^GATE_PAY_DEP=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=upsert-payment" -H "Authorization: Bearer $JWT" \
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" --arg i "$DEP" '{job_id:$j, id:$i, amount_cents:120000, kind:"deposit", milestone:"Booking payment", trigger_type:"manual"}')" \
   | jq -e '.ok==true' >/dev/null || { echo "FAIL 12k: upsert at agreed"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB&select=status" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e '.[0].status=="negotiating"' >/dev/null && echo "PASS 12k (E1 revert)" \
   || { echo "FAIL 12k: schedule edit at agreed did not revert"; exit 1; }
@@ -717,8 +717,8 @@ curl -s "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB&select=status" -H "apikey: $SK" -
 ```bash
 # 13a fixture: re-mark M1 'requested' so the void sweep is proven over BOTH voidable statuses
 # (paid-untouched is asserted structurally: no paid row can exist in Slice 1 — noted, proven in Slice 3's gate)
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 P1=$(grep -m1 '^GATE_PAY_M1=' .gate-scratch | cut -d= -f2-); \
 curl -s -X PATCH "$SUPABASE_URL/rest/v1/payment_requests?id=eq.$P1" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   -H 'Content-Type: application/json' -d '{"status":"requested"}' >/dev/null; \
@@ -756,7 +756,7 @@ R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/j
 # references). `from` and `to` are the only REQUIRED members (missing either → 400 invalid_input); the
 # whole body lands verbatim in `email_log.payload`. There is no message body: the text lives in Gmail
 # via the Worker's forward, so the API never parses MIME.
-SEC=$(grep -m1 '^DEV_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
+SEC=$(grep -m1 '^PREVIEW_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
 CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
 R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/email?_action=inbound" -H "x-inbound-secret: wrong-value" \
   -H 'Content-Type: application/json' \
@@ -770,8 +770,8 @@ curl -s -X POST "https://dev.contract.august.style/api/email?_action=inbound" -H
 curl -s -X POST "https://dev.contract.august.style/api/email?_action=inbound" -H "x-inbound-secret: $SEC" -H 'Content-Type: application/json' \
   -d '{"from":"stranger@example.com","to":"sean@contract.august.style","subject":"Gate inbound unknown","message_id":"<gate-14c@test>","date":"Tue, 28 Jul 2026 09:02:00 +0000","raw_size":1,"headers":{"subject":"Gate inbound unknown","message-id":"<gate-14c@test>"}}' \
   | jq -e '.ok==true' >/dev/null || { echo "FAIL 14c: unknown-sender inbound"; exit 1; }; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 CID=$(grep -m1 '^GATE_CLIENT_A_ID=' .gate-scratch | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?direction=eq.in&subject=eq.Gate%20inbound%20known&select=client_id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e --arg c "$CID" '.[0].client_id==$c' >/dev/null || { echo "FAIL 14b: association"; exit 1; }; \
@@ -780,7 +780,7 @@ curl -s "$SUPABASE_URL/rest/v1/email_log?direction=eq.in&subject=eq.Gate%20inbou
 ```
 ```bash
 # 14d — REAL end-to-end: an actual message to sean@contract.august.style rides Routing → the Worker → the API
-RK=$(grep -m1 '^DEV_RESEND_API_KEY=' .env.reference | cut -d= -f2-); \
+RK=$(grep -m1 '^PREVIEW_RESEND_API_KEY=' .env.reference | cut -d= -f2-); \
 STAMP=$(date +%s); \
 curl -s -X POST https://api.resend.com/emails -H "Authorization: Bearer $RK" -H 'Content-Type: application/json' \
   -d "$(jq -n --arg s "Gate roundtrip $STAMP" '{from:"sean@contract.august.style", to:["sean@contract.august.style"], subject:$s, text:"gate inbound roundtrip"}')" \
@@ -789,8 +789,8 @@ curl -s -X POST https://api.resend.com/emails -H "Authorization: Bearer $RK" -H 
 ```
 ```bash
 # poll (RE-RUN this command until PASS — routing latency is real, typically under a minute; no sleep loops)
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 STAMP=$(grep -m1 '^GATE_INBOUND_STAMP=' .gate-scratch | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?direction=eq.in&subject=eq.Gate%20roundtrip%20$STAMP&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e 'length>=1' >/dev/null && echo "PASS 14d: roundtrip landed" || echo "not yet — re-run"
@@ -811,7 +811,7 @@ printf '%s' "$RULES" | jq -e '[.result[] | select((.matchers[]?.value // "") | c
 ```bash
 # B1 — mint the hostile actor: create client B, clear the gate, capture GATE_CLIENT_B_JWT (steps 2–3 condensed)
 JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PK=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 BEMAIL="sean@august.style"; \
 RESP=$(curl -s -X POST "https://dev.contract.august.style/api/auth?_action=create-client" -H "Authorization: Bearer $JWT" \

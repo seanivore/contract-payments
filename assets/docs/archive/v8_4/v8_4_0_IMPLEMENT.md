@@ -49,7 +49,7 @@ Every decision in this build — including whether a question even needs to go t
 
 1. **Before any code: the gate.** `v8_4_0_REVIEW_PROMPTS.md` carries the per-angle blocks; the A/B/C/D gate runs against this set (A external and repo-less; B/C/D as peer agents under the five guardrails; angle-by-angle close, delta re-scopes) → Final Cuts → `KICKOFF_PROMPT.md`. The gate is never the first reviewer — the orchestrator's own self-read plus the breadth passes come first (`~/.agents/protocol/GAP_REVIEW.md`).
 2. **The two tracks run in parallel and neither waits**: CD builds against the pinned seam (`packet/`), the aesthetic anchor emerges from Sean's CD session, and CD's discoveries flow back through `REVERSE_GAPS.md` into gate folds. The CC track never blocks on the anchor or on CD output; only Phase 1.5 (integration lap) is gated on CD's return.
-3. **`.env.reference` is the durable key RECORD and is never written to by a run** — it is scope-prefixed (`DEV_` / `PREVIEW_` / `PROD_` on Vercel scope values, bare on everything else) so no name repeats and an exact-match lookup can never return the wrong scope's value; nothing is ever deleted from it. Every value a RUN captures and re-reads lives in `.gate-scratch` at the repo root instead (gitignored by the existing `.gate-scratch*` rule); cleanup deletes that file. Landmine 25's chained capture→guard→record discipline applies to every command below, because agent tool-calls do not share shell state.
+3. **`.env.reference` is the durable key RECORD and is never written to by a run** — it is scope-prefixed (`DEV_` / `PREVIEW_` / `PROD_` on Vercel scope values, bare on everything else) so no name repeats and an exact-match lookup can never return the wrong scope's value; nothing is ever deleted from it. **Slice-1 verification reads the `PREVIEW_` scope**, because the dev preview is served from Vercel's PREVIEW scope and these commands hit the database and Stripe directly to assert what that deployment did — they must hold the values it holds. `DEV_` is Vercel's DEVELOPMENT scope, which belongs to `vercel dev` / localhost and is never used here. Every value a RUN captures and re-reads lives in `.gate-scratch` at the repo root instead (gitignored by the existing `.gate-scratch*` rule); cleanup deletes that file. Landmine 25's chained capture→guard→record discipline applies to every command below, because agent tool-calls do not share shell state.
 4. Human (Sean) moments are BATCHED and live in § SETUP — never scattered through phases (`~/.agents/AGENTS.md § VI`).
 5. Commit per file/step with descriptive messages — the git history IS the build log. Push `dev` freely; never `main` (the keep-alive deploy at `032a4eb` is the one standing sanctioned exception; `main` is force-set to `dev` at Slice-4 go-live).
 6. At execution (post-gate, a FRESH orchestrator): run every per-phase Verification and the Slice-1 exit gate in `v8_4_0_ADDENDUM_TESTING.md`; verify by driving the real thing (curls against the preview, CLI reads) — never by assuming.
@@ -1922,7 +1922,7 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients
 
 **V2 — create-client, full profile → capture + record.** One chained command (landmine 25a): mint the admin JWT → create → guard → UPSERT the test-client values:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
@@ -1947,10 +1947,10 @@ echo "$RESP" | jq '{id: .client.id, must_change_password, stripe_customer_id: .c
 
 **V3 — the Stripe ledger entry exists** (CLI-independent curl read, against the dev-scope test key):
 ```bash
-SK=$(grep -m1 '^DEV_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 SCID=$(grep -m1 '^SLICE1_TEST_STRIPE_CUS=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-[ -n "$SK" ] || { echo "DEV_STRIPE_SECRET_KEY missing from .env.reference"; exit 1; }; \
+[ -n "$SK" ] || { echo "PREVIEW_STRIPE_SECRET_KEY missing from .env.reference"; exit 1; }; \
 [ -n "$SCID" ] && [ "$SCID" != null ] || { echo "SLICE1_TEST_STRIPE_CUS missing — V2 did not record"; exit 1; }; \
 curl -s "https://api.stripe.com/v1/customers/$SCID" -u "$SK:" | jq '{id, email, name, client_id: .metadata.client_id, deleted: (.deleted // false)}'; \
 echo "expected email: $TEST_EMAIL"
@@ -1959,7 +1959,7 @@ echo "expected email: $TEST_EMAIL"
 
 **V4 — list-clients (zero-job client appears) + get-client (profile round-trips):**
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
@@ -1982,7 +1982,7 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=get-client' 
 
 **V5 — the client gate walk, part 1: temp password in, flag ON.** Sign in AS the client with the temp password, prove `me` shows the flag, prove the blanket 403 with its exact code:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 TPW=$(grep -m1 '^SLICE1_TEST_TEMP_PW=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
@@ -1998,7 +1998,7 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients
 
 **V6 — the client gate walk, part 2: change-password, flag OFF, role gate exposed.** New password minted + recorded in the same chained command; the fresh sign-in IS the curl-world `refreshSession()` (new token, new claims):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 TPW=$(grep -m1 '^SLICE1_TEST_TEMP_PW=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
@@ -2023,7 +2023,7 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients
 
 **V7 — remaining negatives** (401 · duplicate email · unknown action):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
@@ -2048,9 +2048,9 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=no-such-acti
 
 **V8 — residual-orphan probe** (the admin-runnable standing check the compensation story requires; run it now to prove CLEAN, and any time a create-client 500 mentions residue. Three residue classes, one command):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SECRET=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 [ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$SK" ] || { echo "missing values"; exit 1; }; \
 DB_SCIDS=$(curl -s "$SUPABASE_URL/rest/v1/clients?select=stripe_customer_id" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq -r '.[].stripe_customer_id // empty'); \
 for C in $(curl -s 'https://api.stripe.com/v1/customers?limit=100' -u "$SK:" | jq -r '.data[].id'); do \
@@ -2078,9 +2078,9 @@ echo "probe done — silence above the sweep lines = clean"
 
 **Rollback / test-client removal** (also the per-run cleanup the testing addendum's hygiene rule requires). Order is LAW backwards: Stripe ledger entry → `clients` row → auth user (row before user — the `on delete restrict` FK refuses the reverse), then delete `.gate-scratch`. Prerequisite: the client must own no jobs (`jobs.client_id` is also `on delete restrict`) — at Phase 1.1 it never does; if Phase 1.2+ gave it jobs, `cancel` them and delete those rows first:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SECRET=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 [ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$SK" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
 ROW=$(curl -s "$SUPABASE_URL/rest/v1/clients?id=eq.$CID&select=auth_user_id,stripe_customer_id" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq -r '.[0]'); \
@@ -3773,9 +3773,9 @@ Gate/error table — all three section actions:
 **V0 — migration + lockdown proof.** Push per §1.2.0, then prove the functions exist AND anon cannot execute them (the revoke), AND the custom-SQLSTATE seam works:
 
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
-SEC=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SEC=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 echo "— anon probe (EXPECT permission denied / 42501; a P0404 here means the revoke FAILED):"; \
 curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/cancel_job_tx" -H "apikey: $PUB" \
   -H "Authorization: Bearer $PUB" -H "Content-Type: application/json" \
@@ -3789,7 +3789,7 @@ curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/cancel_job_tx" -H "apikey: $SEC" \
 **V1 — JWT captures.** Admin sign-in (password grant), recorded as `TEST_AJWT` (UPSERT — re-derivable). ⚠️ If `.env.reference` lacks `ADMIN_EMAIL`, hand-record it once (the Slice-0 admin user's sign-in email) before running:
 
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
@@ -3815,7 +3815,7 @@ CUS=$(echo "$R" | jq -r '.client.id'); TP=$(echo "$R" | jq -r '.temp_password');
 { grep -vE '^(TEST_CUS|TEST_CLIENT_EMAIL)=' .gate-scratch 2>/dev/null || true; \
   printf 'TEST_CUS=%s\nTEST_CLIENT_EMAIL=%s\n' "$CUS" "probe-a-$RUN@august.style"; } \
   > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 TJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" \
   -H "Content-Type: application/json" \
@@ -4072,8 +4072,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=agree" \
 The 423 probe needs a `signing`-status job, unreachable through Slice-1 actions (`activate-signing` is Slice 2) — so it uses a sanctioned TEST-FIXTURE direct write (service key; NOT an app path; the owner table governs app code, and the fixture restores state immediately):
 
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SEC=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SEC=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^TEST_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 AJWT=$(grep -m1 '^TEST_AJWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 curl -s -X PATCH "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB" -H "apikey: $SEC" \
@@ -4096,8 +4096,8 @@ curl -s -X PATCH "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB" -H "apikey: $SEC" \
 **V8 — cancel semantics + cleanup (also proves `cancel_job_tx` for Phase 1.3).** Service-role RPC probes: cancel the probe job (EXPECT `status cancelled`, `voided_payment_ids` `[]` — no payment rows were authored in this phase's run), replay (EXPECT idempotent `cancelled`, nothing appended), then a `complete`-status fixture probe (EXPECT error code `P0409`):
 
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SEC=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SEC=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^TEST_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 curl -s -X POST "$SUPABASE_URL/rest/v1/rpc/cancel_job_tx" -H "apikey: $SEC" \
   -H "Authorization: Bearer $SEC" -H "Content-Type: application/json" \
@@ -4495,7 +4495,7 @@ async function cancelJob(req: any, res: any) {
 
 **V1 — admin JWT (capture + record).** Re-run this step whenever a later step gets a 401 (the JWT expires ~1h; it is source-re-derivable, so UPSERT is the right record form):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PK=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
 JWT=$(curl -s "$SUPABASE_URL/auth/v1/token?grant_type=password" \
@@ -4625,8 +4625,8 @@ curl -s -X POST "$B?_action=upsert-payment" -H "$A" -H "$H" \
 
 **V8 — status-window 423s (DB-poke; the `signing`+ statuses don't exist organically until Slice 2).** Pokes `status='signing'` via PostgREST with the service key, asserts all three actions 423, pokes back:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 M1=$(grep -m1 '^VERIFY_PAY_M1=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
@@ -4649,8 +4649,8 @@ curl -s -X POST "$B?_action=update" -H "$A" -H "$H" -d "{\"job_id\":\"$JOB\",\"t
 
 **V9 — `row_not_pending` 409s (DB-poke; `requested`/`paid` don't exist organically until Slice 3):**
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 M1=$(grep -m1 '^VERIFY_PAY_M1=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
@@ -4671,8 +4671,8 @@ curl -s -X POST "$B?_action=upsert-payment" -H "$A" -H "$H" \
 
 **V10 — the `agreed` revert (money AND schedule rows, E1) + the no-op guard (DB-poke to `agreed`; the full both-agree dance rides the exit gate §A11).** Asserts: a REAL money write at `agreed` returns `status:"negotiating"` and lands `money_changed` + the A5-identical `status_changed {from:"agreed",to:"negotiating"}`; a SAME-VALUES write at `agreed` stays `agreed` and appends nothing; an `upsert-payment` at `agreed` ALSO reverts (E1):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 curl -s -X PATCH "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB" -H "apikey: $SK" \
@@ -4716,8 +4716,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update" \
 
 **V11 — delete-payment + its snapshot event:**
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 M1=$(grep -m1 '^VERIFY_PAY_M1=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
@@ -4734,8 +4734,8 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-payme
 
 **V12 — `not_cancellable`, then the real cancel (bulk-void, no email, idempotent repeat, frozen after).** Order matters: the `complete` poke runs BEFORE the real cancel:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 B="https://dev.contract.august.style/api/jobs"; H="Content-Type: application/json"; \
@@ -4929,11 +4929,11 @@ wrangler deploy --config cloudflare/wrangler.toml
 ```
 ```bash
 # EMAIL_INBOUND_SECRET is MINT-ONCE (landmine 25): minted in Slice 0, already seeded to all three
-# Vercel scopes. Re-source the DEV_ row from .env.reference — the Worker points at the dev preview
+# Vercel scopes. Re-source the PREVIEW_ row from .env.reference — the Worker points at the dev preview
 # (landmine 16). NEVER re-mint here (drift = wrong-secret 401s, landmine 8).
 # printf '%s' — not echo — so no trailing newline enters the secret.
-SECRET=$(grep -m1 '^DEV_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
-[ -n "$SECRET" ] || { echo "DEV_EMAIL_INBOUND_SECRET missing from .env.reference — STOP (mint-once; landmine 25)"; exit 1; }; \
+SECRET=$(grep -m1 '^PREVIEW_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
+[ -n "$SECRET" ] || { echo "PREVIEW_EMAIL_INBOUND_SECRET missing from .env.reference — STOP (mint-once; landmine 25)"; exit 1; }; \
 printf '%s' "$SECRET" | wrangler secret put EMAIL_INBOUND_SECRET --config cloudflare/wrangler.toml
 ```
 (⚠ needs-verify at execution: whether `secret put` auto-creates a new deployed version — current docs say secrets apply to the live Worker; if a re-deploy is demanded, re-run the `deploy` line. Also assert `vercel env ls | grep EMAIL_INBOUND_SECRET` shows the name in all three scopes before the first live test — the Vercel side of the same secret.)
@@ -5203,7 +5203,7 @@ Pretty-path rewrites are RETIRED (skeleton rewrite-map decision): the seam and C
 
 **W2 — inbound API direct (synthetic POST — isolates the API from the Worker).** Negatives first, then the association positive (the V2 client `sean+s1p13@august.style` exists from Phase 1.3's run — any seeded client works), then the unmatched-sender null:
 ```bash
-SECRET=$(grep -m1 '^DEV_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
+SECRET=$(grep -m1 '^PREVIEW_EMAIL_INBOUND_SECRET=' .env.reference | cut -d= -f2-); \
 B="https://dev.contract.august.style/api/email?_action=inbound"; H="Content-Type: application/json"; \
 [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B" -H "$H" -d '{"from":"a@b.c","to":"d@e.f"}')" = "401" ] \
 && [ "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$B" -H "$H" -H "x-inbound-secret: wrong" \
@@ -5220,8 +5220,8 @@ B="https://dev.contract.august.style/api/email?_action=inbound"; H="Content-Type
 
 **W3 — real inbound end-to-end (the Worker path).** Sean (or the run, via Gmail) sends a real message to `sean@contract.august.style`. Assert BOTH halves: it arrives in the Gmail inbox (forward intact — delivery unchanged), AND:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?direction=eq.in&order=id.desc&limit=1" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" \
   | jq -e '.[0].to_addr == "sean@contract.august.style" and .[0].status == "received"
@@ -5231,8 +5231,8 @@ curl -s "$SUPABASE_URL/rest/v1/email_log?direction=eq.in&order=id.desc&limit=1" 
 
 **W4 — digest single-send + the never-one-per-edit negative.** Uses a fresh disposable client+job (same V1/V2 idiom as Phase 1.3, client email `sean+s1p14@august.style` — a real deliverable inbox via apex forwarding, so the inbox proof is real). Admin makes THREE `update-fields` edits, then asserts ZERO digests before the beacon, exactly ONE after, ZERO on an idle repeat, and a SECOND session → a second digest:
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB14=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 B="https://dev.contract.august.style"; H="Content-Type: application/json"; A="Authorization: Bearer $JWT"; \
@@ -5259,11 +5259,11 @@ C2=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.cha
 
 **W5 — the cron path (beaconless death).** Make one edit, do NOT beacon, age the event past the idle gate by DB-poke, then drive the cron by hand (works on the preview — the CRON gate is just the header):
 ```bash
-SUPABASE_URL=$(grep -m1 '^DEV_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-SK=$(grep -m1 '^DEV_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 JOB=$(grep -m1 '^VERIFY_JOB14=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-CRON=$(grep -m1 '^DEV_CRON_SECRET=' .env.reference | cut -d= -f2-); \
+CRON=$(grep -m1 '^PREVIEW_CRON_SECRET=' .env.reference | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" \
   -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
   -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"project_scope\",\"value\":\"beaconless edit\"}]}" -o /dev/null; \
