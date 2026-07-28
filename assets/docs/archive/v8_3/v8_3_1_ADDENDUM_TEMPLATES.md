@@ -2,20 +2,20 @@
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (DEV_RULES § Addendums). **Always in gap-review scope** — this layer has never been gap-reviewed, and a hand-typed `{{client_adress_city}}` renders as literal text in a signed legal contract; the placeholder↔database trace is exactly what the gate must certify.
 
-**What this is.** The authoritative `{{placeholder}}` set for the two v8 Google Docs templates, plus the prefab contract-section library (§4) that seeds `contract_sections` at job creation (a **Slice-1** consumer — `api/_lib/contract-sections-library.ts` — even though rendering is Slice 2). The placeholder names here are the exact strings the generator's `replaceAllText` requests carry, and the section bodies here are the exact text the seeder writes.
+**What this is.** The authoritative `{{placeholder}}` set for the two v8 Google Docs templates, plus the prefab contract-section library (§4) that seeds `contract_sections` at job creation (a **Slice-1** consumer — `api/_lib/contract-sections-library.ts` — even though rendering is Slice 2). The placeholder names here are the exact strings the generator carries (frame tokens via `replaceAllText`; body tokens resolved in TS by the builder — §2a), and the section bodies here are the exact text the seeder writes.
 
-**Ground truth it is derived from — nothing here is invented.** Every placeholder resolves to one of: a `field_key` in `packet/contract-fields.catalog.md` (the 19 fields), a column on `jobs` / `clients` / `payment_requests` / `signatures`, or a value the app explicitly computes from those. Where the legacy contract needed something the v8 model does not carry, it is listed under **Open questions** rather than given a field. Sources: the legacy contract + invoice — **now in-repo at `OLD_BUILD_TEMPLATES/` (`contract.pdf` 8pp + `invoice.pdf` are the structural + textual ground truth; the `.txt` twins carry the hierarchy in leading-space indentation)** — the legacy token map `freelance-payments-dev/.github/scripts/orchestration/admin_push.py`, the field catalog, `packet/data-flow.md`, and `supabase/migrations/20260722061452_v8_initial_schema.sql`.
+**Ground truth it is derived from — nothing here is invented.** Every placeholder resolves to one of: a `field_key` in `packet/contract-fields.catalog.md` (the **28** fields, incl. the v8.3.1 terms group), a column on `jobs` / `clients` / `payment_requests` / `signatures`, or a value the app explicitly computes from those. Where the legacy contract needed something the v8 model does not carry, it is listed under **Open questions** rather than given a field. Sources: the legacy contract + invoice — **now in-repo at `OLD_BUILD_TEMPLATES/` (`contract.pdf` 8pp + `invoice.pdf` are the structural + textual ground truth; the `.txt` twins carry the hierarchy in leading-space indentation)** — the legacy token map `freelance-payments-dev/.github/scripts/orchestration/admin_push.py`, the field catalog, `packet/data-flow.md`, and `supabase/migrations/20260722061452_v8_initial_schema.sql`.
 
 **What this does not own.** The generation pipeline's plumbing (`files.copy` → `batchUpdate` → `files.export` → Storage upload → `documents` row → temp-doc delete), the signing state machine, and the email sends are the IMPLEMENT's Slice-2 section. This addendum owns the *content contract* those steps move.
 
-**ROUND WORK (this deepening round — flagged, not silently patched):**
-1. **Resolve the §2a ↔ §6.6 numbering contradiction** — §2a numbers clauses by live position order while §6.6 renders party-added sections into an appendix after all 21 slots regardless of position (a position-5 insert would be *numbered* 5 but *printed* after 21). Tied to Sean's structural call: the library FLATTENED the legacy hierarchy (legacy 1.1/1.2/1.3 subsections each became a top-level section, 1–21) while the legacy PDF reads as nested legal numbering (1. → 1.2/1.3 → (i)/(ii)) — **flat-vs-nested rendered numbering is a Sean call in the round's decision batch.**
-2. **Pin the `{{payment_schedule}}` format for real** (§2c is a draft): Sean's example shape adds a **running remaining-due** per row ("payment 1 — start of work — $25 · $75 remaining"), milestones may be a date OR a deliverable, and currency/date formats must be exact.
-3. **Spec server-side token-preservation validation** — nothing currently stops an edit from deleting `{{project_scope}}` out of a section body, silently dropping the scope from a signed PDF.
-4. **Run the §5 ↔ catalog ↔ schema byte-trace both directions** (every placeholder to a source; every catalog key + consumed column to a placeholder or an explicit non-print note).
-5. **Verify the 21 §4 bodies against `OLD_BUILD_TEMPLATES/contract.pdf`** — structure (numbering, nesting, (i)/(ii) detail lines) and text fidelity; the proven contract text is the starting point (Sean: do NOT rewrite that wheel); deviations must be deliberate and listed (e.g. the retired payment-portal/login-keyword mechanics in legacy 1.5).
-6. **Fold the terms-variable extraction** (Sean 2026-07-24: every negotiable term becomes a variable with a legacy starter default — see the IMPLEMENT § Slice 1) — several of this spec's "template-static policy" texts (net terms, late fee, revision rates, adjustment window, exclusivity period) become `{{placeholders}}` backed by data with starter values; §§2b/2e/5/6 update together when that lands.
-7. **Section-body stored form** — pending CD's weigh-in (markdown subset vs structured blocks; IMPLEMENT § SETUP); §6.10's "plain text" posture updates to the pinned answer (REVERSE_GAPS #4 owns the markdown→Docs translation at Slice 2 either way).
+**ROUND WORK (this deepening round) — ✅ ALL RESOLVED (2026-07-28; Sean's E-answer batch + `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md`; dispositions mirrored in `v8_3_1_TEMPLATES_ROUNDWORK.md`'s masthead):**
+1. ✅ **SUPERSEDED — NESTED sections** (directive §I-3): the §2a↔§6.6 numbering contradiction dissolved with the placeholder-pair model itself — the body is now BUILT from the 2-tier section tree (§2a), numbering computed per pass-2 §1.6; neither ROUNDWORK draft option landed (its 1.4/1.5 blocks were not applied).
+2. ✅ **APPLIED** — `{{payment_schedule}}` pinned for real (E3 confirmed): §2c.
+3. ✅ **APPLIED** — server-side token preservation: new §2g; its three 422 codes are in the IMPLEMENT's canonical error table.
+4. ✅ **APPLIED** — the byte-trace ran clean (zero spelling mismatches, both directions); its P1–P6 pin fixes landed in §2b/§2d/§2e/§3/§5.
+5. ✅ **APPLIED** — fidelity pass: the U1–U5/U7 repairs live in §4's notes; the static frame is reviewable as §2e-bis (closing U6) — with the `or "kon"` nickname DROPPED and `CONTRACT-`/`INVOICE-` doc numbers (E6).
+6. ✅ **APPLIED, EXTENDED** — terms extraction: NINE fields (T1–T7 + `adjustment_window_days` starter **30** [E5] + `revision_window_hours` [pass-2 D-4]); §§2b/4/5/6 updated together; catalog net 28.
+7. ✅ **CLOSED** — stored form (directive §I-3 answered it): markdown-subset text column stands; document STRUCTURE lives in ROWS; §6.10 carries the pinned answer.
 
 ---
 
@@ -36,130 +36,112 @@ v8 ships **two** Google Docs templates:
 
 The Google Docs API has no iteration primitive. A template cannot say "for each payment row, emit a line." Two consequences shape everything below:
 
-- **The invoice is per-payment-request.** One `payment_requests` row → one `files.copy` → one invoice PDF. Every payment placeholder on it is a *fixed* placeholder describing THAT one collection (`{{payment_amount}}`, `{{payment_milestone}}`, `{{payment_due_date}}`, `{{payment_trigger}}`). Nothing on the invoice has to repeat.
-- **The contract renders the whole schedule as ONE app-generated block.** The app loops over the job's `payment_requests` rows **in TypeScript**, formats them into a single plain-text string, and that string is the replacement value for one placeholder: `{{payment_schedule}}`. The Doc sees one token; the looping happened before the API call.
+- **The invoice is per-payment-request.** One `payment_requests` row → one `files.copy` → one invoice PDF. Every payment placeholder on it is a *fixed* placeholder describing THAT one collection (`{{payment_amount}}`, `{{payment_milestone}}`, `{{payment_due_date}}`, `{{payment_trigger}}`). Nothing on the invoice has to repeat — the invoice keeps the pure `replaceAllText` model.
+- **The contract's schedule block is builder-emitted (v8.3.1).** The app still loops over the job's `payment_requests` rows **in TypeScript**, but the composed block (§2c format) now lands inside the BUILT contract body (§2a) — emitted after the `payment` subsection, or as the final body block if that row was deleted. It is never a section row, so the money terms can never be edited or deleted out of the contract. On the invoice the same block remains the one `{{payment_schedule}}` token (status variant, §3).
 
-The same trick covers the one other unbounded list — contract sections a party ADDS during negotiation — via `{{additional_sections}}` (§2e).
+Party-ADDED sections need no trick anymore: the built body (§2a) emits every live row in tree order, so added sections print IN PLACE. (The old `{{additional_sections}}` appendix token is RETIRED — §2e.)
 
-A second consequence of "insert is text-only": an app-generated block is **plain text with `\n` paragraph breaks**, inheriting the paragraph style of the placeholder it replaced. It cannot be a Docs table, and it cannot carry mixed bold/italic. Design the schedule block's slot in the Doc as a single styled body paragraph and let the block fill it.
+A second consequence of "insert is text-only": a `replaceAllText`-filled block is **plain text with `\n` paragraph breaks**, inheriting the paragraph style of the placeholder it replaced — no Docs tables, no mixed bold/italic. This now binds the INVOICE's generated block and the frame tokens only; the contract body is inserted and styled by the builder (§2a), so its headings carry real named styles.
 
-### Structural rule 2 — nested placeholders, resolved by ORDERING one batch
+### Structural rule 2 — two token levels; the body resolves in TS, the frame by `replaceAllText` (v8.3.1)
 
-Section bodies are *data* (`contract_sections.body`), and that data itself contains placeholders — `{{project_scope}}`, `{{total_due}}`, `{{legal_jurisdiction}}`. So the contract has **two levels**:
+Section bodies are *data* (`contract_sections.body`), and that data itself contains `{{field_key}}` tokens — `{{project_scope}}`, `{{total_due}}`, `{{net_payment_days}}` (the "specifics"). The old outer→inner request-ordering machinery (21 placeholder pairs replaced first, inner tokens second, all in one ordered `batchUpdate`) is **SUPERSEDED for the contract body**: the builder (§2a) resolves inner tokens in TypeScript *during composition*, before any API call, so the body arrives at the Doc fully resolved. What remains of the model:
 
-- **Outer** — `{{section_*}}` tokens that live in the template Doc and are replaced with body text pulled from `contract_sections`.
-- **Inner** — the `{{field_key}}` tokens that arrive *inside* that injected body text (the "specifics").
-
-This works because a single `documents.batchUpdate` executes its `requests[]` array **in order**, each against the document state the previous request left behind. So the generator issues **one** `batchUpdate` whose requests are ordered outer → inner:
-
-| # | requests | replaces | notes |
-|---|---|---|---|
-| 1 | `{{section_<key>_title}}` ×21 | rendered heading, or `""` | one per library key |
-| 2 | `{{section_<key>}}` ×21 | `contract_sections.body`, or `""` | injects inner tokens |
-| 3 | `{{additional_sections}}` | generated block of non-library sections, or `""` | injects inner tokens |
-| 4 | `{{payment_schedule}}` | generated schedule block | fully rendered, no inner tokens |
-| 5 | every `{{field_key}}` | the field's value | hits template-level AND injected occurrences |
-| 6 | document meta + signature text | dates, ids, typed names | |
-| 7 | `replaceImage` `contractor-signature` | the signature PNG | objectId read from the COPY first |
-
-**Rules that ordering imposes — state them in the generator as comments:**
-
-- Nesting is **exactly one level deep**. A section body may contain `{{field_key}}` tokens; it may **never** contain another `{{section_*}}`, `{{additional_sections}}`, or `{{payment_schedule}}` token, because those requests have already run by the time the body lands. (The `payment` section's body therefore *refers to* the Payment Schedule in prose; the schedule block itself lives at document level in the template — see §2c.)
-- Requests 1–4 and 5 must be in the **same** `batchUpdate`. Splitting them into two API calls also works but doubles the round-trips and opens a window where a half-rendered doc could be exported.
-- `replaceAllText` with `matchCase: true`. Every placeholder here is lowercase `snake_case`, so case-sensitive matching is both correct and cheaper than the legacy's `matchCase: false`.
-- A placeholder may appear **any number of times** in a template — `replaceAllText` replaces all occurrences. `{{client_name}}` in the preamble and again in the signature block is one request, not two.
-- Every placeholder in the template must get a request, even when its value is null: unmatched tokens survive into the exported PDF as literal `{{…}}` text. The generator builds its replacement map from the **full** key list in §5 and substitutes `""` for absent values — never from "whatever fields happen to have rows."
+- **The frame still fills by `replaceAllText`** — the §2e document-level tokens + the `replaceImage` swap, in the builder's second `batchUpdate` (§2a). `matchCase: true` (every placeholder is lowercase `snake_case`, so case-sensitive matching is both correct and cheaper than the legacy's `matchCase: false`).
+- **The invoice keeps the flat one-batch `replaceAllText` model unchanged** — nothing repeats on it (§3).
+- **Nesting is still exactly one level deep.** A section body may contain catalog `{{field_key}}` tokens ONLY — never a section, generated-block, or document-meta token (`{{contract_body}}`, `{{payment_schedule}}`, …); §2g enforces this server-side at write time. The `payment` body therefore *refers to* the Payment Schedule in prose; the block itself is builder-emitted (§2c).
+- A placeholder may appear **any number of times** — `replaceAllText` replaces all occurrences frame-side, and the builder resolves every occurrence body-side. `{{client_name}}` in the preamble and again in the signature block is one request, not two.
+- Every FRAME placeholder must get a request, even when its value is null: unmatched tokens survive into the exported PDF as literal `{{…}}` text. The generator builds its replacement map from the **full** key list in §5 and substitutes `""` for absent values — never from "whatever fields happen to have rows."
 
 ### Naming
 
-Flat `snake_case` inside double braces: `{{client_name}}`, `{{section_payment}}`, `{{payment_schedule}}`. No dots (the legacy's `{{price1.unit_amount}}` / `{{customer.address.line1}}` style is gone), no camelCase, no spaces inside the braces.
+Flat `snake_case` inside double braces: `{{client_name}}`, `{{net_payment_days}}`, `{{payment_schedule}}`. No dots (the legacy's `{{price1.unit_amount}}` / `{{customer.address.line1}}` style is gone), no camelCase, no spaces inside the braces.
 
-Section placeholders use the **semantic** `section_key`, not the legacy clause number: `{{section_payment}}`, not `{{section_1_3_payment}}`. The legacy number is recorded in the library's `legacy` column for traceability, but it must not be baked into an identifier — sections are add/delete/reorder-able by either party during negotiation, so a key carrying "1.3" would go stale the first time someone deletes 1.2. The rendered clause **number** is computed at render time from live position order (§2a); the **key** never changes.
+Section KEYS stay **semantic** (`payment`, not `1_3_payment`): the legacy clause number is recorded in the library's `legacy` column for traceability, but it must not be baked into an identifier — sections are add/delete/reorder-able by either party during negotiation, so a key carrying "1.3" would go stale the first time someone deletes 1.2. There are no `{{section_*}}` placeholders anymore (§2a — the body is built from rows); the rendered clause **number** is computed at render time from the tree (pass-2 §1.6); the **key** never changes.
 
 ---
 
 ## 2. Contract template spec
 
-### 2a. Top-level section placeholders
+### 2a. The contract body is BUILT, not templated (v8.3.1 — supersedes the placeholder-pair model)
 
-Twenty-one library sections, each shipping as a **placeholder pair** in the Doc:
+The template's body area carries a single anchor token, `{{contract_body}}`. At render, the generator composes the entire numbered body in TypeScript — walking the live `contract_sections` tree (top tier by position, subsections by position within their parent; numbering `1.` / `1.1` computed per DESIGN_PASS_NEGOTIATION_2 §1.6) — and lands it with one `insertText`, then applies real heading styles (`updateParagraphStyle`, `namedStyleType` HEADING_1/HEADING_2) over the recorded ranges. Inner `{{field}}` tokens are resolved in TS during composition; the static frame's document-level tokens still fill via `replaceAllText`. The payment-schedule block (§2c format, unchanged) is builder-emitted after the `payment` subsection — never a row, never deletable. Consequences: the 21 `{{section_<key>}}`/`{{section_<key>_title}}` pairs and `{{additional_sections}}` no longer exist in the template; party-added sections print IN PLACE in tree order; deleted sections leave no residue; clause numbers are computed from the tree and never typed. The no-loop constraint (§1 structural rule 1) still governs `replaceAllText` templating — the invoice keeps that model — but the contract body loops in TS. Sean designs the frame and the named paragraph styles in the Docs UI; the builder supplies structure and text.
 
-- `{{section_<key>_title}}` — placed on a line styled as the Doc's clause-heading style. Replaced with `"<n>. <title>"`, where `title` is `contract_sections.title` (a *negotiable* column — either party may rename a clause, so the title cannot be static text in the Doc) and `n` is the 1-based ordinal of this section among the job's **live** sections sorted by `position`.
-- `{{section_<key>}}` — placed in the paragraph beneath, styled as body text. Replaced with `contract_sections.body`.
+The library itself — 24 rows, a 2-tier tree — is §4's table + bodies. Correspondingly, **no section body cross-references another clause by number** — the legacy's one numeric cross-reference ("Payments outlined in the Agreement section 1.3", legacy 1.5) is rewritten to name the clause instead ("the Payment section of this Agreement"); numbers renumber automatically on every insert/delete/reorder.
 
-A section the parties **deleted** has no row; both of its placeholders are replaced with `""`, leaving two empty paragraphs. (Cosmetic residue only. Removing the paragraphs entirely would require index arithmetic and a `deleteContentRange` pass — deliberately not paid for here.)
-
-Clause numbering is **rendered, not typed.** Do not type "1.1" into the Doc; the ordinal comes from live position order. Correspondingly, **no section body cross-references another clause by number** — the legacy's one numeric cross-reference ("Payments outlined in the Agreement section 1.3", legacy 1.5) is rewritten to name the clause instead ("the Payment section of this Agreement"). This is the only place the legacy numbering was load-bearing in prose.
-
-| # | section_key | title | position | legacy source |
-|---|---|---|---|---|
-| 1 | `scope` | Scope of Work | 10 | 1. preamble + 1.1 (partial) |
-| 2 | `deliverables` | Deliverables | 20 | 1.1 |
-| 3 | `term` | Term | 30 | 1.2 |
-| 4 | `payment` | Payment | 40 | 1.3 |
-| 5 | `expenses` | Expenses | 50 | 1.4 |
-| 6 | `payment_system` | Payment System | 60 | 1.5 |
-| 7 | `revisions` | Revisions | 70 | 1.6 |
-| 8 | `ownership` | Ownership | 80 | 2. preamble + 2.1 |
-| 9 | `authorship_showcase` | Authorship & Showcase Rights | 90 | 2.2 |
-| 10 | `exclusivity` | Exclusivity Maintenance Period | 100 | 2.3 |
-| 11 | `confidentiality` | Confidentiality and Non-Disclosure | 110 | 3 |
-| 12 | `non_solicitation` | Non-Solicitation | 120 | 4 |
-| 13 | `representations` | Representations | 130 | 5 |
-| 14 | `termination` | Term and Termination | 140 | 6 |
-| 15 | `limitation_of_liability` | Limitation of Liability | 150 | 7 |
-| 16 | `indemnity` | Indemnity | 160 | 8 |
-| 17 | `independent_contractor` | Independent Contractor Status | 170 | 9. preamble |
-| 18 | `governing_law` | Governing Law and Dispute Resolution | 180 | 9.1 |
-| 19 | `notices` | Notices | 190 | 9.2 |
-| 20 | `severability` | Severability | 200 | 9.3 |
-| 21 | `entire_agreement` | Entire Agreement | 210 | 9.4 |
-
-`position` is 10-spaced (matching the field catalog's ordering convention) so an inserted section can take a gap value without renumbering the library. `contract_sections.position` is deliberately non-unique, so gaps and collisions are both harmless.
-
-The mock in `packet/data.js` carries two illustrative rows — ✅ reconciled 2026-07-24: `scope` (position 10) and `payment` (position 40), both matching this library (the old `terms` stand-in is gone).
+*(The mock in `packet/data.js` gains `parent_key` on its section rows — incl. the `services_compensation` parent row — with the ledger §D packet batch; an orchestrator-owned packet edit, per pass-2 §8.)*
 
 ### 2b. The specifics — placeholders that live INSIDE section bodies
 
-Eight placeholders appear inside library section bodies. All eight are catalog `field_key`s, so all eight are already `contract_fields` rows or `jobs` projections; the generator resolves them in request-group 5.
+**Seventeen** placeholders appear inside library section bodies (the 8 original + the 9 terms tokens — v8.3.1 extraction, ROUNDWORK Item 6 extended per pass-2 §7). All are catalog `field_key`s, so all are `contract_fields` rows or `jobs` projections; the builder resolves them in TS during body composition (§2a).
 
 | placeholder | appears in | source |
 |---|---|---|
 | `{{project_scope}}` | `scope` | catalog `project_scope` (stored, either-party) |
 | `{{deliverables}}` | `deliverables` | catalog `deliverables` (stored, either-party) |
-| `{{work_start}}` | `term`, `payment_system` | catalog `work_start` (stored) — frozen to `jobs.work_start` at activate-signing |
+| `{{work_start}}` | `term`, `payment_system` | catalog `work_start` (stored) — frozen to `jobs.work_start` at activate-signing; prints `format_date(jobs.work_start)` (`%B %d, %Y`) on both templates — the negotiation-time text value is input only (both templates render post-activation, so the frozen column always exists) |
 | `{{subtotal}}` | `payment` | projection of `jobs.total_cents` |
 | `{{discount}}` | `payment` | projection of `jobs.discount_cents` |
 | `{{total_due}}` | `payment` | projection of `jobs.total_cents − jobs.discount_cents` |
 | `{{client_email}}` | `payment_system` | projection of `clients.email` |
 | `{{legal_jurisdiction}}` | `governing_law` | catalog `legal_jurisdiction` (stored) |
+| `{{net_payment_days}}` | `payment_system` (×4) | catalog `net_payment_days` (terms, default 7) — prints spelled: "seven (7)"; the ¶6 email-count sentence tokenized too (2026-07-28 fold note 1 — no negotiable number left as prose) |
+| `{{late_fee}}` | `payment_system` | catalog `late_fee` (terms, cents, default 15000) — prints `format_currency` |
+| `{{revision_day_rate}}` | `revisions` | catalog `revision_day_rate` (terms, default 43500) — prints `format_currency` |
+| `{{revision_hourly_rate}}` | `revisions` | catalog `revision_hourly_rate` (terms, default 8800) — prints `format_currency` |
+| `{{revision_hours_threshold}}` | `revisions` (×2) | catalog `revision_hours_threshold` (terms, default 3) — spelled |
+| `{{revision_window_hours}}` | `revisions` | catalog `revision_window_hours` (terms, default 24) — spelled (pass-2 D-4 reverses the earlier "defines a working day" exclusion) |
+| `{{exclusivity_months}}` | `exclusivity` (×3) | catalog `exclusivity_months` (terms, default 3) — spelled |
+| `{{termination_notice_days}}` | `termination` | catalog `termination_notice_days` (terms, default 7) — spelled |
+| `{{adjustment_window_days}}` | `revisions` | catalog `adjustment_window_days` (terms, default 30 — Sean 2026-07-28/E5; NO legacy source) — spelled |
 
-`{{project_scope}}` and `{{deliverables}}` are `textarea` fields: multi-paragraph values insert as literal `\n` paragraph breaks and inherit the body paragraph's style. They cannot carry rich text (no bold, no bullets rendered as Docs list items) — plain paragraphs only.
+**Rendering rule**: the builder formats per catalog type — `money` → `format_currency` · `number` day/month/hour counts → the legal spell-out helper `format_count_legal(n)` = `"seven (7)"` (English words for 0–31, else plain digits — flag if ever exceeded). So `{{net_payment_days}}` prints `seven (7)`, making the rendered sentences byte-identical to the legacy when defaults are untouched.
 
-Sections added by a party during negotiation may contain any of these same tokens (they are injected before request-group 5, so they resolve identically). A body containing an *unknown* token renders that token literally into the PDF; the section editor should say so.
+`{{project_scope}}` and `{{deliverables}}` are `textarea` fields: multi-paragraph values insert as literal `\n` paragraph breaks and inherit the body paragraph's style. They cannot carry rich text (no bold, no bullets rendered as Docs list items) — plain paragraphs only; body list lines render with composed `(i)`/`(ii)` prefixes (§2a).
 
-### 2c. `{{payment_schedule}}`
+Sections added by a party during negotiation may contain any of these same tokens (the builder resolves them identically). Unknown or malformed tokens no longer reach a PDF: §2g rejects them server-side at write time (`422 unknown_token` / `422 token_syntax`); the section editor mirrors the same allowed-token list for its "insert a field" UX.
 
-**One occurrence, at document level in the template** — a styled body paragraph inside the Payment area of the Doc, NOT inside any section body. Reasons: (1) sections are deletable by either party, and the money terms must not be able to leave the contract; (2) nesting is one level deep, so a schedule token inside an injected body would arrive after its own request had already run.
+### 2c. `{{payment_schedule}}` — PINNED (ROUND WORK #2 · E3 confirmed 2026-07-28)
 
-Replacement value is generated in TypeScript from the job's `payment_requests` rows where `status != 'void'`, ordered `(kind='deposit') DESC, position ASC` (the same order the fire predicate and `jobs.get` use, so display order and fire order never disagree). One line per row:
+**Delivery.** On the CONTRACT the block is **builder-emitted** into the built body (§2a) — a "Payment Schedule" heading + the lines below, emitted after the `payment` subsection (or as the final body block if that row was deleted); it is never a section row, so **the money terms can never be edited or deleted out of the contract**. On the INVOICE it remains **one document-level `{{payment_schedule}}` token** (the invoice keeps the flat `replaceAllText` model), status variant. The draft's original reasons stand: sections are deletable by either party, and the money terms must not be able to leave the contract; section bodies may never carry generated-block tokens (§2g).
+
+Rows = the job's `payment_requests` where `status != 'void'`, ordered `(kind='deposit') DESC, position ASC` (the same order the fire predicate and `jobs.get` use, so display order and fire order never disagree). **Void rows are excluded from the lines, the sums, and the counts in BOTH variants** (a voided milestone's history lives in events and the portal, not on legal paper). `k` = a row's 1-based index in that order; `N` = the row count.
+
+**One line per row — one template, one varying slot:**
 
 ```text
-(i)   Booking payment — $2,500.00, due on signing.
-(ii)  On first-draft delivery — $1,500.00, due September 01, 2026.
-(iii) On launch — $1,000.00, due on request when the milestone is reached.
+Payment <k> of <N> — <label> — <amount>, <phrase> · <remaining> remaining.
+```
+
+- **`label`** = `payment_requests.milestone` — free text; a deliverable OR a date-like phrase (the machine trigger lives in `phrase`, so a date-flavored milestone never conflicts with the due wording). Null fallback: `kind='deposit'` → `Booking payment`; any other kind → the label segment AND its `— ` separator are **elided** (never print `Payment 2 of 3 — Payment 2 — …`).
+- **`amount`** = `format_currency(amount_cents)` — the TS port of `admin_push.py` (`$X,XXX.XX`: ASCII `$`, comma thousands, always two decimals; the legacy source is `f"${dollars:,.2f}"`, verified 2026-07-24).
+- **`phrase`, contract variant** (the due phrase): `kind='deposit'` → `due on signing` · `trigger_type='date'` → `due ` + `format_date(due_date)` (`%B %d, %Y`, zero-padded day — `September 01, 2026`, matching the legacy port) · `trigger_type='manual'` → `due on request when the milestone is reached`.
+- **`remaining`** (the running remaining-due) = `format_currency((jobs.total_cents − jobs.discount_cents) − Σ amount_cents of rows 1..k)` — cumulative over the same filtered, ordered rows. **Schedule arithmetic, never ledger arithmetic**: a row's `paid` status does not change it — the ledger lives in `{{amount_paid_to_date}}` / `{{balance_outstanding}}` / `{{balance_after_payment}}` (§3). Because contracts render only after `activate-signing` enforces the sum invariant, and a post-signing single-row void must be paired with a matching adjustment (Slice 3), the final row's remaining is `$0.00` at every legitimate render. The generator does NOT clamp or hide a non-zero final remaining — printing it is the correct alarm that the invariant was bypassed.
+- **Discount trailer**, only when `jobs.discount_cents > 0` (mirrors the legacy's "(iii) Discount, if applicable"): a blank line, then `Discount applied: −` + `format_currency(discount_cents)` (U+2212 minus).
+
+**Contract variant, worked example** (subtotal $5,500.00 − discount $500.00 = net owed $5,000.00):
+
+```text
+Payment 1 of 3 — Booking payment — $2,500.00, due on signing · $2,500.00 remaining.
+Payment 2 of 3 — On first-draft delivery — $1,500.00, due September 01, 2026 · $1,000.00 remaining.
+Payment 3 of 3 — On launch — $1,000.00, due on request when the milestone is reached · $0.00 remaining.
 
 Discount applied: −$500.00
 ```
 
-Per-line composition:
+**Invoice status variant** — same rows, same order, same `k`/`N`/`label`/`amount`/`remaining`; only `phrase` differs (the state phrase): the invoice's OWN row → `due now (this invoice)` · `status='paid'` → `paid ` + `format_date(paid_at)` · `status='requested'` (another concurrently-open row) → `requested, awaiting payment` · `status='pending'` → `scheduled (` + its contract due phrase + `)`.
 
-- **Label** = `payment_requests.milestone`. It is nullable — fall back to `"Booking payment"` when `kind='deposit'`, otherwise `"Payment <ordinal>"`.
-- **Amount** = `format_currency(amount_cents)` (helper ported from `admin_push.py`: `$X,XXX.XX`).
-- **Due phrase** — `kind='deposit'` → `"due on signing"`; `trigger_type='date'` → `"due " + format_date(due_date)` (`%B %d, %Y`, ported); `trigger_type='manual'` → `"due on request when the milestone is reached"`.
-- **Discount line** appended only when `jobs.discount_cents > 0` (mirrors the legacy's "(iii) Discount, if applicable").
+```text
+Payment 1 of 3 — Booking payment — $2,500.00, paid August 14, 2026 · $2,500.00 remaining.
+Payment 2 of 3 — On first-draft delivery — $1,500.00, due now (this invoice) · $1,000.00 remaining.
+Payment 3 of 3 — On launch — $1,000.00, scheduled (due on request when the milestone is reached) · $0.00 remaining.
 
-The invoice reuses the same placeholder name with a **status variant** — see §3.
+Discount applied: −$500.00
+```
+
+**Why the invoice's remaining column is schedule math, not ledger math**: if it subtracted only *paid* rows it would double-report `{{balance_outstanding}}` and desynchronize the moment rows are paid out of order; as schedule math it states what the parties agreed remains after each scheduled payment, and it prints identically on contract and invoice — one generator, one mode flag on the phrase slot.
+
+**Date-handling rule for the TS port**: `due_date` is a Postgres `date` (`YYYY-MM-DD`) — never `new Date("YYYY-MM-DD")` then format (JS parses that as UTC midnight; a formatter west of UTC prints the PREVIOUS day). Format `date` columns by splitting the string. `paid_at` (timestamptz) and the invoice's generation date format in the pinned business timezone (America/New_York — see the timezone pin, §3 `{{invoice_date}}`).
 
 ### 2d. The contractor signature image
 
@@ -169,6 +151,7 @@ Not a text placeholder. The template carries an **inline image** whose **alt tex
 - `replaceImage` request in the same batch, `imageReplaceMethod: 'CENTER_CROP'`, `uri = SIGNATURE_IMAGE_URL` (`https://cdn.august.style/media/signature-horvath.png`, raw PNG — `replaceImage` accepts PNG/JPEG/GIF, **not** webp, which is why the asset bypasses the CDN's auto-webp image route).
 - The **dummy image's dimensions in the template control the final rendered size** — size the placeholder image in the Doc exactly as the signature should print (the source PNG is 375×100, transparent).
 - Requirement on the dummy: it must be a real inline image (Insert → Image), not a drawing or a table cell background, and it must be the only object carrying that alt text.
+- **Audit copy (P4-trace/P5)**: at contractor-sign time (`approve-signature`, §2f) the `signatures` row stores `signature_image_url` = the env value used (audit); the generator always reads the env var.
 
 ### 2e. Document-level placeholders
 
@@ -176,16 +159,16 @@ These live in the template's static frame (preamble, parties block, signature bl
 
 | placeholder | value |
 |---|---|
-| `{{contract_number}}` | `KON-<stem>`, where `<stem>` is `jobs.id` minus the `job_` prefix |
-| `{{effective_date}}` | `signatures(party='contractor').signed_date`, formatted — **captured once at activate-signing and reused verbatim on the signed regeneration** |
+| `{{contract_number}}` | `CONTRACT-<stem>`, where `<stem>` is `jobs.id` minus the `job_` prefix (E6 — the legacy-echo `KON-` prefix is retired) |
+| `{{effective_date}}` | `signatures(party='contractor').signed_date`, formatted — **stamped ONCE at `approve-signature` (§2f); `""` on the review copy; reused verbatim on any regeneration** |
 | `{{project_title}}` | projection of `jobs.title` |
 | `{{client_name}}` · `{{client_business}}` · `{{client_title}}` · `{{client_email}}` · `{{client_phone}}` | catalog identity fields (per-job snapshot rows seeded from `clients`) |
 | `{{client_address_line1}}` · `{{client_address_city}}` · `{{client_address_state}}` · `{{client_address_postal}}` · `{{client_address_country}}` | catalog identity fields |
 | `{{client_identity_line}}` | computed — `"<name>, <title> of <business>"` with empty parts and their punctuation elided |
 | `{{client_address}}` | computed — one-line `"line1, city, state postal, country"` with empty parts elided |
 | `{{contractor_legal_name}}` | catalog `contractor_legal_name` ← `jobs.contractor_legal_name` |
-| `{{additional_sections}}` | generated block: every live `contract_sections` row whose key is NOT in the library, title + body, position order; `""` when there are none |
-| `{{contractor_signed_date}}` | `signatures(party='contractor').signed_date`, formatted |
+| `{{additional_sections}}` | **RETIRED (v8.3.1)** — superseded by the builder (§2a): party-added sections print IN PLACE in tree order; no appendix block exists |
+| `{{contractor_signed_date}}` | `signatures(party='contractor').signed_date`, formatted — `""` on the review copy (§2f) |
 | `{{client_signed_name}}` | `signatures(party='client').legal_name` — `""` on the review copy |
 | `{{client_signed_date}}` | `signatures(party='client').signed_date`, formatted — `""` on the review copy |
 
@@ -193,20 +176,132 @@ These live in the template's static frame (preamble, parties block, signature bl
 
 **Contractor identity other than the name is template-static** (per the catalog): `Digital Business Consultant`, `Massachusetts, US`, phone, and contact email are typed into the Doc, not placeholder-ized. Only `{{contractor_legal_name}}` varies per job.
 
-### 2f. Two render modes, one template
+**Seed mapping (P2)**: `address.line1→client_address_line1`, `city→_city`, `state→_state`, **`postal_code→client_address_postal`**, `country→_country` — the jsonb key and the field_key deliberately differ on postal; never "align" them.
+
+### 2e-bis. The static frame — exact text (ROUND WORK #5/U6 repaired; reviewable here, inserted programmatically per §7)
+
+**Contract frame** (legacy preamble adapted: dotted tokens → v8 composed tokens; contractor identity static per the catalog; contact email per §6.4; the `or "kon"` nickname DROPPED per E6):
+
+```text
+INDEPENDENT CONTRACTOR AGREEMENT
+
+This independent contractor freelance project agreement ("AGREEMENT"), dated {{effective_date}} (the "EFFECTIVE DATE") is made between {{client_identity_line}}, {{client_address}} (the "COMPANY") and {{contractor_legal_name}}, Digital Business Consultant, Massachusetts, US (the "FREELANCER"), to delineate the exclusive terms and conditions encompassing and circumscribing a legally binding exchange of monetary compensation for hired professional digital web services.
+
+Roles and expectations define the mutual obligations establishing the Company's specifications, project scope, and requirements for the Freelancer to expedite service-developed deliverables.
+
+The parties agree as follows:
+
+[ {{contract_body}} — the single body anchor (§2a): the builder composes the whole numbered body
+  + the Payment Schedule block here, from the live section tree ]
+
+The undersigned agree to and accept the terms of this Agreement as of the dates below.
+
+FREELANCER
+Full Name: {{contractor_legal_name}}
+Title: Digital Business Consultant
+Company: {{contractor_legal_name}}
+Address: Massachusetts, US
+Email: sean@contract.august.style
+Email: sean@august.style
+        SIGNED   [inline image: contractor-signature]
+        DATED    {{contractor_signed_date}}
+
+COMPANY
+Full Name: {{client_name}}
+Title: {{client_title}}
+Company: {{client_business}}
+Address: {{client_address}}
+Email: {{client_email}}
+Phone: {{client_phone}}
+        SIGNED   {{client_signed_name}}
+        DATED    {{client_signed_date}}
+
+[footer: Independent Contractor Freelance Agreement · page number]
+```
+
+Frame notes: the legacy's `"AGREEMENT" or "kon"` nickname is **DROPPED** (E6 2026-07-28 — a Stripe-sku-era artifact): the parenthetical is `("AGREEMENT")`. The preamble/signature blocks use the composed `{{client_identity_line}}`/`{{client_address}}` per §2e's elision rule; the legacy's page-8 `{{project_scope_full}}` attachment page is retired (the merged `project_scope` prints inline in `scope`); `{{effective_date}}` semantics are pinned by §2f (stamped once at `approve-signature`; blank on the review copy). Page breaks around the body/signature seam are typed into the template (they survive `files.copy`).
+
+**Invoice frame** (static text only — the placeholder slots are §3's):
+
+```text
+INVOICE
+# {{invoice_number}}
+
+Date      {{invoice_date}}
+Project   {{project_title}}
+Starting  {{work_start}}
+Payment   {{payment_position}} of {{payment_count}} payments
+
+Amount Due  {{payment_amount}}
+
+{{contractor_legal_name}}            Billing                        Client
+Digital Business Consultant          {{client_business}}            {{client_name}}
+Massachusetts, US                    {{client_address_line1}}       {{client_title}}
+              {{client_address_city}}, {{client_address_state}} {{client_address_postal}}
+sean@august.style                         {{client_phone}}               {{client_email}}
+
+[itemization slot: {{payment_schedule}} — status variant]
+
+Terms
+Please submit each payment as its milestone is reached — you will receive an email with an invoice and a payment link each time.
+Late payments are subject to fees stipulated in the service agreement.
+
+Subtotal                       {{subtotal}}
+Discount                       {{discount}}
+Total                          {{total_due}}
+Amount Paid                    {{amount_paid_to_date}}
+Balance outstanding            {{balance_outstanding}}
+Remaining after this payment   {{balance_after_payment}}
+
+Pay at {{pay_url}}
+Payments are processed on the next page of our payments portal by Stripe. They can be made via Credit, debit, ACH, PayPal, and other popular services.
+
+If you have any questions regarding this invoice, please contact {{contractor_legal_name}} at sean@contract.august.style
+
+Thank you for your business.
+```
+
+Invoice frame notes: the legacy's "Ending" row is retired with `work_end` (§3's mapping table); the Terms copy is the schedule-neutral rewrite of the legacy's two-payment wording ("Late payments…" kept verbatim); the contact line's address changes to `sean@contract.august.style` per §6.4 and the name becomes `{{contractor_legal_name}}`; the Stripe methods blurb is kept — verify its wording against the Slice-3 Elements method set before go-live. Directive §I-6's expected invoice REDESIGN is Sean's Docs-UI work over this same placeholder set; no pipeline change.
+
+### 2f. Two render modes, one template — the VERIFIED signing sequence (v8.3.1, directive §I-2)
 
 The same contract template is rendered twice, differing only in the signature values:
 
 | | `documents.kind = 'contract'` (review copy) | `documents.kind = 'signed_contract'` |
 |---|---|---|
-| when | `activate-signing` — emailed to the client to review | after the client's typed signature |
-| `{{contractor_signed_date}}` / `{{effective_date}}` | filled | **same values, re-used** |
-| `replaceImage` | applied | applied |
+| when | `activate-signing` — emailed to the client to review | at `approve-signature` (below) |
+| contractor signature image | `replaceImage` with a **transparent blank PNG** (same 375×100 box, same alt-text mechanism — no index math) | `replaceImage` with the real `SIGNATURE_IMAGE_URL` |
+| `{{contractor_signed_date}}` / `{{effective_date}}` | `""` (nothing is stamped yet) | filled — both read the ONE stored `signatures(party='contractor').signed_date` |
 | `{{client_signed_name}}` / `{{client_signed_date}}` | `""` | filled |
 
-**⚠️ REVERSED BY SEAN (2026-07-24) — the contractor signs LAST.** Sean's call (standard DocuSign-convention practice: the sender signs last): the client's review copy carries a **blank contractor signature block** — no signature image; after the client signs, the contractor signature is auto-applied and the finished signed contract is emailed to the client **together with the first invoice + the first payment request (one email)**. The mechanical objection this spec previously raised (`replaceImage` can't *remove* the dummy image from a review copy) is ROUND WORK to solve — the natural mechanism is that the review render `replaceImage`s the dummy with a **transparent blank PNG** (same 375×100 box, same alt-text mechanism, no index math) and the signed render uses the real `SIGNATURE_IMAGE_URL`; the round also re-pins the semantics of `{{effective_date}}` vs `{{contractor_signed_date}}` under signs-last (the "do not re-stamp" landmine below still binds: whatever dates print, both renders must read the same stored values, never `now()` twice). The §2f table's signature rows update accordingly when this is detailed.
+**The sequence (pass-2 §6 — the contractor signs LAST, with an admin verification step; supersedes the earlier auto-apply-after-client-signs wording):**
 
-**Landmine — do not re-stamp the effective date.** The signed regeneration is a fresh `files.copy` of the template, so a naive `format_date(now())` would print a *different* effective/contractor-signed date than the copy the client reviewed, and the two PDFs (both hashed into `documents`) would disagree on the contract's own date. Both renders must read `signatures(party='contractor').signed_date`, which is written once at activate-signing.
+1. **`activate-signing`** (admin, from `agreed`) — freeze, review render (blank contractor block per the table), email to the client.
+2. **Client signs** — typed name + date → `signatures(party='client')` row (+ ip/user_agent audit). Status STAYS `signing`. The platform emails the ADMIN (Slice-2 template, `template_key: "signature_review"`): "<client> signed <job>; verify and approve." A client may re-sign while un-approved (their signature row upserts; the admin reviews the latest) — also the fix path if the admin spots a problem.
+3. **Admin verifies** — a Slice-2 admin surface showing the client's `legal_name` + signed date against the frozen contract.
+4. **`approve-signature`** — the NEW Slice-2 action (admin-only, `POST /api/sign?_action=approve-signature`; precondition: `status = 'signing'` AND a client signature row exists, else 409). It writes `signatures(party='contractor')`, stamping `signed_date = now()` — **this moment IS the effective date** under signs-last-with-verification; runs the signed render (real signature PNG); flips `signing → signed` (the transition-6 owner is now `approve-signature`); and sends **the ONE email** to the client: signed contract PDF + first invoice PDF as attachments + the log-in-to-pay direction (the first payment request fires with it, per the standing one-email pin).
+5. Admin rejection recourse: no in-band `reject-signature` in the minimal cut (pass-2 D-6) — out-of-band contact; the client re-signs (step-2 upsert). A named `reject-signature` action is a future option.
+
+**Landmine — do not re-stamp the effective date.** Both `{{effective_date}}` and `{{contractor_signed_date}}` read the single stored `signatures(party='contractor').signed_date`, written once at `approve-signature`; the review copy prints both blank; no render ever calls `format_date(now())` for either. Any regeneration reuses the stored value verbatim, so the two PDFs (both hashed into `documents`) can never disagree on the contract's own date.
+
+### 2g. Server-side token preservation (ROUND WORK #3 — landed v8.3.1)
+
+**The hazard.** Section bodies are negotiable data, and §2b's inner tokens are how the specifics enter the signed PDF. Nothing previously stopped `update-section` from accepting a body with `{{project_scope}}` deleted — the section survives, the scope silently vanishes from a signed legal document. (Deleting the whole SECTION stays allowed and is a different thing: deletion is *loud* — a `section_deleted` event, digest line, agree-invalidation — while token loss inside an edit was *silent*. This closes the silent path.)
+
+**Mechanism.**
+1. `api/_lib/contract-sections-library.ts` exports, next to the 24 bodies, `REQUIRED_TOKENS: Record<section_key, string[]>` — **derived at module load by regexing the body constants themselves** (`/\{\{([a-z0-9_]+)\}\}/g`), never a hand-maintained twin list, so it cannot drift from the text. (The terms tokens (§2b) are absorbed automatically; the two parent bodies and `general`'s empty body simply contribute empty required sets.)
+2. It also exports `ALLOWED_BODY_TOKENS` = the catalog `field_key` set, imported from `contract-fields.ts` (one source). Bodies may contain ONLY these — the §1 one-level-nesting rule: never a generated-block or document-meta token (`contract_body`, `payment_schedule`, signature/date tokens, …).
+3. **`update-section`** validates the incoming body BEFORE writing:
+   - **(a) Syntax** — the body must tokenize cleanly: every `{{` closes with `}}` before the next `{{`; token text matches `^[a-z0-9_]+$`; no unmatched `{{` or `}}` remains.
+   - **(b) Known tokens** — every token ∈ `ALLOWED_BODY_TOKENS`. An unknown-but-well-formed token would print literally into a signed PDF, so the server rejects it (detail carries the offending tokens). The editor may allow "insert a field" UX only from the same mirrored list.
+   - **(c) Required set** — for a row whose `section_key` is in the library: every member of `REQUIRED_TOKENS[section_key]` must still be present in the new body.
+4. **`add-section`** (party-added, non-library key): checks (a) + (b) only — no required set.
+5. **The seeder self-checks**: job creation asserts every library body passes (a)–(c) against itself — a tripwire against future library edits shipping a typo'd token.
+6. The section editor mirrors the same constants client-side for live warnings (the `contract-fields.ts` mirrored-catalog pattern); the server checks remain authoritative.
+
+**Error codes — CANONICAL (landed in the IMPLEMENT's error table at the 2026-07-28 reconcile):** `422 token_syntax` (detail `{message}`) · `422 unknown_token` (detail `{tokens:[…]}`) · `422 required_token_missing` (detail `{section_key, missing:[…]}`). 422 because the request is well-formed but semantically unacceptable — the same flavor as the activation set.
+
+One markdown-subset rule rides along (§6.10): no formatting marker may split a token — `{{project_**scope**}}` fails syntax, since `*` breaks `^[a-z0-9_]+$`.
 
 ---
 
@@ -220,18 +315,20 @@ The same contract template is rendered twice, differing only in the signature va
 
 | placeholder | value |
 |---|---|
-| `{{invoice_number}}` | computed — `INV-<stem>-<position>` (`<stem>` = `jobs.id` minus `job_`; `<position>` = `payment_requests.position`) |
-| `{{invoice_date}}` | computed — generation date, `format_date` |
+| `{{invoice_number}}` | computed — `INVOICE-<stem>-<position>` (`<stem>` = `jobs.id` minus `job_`; `<position>` = `payment_requests.position`; prefix per E6 — `INV-` retired) |
+| `{{invoice_date}}` | computed — generation date **in America/New_York**, `format_date` (the same timezone pin governs every timestamptz→date print: `paid_at`, `signed_date`) |
 | `{{project_title}}` | projection of `jobs.title` |
-| `{{contract_number}}` | computed — `KON-<stem>`, ties the invoice to its contract |
-| `{{work_start}}` | catalog `work_start` (frozen `jobs.work_start` post-signing) |
+| `{{contract_number}}` | computed — `CONTRACT-<stem>`, ties the invoice to its contract |
+| `{{work_start}}` | catalog `work_start` (frozen `jobs.work_start` post-signing; prints `format_date`) |
+
+**Pin (P1 — do not "reconcile")**: `{{invoice_number}}`'s suffix is the raw `position` (stable forever, unique per job); `{{payment_position}}` is the fire-order ordinal among non-void rows. They can legitimately differ — a deposit authored after two milestones is `INVOICE-…-3` yet prints "Payment 1 of 3". Number stability beats prettiness; leave them alone.
 
 **This payment** (replaces the whole `price1.*` / `price2.*` scheme)
 
 | placeholder | value |
 |---|---|
 | `{{payment_amount}}` | `format_currency(payment_requests.amount_cents)` |
-| `{{payment_milestone}}` | `payment_requests.milestone`, with the §2c null fallback |
+| `{{payment_milestone}}` | `payment_requests.milestone`; null fallback `Booking payment` (deposit) else `Payment <k>` (§2c's ordinal — the elision rule applies only inside the generated block; this standalone slot always prints something) |
 | `{{payment_due_date}}` | `format_date(due_date)`, or `"On signing"` (`kind='deposit'`), or `"On request"` (`trigger_type='manual'`) |
 | `{{payment_trigger}}` | the human due-phrase from §2c (`"due on signing"` / `"due September 01, 2026"` / `"due on request when the milestone is reached"`) |
 | `{{payment_position}}` | computed — 1-based ordinal of this row among non-void rows in fire order |
@@ -253,13 +350,7 @@ The same contract template is rendered twice, differing only in the signature va
 
 Both balances are given because an invoice legitimately wants both numbers and the legacy conflated them: the old balance doc's "Amount Paid / Balance Due" pair was really `{{payment1_due}}` / `{{payment2_due}}` — the two hardcoded slots, not a computed ledger. Label them unambiguously in the Doc ("Balance outstanding" / "Remaining after this payment").
 
-**Schedule block, status variant.** Same placeholder name and same ordering as §2c; the renderer takes a mode flag and appends each row's state, which is what turns the legacy's fixed two-row Item/Term/Amount table into an itemization of any N rows:
-
-```text
-(i)   Booking payment — $2,500.00 — paid August 14, 2026.
-(ii)  On first-draft delivery — $1,500.00 — due now (this invoice).
-(iii) On launch — $1,000.00 — scheduled, due on request when the milestone is reached.
-```
+**Schedule block, status variant.** Same placeholder name, same rows/order/line template as §2c; the renderer's mode flag swaps the due phrase for the state phrase (`due now (this invoice)` / `paid <date>` / `requested, awaiting payment` / `scheduled (<due phrase>)`) — which is what turns the legacy's fixed two-row Item/Term/Amount table into an itemization of any N rows. Example and full rules in §2c.
 
 **Identity and portal**
 
@@ -290,33 +381,72 @@ Contractor address / title / phone / contact email are template-static, as on th
 | `{{contract.work_end}}` | — | no `work_end` field in v8 (§6 open question 2) |
 | `{{product.login_name}}` / `{{product.login_keyword}}` | — | auth is email + password now, not last-name + keyword |
 | `bal-xxx-xxx.txt` entirely | — | balance retired; every collection is an invoice |
-| `{{price2.pay_days}}` / `{{price2.late_fee}}` | — | no source in the v8 model (§6 open question 1) |
+| `{{price2.pay_days}}` / `{{price2.late_fee}}` | `{{net_payment_days}}` / `{{late_fee}}` | terms variables with the legacy starters (v8.3.1 extraction — §6.1 closed) |
 
 ---
 
-## 4. The prefab section library
+## 4. The prefab section library — the legacy TREE (24 rows, v8.3.1)
 
-This is the content of `api/_lib/contract-sections-library.ts`. Job creation seeds one `contract_sections` row per entry (`job_id`, `section_key`, `position`, `title`, `body`, `is_edited: false`, `updated_by: null`, `pending_review_by: null`). **The Doc holds the placeholders, the library holds the text** — the placeholders are inserted into the Doc programmatically (§7), never hand-typed, so the two cannot disagree: a never-edited job renders exactly the words below.
+This is the content of `api/_lib/contract-sections-library.ts`. Job creation seeds one `contract_sections` row per entry (`job_id`, `section_key`, `parent_key`, `position`, `title`, `body`, `is_edited: false`, `updated_by: null`, `pending_review_by: null`). **The library holds the text; the builder (§2a) composes it into the Doc** — a never-edited job renders exactly the words below. The library TS is a **GENERATED artifact**: `scripts/gen-sections-library.mjs` emits it from this §4 (incl. `parent_key` per row) and a byte-diff check keeps them identical — never hand-edit the TS (ledger C4).
 
-Wording is the legacy contract's, lightly modernized: defined terms (COMPANY / FREELANCER / DELIVERABLES / PAYMENTS) preserved, sentences preserved, the one numeric cross-reference renamed, and the two-payment assumptions in 1.3 / 1.5 replaced with schedule-neutral language. No legal substance is added or removed.
+Wording is the legacy contract's, lightly modernized: defined terms (COMPANY / FREELANCER / DELIVERABLES / PAYMENTS) preserved, sentences preserved, the one numeric cross-reference renamed, and the two-payment assumptions in 1.3 / 1.5 replaced with schedule-neutral language. **"Lightly modernized" concretely means** (fidelity pass, ROUNDWORK Item 5/U3): inserted copulas ("is to"), defined-term capitalization, "discount rate"→"discount", and the 9.1 subject-verb repair ("governs"→"govern") — nothing else. Deliberate legal-substance deltas are individually noted at their bodies (the deliverables cross-reference sentence is KEPT per Sean/E7).
 
-**Article-preamble handling.** The legacy's numbered articles (1, 2, 9) carried substantive preamble sentences ahead of their sub-clauses. `contract_sections` is a flat list, so those preambles fold into a section: article 1's into `scope`, article 2's into `ownership`, and article 9's — the independent-contractor status paragraph, the most substantive of the three — becomes its own section, `independent_contractor`. Articles 3–8 have no sub-clauses and map one-to-one.
+**Article-preamble handling — REVERSED (v8.3.1).** The flat library folded the legacy's article preambles into sections; with the 2-tier tree, parents exist to hold them again: article 1's preamble is `services_compensation`'s body, article 2's is `ownership_authorship`'s, and article 9's — the independent-contractor paragraph, the most substantive of the three — stays a first-class reviewable row (`independent_contractor`, now a subsection under `general`, whose own body is empty). That is a deliberate deviation from the legacy's unnumbered-preamble form (it renders as 9.1 and shifts governing_law to 9.2, etc.; numbering is computed, so nothing else moves) — its own row = its own review flag + a title that says what it is. Articles 3–8 have no sub-clauses and stay top-level one-to-one. The two splits this forces are marked at `services_compensation`/`scope` and `ownership_authorship`/`ownership`.
+
+| # | section_key | parent_key | position | title | legacy source |
+|---|---|---|---|---|---|
+| 1 | `services_compensation` | — | 10 | Services and Compensation | 1. heading + preamble |
+| 2 | `scope` | `services_compensation` | 10 | Scope of Work | 1. preamble (partial) + 1.1 (partial) |
+| 3 | `deliverables` | `services_compensation` | 20 | Deliverables | 1.1 |
+| 4 | `term` | `services_compensation` | 30 | Term | 1.2 |
+| 5 | `payment` | `services_compensation` | 40 | Payment | 1.3 |
+| 6 | `expenses` | `services_compensation` | 50 | Expenses | 1.4 |
+| 7 | `payment_system` | `services_compensation` | 60 | Payment System | 1.5 |
+| 8 | `revisions` | `services_compensation` | 70 | Revisions | 1.6 |
+| 9 | `ownership_authorship` | — | 20 | Ownership and Authorship | 2. heading + preamble |
+| 10 | `ownership` | `ownership_authorship` | 10 | Ownership | 2.1 |
+| 11 | `authorship_showcase` | `ownership_authorship` | 20 | Authorship & Showcase Rights | 2.2 |
+| 12 | `exclusivity` | `ownership_authorship` | 30 | Exclusivity Maintenance Period | 2.3 |
+| 13 | `confidentiality` | — | 30 | Confidentiality and Non-Disclosure | 3 |
+| 14 | `non_solicitation` | — | 40 | Non-Solicitation | 4 |
+| 15 | `representations` | — | 50 | Representations | 5 |
+| 16 | `termination` | — | 60 | Term and Termination | 6 |
+| 17 | `limitation_of_liability` | — | 70 | Limitation of Liability | 7 |
+| 18 | `indemnity` | — | 80 | Indemnity | 8 |
+| 19 | `general` | — | 90 | General | 9. heading |
+| 20 | `independent_contractor` | `general` | 10 | Independent Contractor Status | 9. preamble |
+| 21 | `governing_law` | `general` | 20 | Governing Law and Dispute Resolution | 9.1 |
+| 22 | `notices` | `general` | 30 | Notices | 9.2 |
+| 23 | `severability` | `general` | 40 | Severability | 9.3 |
+| 24 | `entire_agreement` | `general` | 50 | Entire Agreement | 9.4 |
+
+`position` is 10-spaced WITHIN each tier (sibling order = rows sharing `(job_id, parent_key)`, ordered `(position asc, section_key asc)` — the tie-break is pinned) and deliberately non-unique, so gaps and collisions are both harmless. The server places rows from intent params (`parent_key`/`after_key`) and silently re-spaces a tier when a gap runs out — order-preserving, so NOT a content change (pass-2 §1.3).
 
 ---
 
-**1 · `scope` — "Scope of Work" — position 10** *(legacy 1. preamble + 1.1)*
+**1 · `services_compensation` — "Services and Compensation" — top-level, position 10** *(legacy 1. heading + preamble)*
 
 ```text
 The Company retained the Freelancer. This Agreement ascribes the Freelancer's orchestration of services that produce the Company's digital product (the "DELIVERABLES").
+```
 
+*(SPLIT from `scope` (v8.3.1): this is the legacy article-1 preamble, returned to its parent now that parents exist. The legacy's unclosed quote/colon on ("DELIVERABLES): is repaired to ("DELIVERABLES") — the sub-clauses no longer follow inline (U1).)*
+
+---
+
+**2 · `scope` — "Scope of Work" — under `services_compensation`, position 10** *(legacy 1. preamble (partial) + 1.1 (partial))*
+
+```text
 The agreed scope of work is:
 
 {{project_scope}}
 ```
 
+*(SPLIT (v8.3.1): the first paragraph — the legacy article-1 preamble — moved to `services_compensation`'s body above. The remaining sentence "The agreed scope of work is:" is new connective text (U1): the scope now prints inline rather than under 1.1.)*
+
 ---
 
-**2 · `deliverables` — "Deliverables" — position 20** *(legacy 1.1)*
+**3 · `deliverables` — "Deliverables" — under `services_compensation`, position 20** *(legacy 1.1)*
 
 ```text
 The Freelancer was hired by the Company to create:
@@ -326,11 +456,11 @@ The Freelancer was hired by the Company to create:
 All work described in the Scope of Work section of this Agreement is included in the Deliverables.
 ```
 
-*(The legacy's "A more detailed project scope is attached to this document." is retired: the catalog merged `project_scope_summary` + `project_scope_full` into one client-readable `project_scope` that now prints inline, so there is no attachment to point at.)*
+*(The legacy's "A more detailed project scope is attached to this document." is retired: the catalog merged `project_scope_summary` + `project_scope_full` into one client-readable `project_scope` that now prints inline, so there is no attachment to point at. The closing sentence "All work described in the Scope of Work section of this Agreement is included in the Deliverables." is a deliberate legal-text ADDITION — KEPT per Sean, E7 2026-07-28 (U2): it replaces the retired scope-attachment mechanism by binding the now-inline scope into the Deliverables definition.)*
 
 ---
 
-**3 · `term` — "Term" — position 30** *(legacy 1.2)*
+**4 · `term` — "Term" — under `services_compensation`, position 30** *(legacy 1.2)*
 
 ```text
 The Freelancer begins work upon receipt of the Company's first project payment for services rendered, slated to start {{work_start}}.
@@ -342,7 +472,7 @@ All work is to be completed and delivered to the Company, including any training
 
 ---
 
-**4 · `payment` — "Payment" — position 40** *(legacy 1.3)*
+**5 · `payment` — "Payment" — under `services_compensation`, position 40** *(legacy 1.3)*
 
 ```text
 The Company and the Freelancer determined and documented in this Agreement all services to be rendered.
@@ -358,11 +488,11 @@ Withholdings, liabilities, and contribution financial responsibilities are solel
 Further, the Freelancer hereby acknowledges their understanding that services rendered are not covered by unemployment compensation laws, nor are they intended to be covered by workers' compensation laws.
 ```
 
-*(The legacy's inline "(i) Payment 1 … (ii) Payment 2 … (iii) Discount" list is gone — that list IS `{{payment_schedule}}`, which lives at document level in the template so no party can delete the money terms out of the contract.)*
+*(The legacy's inline "(i) Payment 1 … (ii) Payment 2 … (iii) Discount" list is gone — that list IS the Payment Schedule block, builder-emitted after this subsection (§2a/§2c) so no party can delete the money terms out of the contract.)*
 
 ---
 
-**5 · `expenses` — "Expenses" — position 50** *(legacy 1.4)*
+**6 · `expenses` — "Expenses" — under `services_compensation`, position 50** *(legacy 1.4)*
 
 ```text
 Development expenses may include costs related to and serving for production of Deliverables according to agreed-upon Company-defined Deliverable requirements. These are included but not limited to costs of Deliverable digital and online architecture, website, domain, and digital media hosting, user-interface, graphic, system and motion design, integrated frontend and backend automation, artificial intelligence services, and other service obligations as defined in the project scope for which this Agreement is formed.
@@ -378,7 +508,7 @@ These expenses do not require any further, additional pre-approval by the Compan
 
 ---
 
-**6 · `payment_system` — "Payment System" — position 60** *(legacy 1.5)*
+**7 · `payment_system` — "Payment System" — under `services_compensation`, position 60** *(legacy 1.5)*
 
 ```text
 Payments set out in the Payment section of this Agreement will be requested by the Freelancer of the Company through the Freelancer's client payments portal, the same system that supplied and coordinated signing of this Agreement.
@@ -388,36 +518,44 @@ Sign in as: {{client_email}}
 
 The Company signs in with the email address above and the password provided to the Company directly by the Freelancer. Each payment request is emailed to the Company with a link to its own invoice, which the Company may download for its records, and to the page where that payment is taken. The payment system presents an itemized list alongside requests for billing details needed for taxation purposes. It was developed using Stripe, Inc. embedded interfaces and provides the Company with a large number of popular payment methods to choose from.
 
-In addition to the outlined Payments in this Agreement, the Company agrees to pay the Freelancer within seven (7) days of receiving access to download each invoice.
+In addition to the outlined Payments in this Agreement, the Company agrees to pay the Freelancer within {{net_payment_days}} days of receiving access to download each invoice.
 
-Work is slated to begin {{work_start}} and will continue regardless of unexpected delay in payment. After those seven (7) days, the Company will incur a late fee of $150.00. This late fee repeats for every seven (7) days without payment.
+Work is slated to begin {{work_start}} and will continue regardless of unexpected delay in payment. After those {{net_payment_days}} days, the Company will incur a late fee of {{late_fee}}. This late fee repeats for every {{net_payment_days}} days without payment.
 
-Each subsequent Payment becomes due as its milestone is reached, as shown in the Payment Schedule. The Company will receive an email at that time; the send date of that email is when the seven (7) day count begins. Please pay promptly after receiving payment request emails.
+Each subsequent Payment becomes due as its milestone is reached, as shown in the Payment Schedule. The Company will receive an email at that time; the send date of that email is when the {{net_payment_days}} day count begins. Please pay promptly after receiving payment request emails.
 ```
 
-⚠️ **Two literals in this body are Sean's to set, and they are the one place the legacy carried per-job values the v8 model does not.** The legacy used `{{price2.pay_days}}` and `{{price2.late_fee}}` — per-price columns with no v8 equivalent. Written here as template-static policy (**seven (7) days**, **$150.00**), the same way the legacy already hardcoded the revision rates and the exclusivity period. Confirm both numbers before the library seeds anything; making them per-job instead is §6 open question 1.
-
-*(Rewritten from the legacy for two v8 changes: the login no longer uses `{{product.login_name}}` + `{{product.login_keyword}}` — v8 authenticates with the client's email and an out-of-band password — and the "one for the first initial payment, and one for the final payment" two-invoice wording is replaced by per-milestone invoicing.)*
+*(Rewritten from the legacy for two v8 changes — the login no longer uses `{{product.login_name}}` + `{{product.login_keyword}}` (v8 authenticates with the client's email and an out-of-band password), and the "one for the first initial payment, and one for the final payment" two-invoice wording is replaced by per-milestone invoicing — and three surface changes (U4): the portal URL is the v8 domain, the login labels became "Payments Portal / Sign in as", and the per-request email mechanics sentences replace the sign-then-advance flow. The net window and late fee are negotiable terms variables with the legacy starters — v8.3.1 extraction, seven (7) days / $150.00 as defaults.)*
 
 ---
 
-**7 · `revisions` — "Revisions" — position 70** *(legacy 1.6)*
+**8 · `revisions` — "Revisions" — under `services_compensation`, position 70** *(legacy 1.6 + the NEW adjustment-window clause)*
 
 ```text
 The Company will incur additional fees for revisions requested which are outside of the documented Deliverable project scope as laid out in this Agreement.
 
-This work will be charged at the Freelancer's standard rates. Rates for revisions are charged at a day rate of $435/day. Smaller revisional work may qualify for payment at an hourly rate of $88/hour only if the work required is estimated to take three (3) or fewer consecutive hours in any twenty-four (24) hour period. More consequential work that takes over three (3) hours a session is charged at the day rate.
+This work will be charged at the Freelancer's standard rates. Rates for revisions are charged at a day rate of {{revision_day_rate}}/day. Smaller revisional work may qualify for payment at an hourly rate of {{revision_hourly_rate}}/hour only if the work required is estimated to take {{revision_hours_threshold}} or fewer consecutive hours in any {{revision_window_hours}} hour period. More consequential work that takes over {{revision_hours_threshold}} hours a session is charged at the day rate.
+
+For a period of {{adjustment_window_days}} days following final handoff of the Deliverables, the Freelancer will make small adjustments and corrections to the delivered work at no additional charge. Work that expands the project scope, and any request after this window closes, is charged at the revision rates above.
 ```
 
-*(Rates are template-static, exactly as in the legacy.)*
+*(Rates, the hourly threshold, the session window, and the free-adjustment window are negotiable terms variables — v8.3.1 extraction with the legacy values as starters: $435/day, $88/hour, three (3) hours, twenty-four (24) hours. The session-window variable reverses the earlier "it defines a working day" exclusion — pass-2 D-4, directive §I-5 maximalist. The final paragraph is a NEW clause with no legacy source (T8): adopted by Sean with starter thirty (30) days — E5, 2026-07-28.)*
 
 ---
 
-**8 · `ownership` — "Ownership" — position 80** *(legacy 2. preamble + 2.1)*
+**9 · `ownership_authorship` — "Ownership and Authorship" — top-level, position 20** *(legacy 2. heading + preamble)*
 
 ```text
 The Freelancer releases any and all ownership of product or service that results from their work along with Deliverables when fully compensated.
+```
 
+*(SPLIT from `ownership` (v8.3.1): this is the legacy article-2 preamble, returned to its parent now that parents exist.)*
+
+---
+
+**10 · `ownership` — "Ownership" — under `ownership_authorship`, position 10** *(legacy 2.1)*
+
+```text
 The Company will own all service rendered Deliverables from the Freelancer as outlined in this Agreement's project scope details.
 
 This is included but not limited to intellectual property rights.
@@ -425,9 +563,11 @@ This is included but not limited to intellectual property rights.
 Ownership is contingent on the Company fulfilling all compensation obligations, paying the Freelancer according to the Agreement Payments.
 ```
 
+*(SPLIT (v8.3.1): the first paragraph — the legacy article-2 preamble — moved to `ownership_authorship`'s body above; the remaining three paragraphs are unchanged.)*
+
 ---
 
-**9 · `authorship_showcase` — "Authorship & Showcase Rights" — position 90** *(legacy 2.2)*
+**11 · `authorship_showcase` — "Authorship & Showcase Rights" — under `ownership_authorship`, position 20** *(legacy 2.2)*
 
 ```text
 The Company is fully aware and agrees to permit the Freelancer to showcase any and all Deliverables and related work from this development project.
@@ -443,25 +583,25 @@ These Authorship and Showcase Rights clauses stand unless discussed and agreed u
 
 ---
 
-**10 · `exclusivity` — "Exclusivity Maintenance Period" — position 100** *(legacy 2.3)*
+**12 · `exclusivity` — "Exclusivity Maintenance Period" — under `ownership_authorship`, position 30** *(legacy 2.3)*
 
 ```text
-After completion of the project, the Freelancer will maintain exclusive rights for any maintenance of the digital Deliverables might need. The exclusivity period lasts for three (3) months, starting the day the final Payment is made to the Freelancer, the Deliverables are live online, and everything in the scope or outlined in this Agreement is complete.
+After completion of the project, the Freelancer will maintain exclusive rights for any maintenance of the digital Deliverables might need. The exclusivity period lasts for {{exclusivity_months}} months, starting the day the final Payment is made to the Freelancer, the Deliverables are live online, and everything in the scope or outlined in this Agreement is complete.
 
 The Company understands the meaning of this and agrees to the Exclusivity Period. This means the Company agrees to hire the Freelancer's services for any update and maintenance the Deliverables may require that are outside of the standard content updates the Company was trained to perform.
 
 For example, adding a product to an online store is expected to be handled by the Company. If the Company needs additional tutorials for adding products beyond those that had already been provided, that would qualify as hired services and payment to the Freelancer would be required. A more likely example is comprehensive altering of an underlying data schema when a new element is needed on a page that does not exist and was not defined in the current Deliverable project scope build — that would be new development and not maintenance.
 
-If the Company does not need any maintenance for three (3) months, then the exclusivity period simply expires. After the three (3) month period Company may hire any outside service to work on the Freelancer-produced Deliverables.
+If the Company does not need any maintenance for {{exclusivity_months}} months, then the exclusivity period simply expires. After the {{exclusivity_months}} month period Company may hire any outside service to work on the Freelancer-produced Deliverables.
 
 Company understands that this clause protects the Freelancer's reputation during the critical post-launch period while Deliverables are highlighted in the Freelancer's portfolio showcase and networking materials, while accommodating for flexibility for the Company.
 ```
 
-*(Operative sentences are verbatim. Only the illustrative paragraph is generalized — the legacy named "Product JSON schema", "podcasts or audio readings of blogs", and "the blog site is also not in this scope", which are specific to one past engagement. This is the most engagement-specific section in the library and the one most likely to be edited or deleted per job.)*
+*(Paragraphs two and three are generalized (U5) — the legacy's "Product Catalog", "the online store", "Product JSON schema", and podcasts/blog references were one engagement's specifics; all other sentences verbatim. The period is a terms variable, starter three (3) months — v8.3.1 extraction. This is the most engagement-specific section in the library and the one most likely to be edited or deleted per job.)*
 
 ---
 
-**11 · `confidentiality` — "Confidentiality and Non-Disclosure" — position 110** *(legacy 3)*
+**13 · `confidentiality` — "Confidentiality and Non-Disclosure" — top-level, position 30** *(legacy 3)*
 
 ```text
 The Freelancer and the Company recognize that a productive business relationship may result in exposure of trade secrets, business, proprietary and/or technical information including without limitation, information concerning strategy, customers, financial details. These trade secrets include any improvements and enhancements that were created or developed under this Agreement for the Deliverables.
@@ -475,7 +615,7 @@ Each party must continue to follow the obligations within this Confidentiality a
 
 ---
 
-**12 · `non_solicitation` — "Non-Solicitation" — position 120** *(legacy 4)*
+**14 · `non_solicitation` — "Non-Solicitation" — top-level, position 40** *(legacy 4)*
 
 ```text
 Under this Agreement, and until this Agreement ends with final payment to the Freelancer, the Company and the Freelancer will not discuss or in any way encourage the other party's employees, service providers, clients, etc. to stop working for the other party for any reason.
@@ -483,7 +623,7 @@ Under this Agreement, and until this Agreement ends with final payment to the Fr
 
 ---
 
-**13 · `representations` — "Representations" — position 130** *(legacy 5)*
+**15 · `representations` — "Representations" — top-level, position 50** *(legacy 5)*
 
 ```text
 The Company and the Freelancer acknowledge they understand that signing this Agreement represents an affirmative, confirming that both the Company and the Freelancer have the authority and ability to enter into and perform all obligations, services, communications, and commitments required of the Freelancer and the Company according to the outlined contents of this Agreement.
@@ -491,17 +631,19 @@ The Company and the Freelancer acknowledge they understand that signing this Agr
 
 ---
 
-**14 · `termination` — "Term and Termination" — position 140** *(legacy 6)*
+**16 · `termination` — "Term and Termination" — top-level, position 60** *(legacy 6)*
 
 ```text
-As a signatory of this Agreement, both the Freelancer and the Company understand and acknowledge that they are permitted to end this Agreement at any time and for any reason, as long as they provide seven (7) days written notice.
+As a signatory of this Agreement, both the Freelancer and the Company understand and acknowledge that they are permitted to end this Agreement at any time and for any reason, as long as they provide {{termination_notice_days}} days written notice.
 
 The Company maintains an obligation to pay the Freelancer for all work completed when the Agreement ends, and will reimburse the Freelancer for any prior expenses as outlined earlier in this Agreement.
 ```
 
+*(The notice period is a terms variable, starter seven (7) days — v8.3.1 extraction. The platform prints the term; it does not police notice, which is given out-of-band.)*
+
 ---
 
-**15 · `limitation_of_liability` — "Limitation of Liability" — position 150** *(legacy 7)*
+**17 · `limitation_of_liability` — "Limitation of Liability" — top-level, position 70** *(legacy 7)*
 
 ```text
 The Freelancer is solely responsible for directing and controlling the performance of the services, including the time, place, and manner in which the Services are performed. The Freelancer uses their best effort, energy, and skill in their own name and in whatever manner as they see fit.
@@ -513,7 +655,7 @@ The Company's maximum liability is the total sum paid by the Company to the Free
 
 ---
 
-**16 · `indemnity` — "Indemnity" — position 160** *(legacy 8)*
+**18 · `indemnity` — "Indemnity" — top-level, position 80** *(legacy 8)*
 
 ```text
 The Company will, under this Agreement, save and hold harmless the Freelancer from any and all damages, liabilities, costs, losses, or expenses arising out of any claim, demand, or action by a third party as a result of the work outlined in the project scope of this Agreement that the Freelancer produced and delivered under this Agreement.
@@ -521,7 +663,16 @@ The Company will, under this Agreement, save and hold harmless the Freelancer fr
 
 ---
 
-**17 · `independent_contractor` — "Independent Contractor Status" — position 170** *(legacy 9. preamble)*
+**19 · `general` — "General" — top-level, position 90** *(legacy 9. heading)*
+
+```text
+```
+
+*(Heading-only parent — the empty body is allowed (parents may be heading-only). The legacy article-9 preamble is substantive, so it stays a first-class reviewable row: `independent_contractor`, below.)*
+
+---
+
+**20 · `independent_contractor` — "Independent Contractor Status" — under `general`, position 10** *(legacy 9. preamble)*
 
 ```text
 The Company and the Freelancer understand and agree expressly that the Freelancer is an independent contractor and nothing in this Agreement shall be construed in any way or manner to create between them a relationship of employer and employee, principal and agent, partners or any other relationship other than that of two independent parties contracting each other solely for the purpose of carrying out the provisions of this specific project scope and Agreement.
@@ -529,7 +680,7 @@ The Company and the Freelancer understand and agree expressly that the Freelance
 
 ---
 
-**18 · `governing_law` — "Governing Law and Dispute Resolution" — position 180** *(legacy 9.1)*
+**21 · `governing_law` — "Governing Law and Dispute Resolution" — under `general`, position 20** *(legacy 9.1)*
 
 ```text
 The Company and the Freelancer understand that the laws of {{legal_jurisdiction}} govern the rights and obligations of the Freelancer and the Company under this Agreement without regard to conflict of law provisions of the state.
@@ -539,7 +690,7 @@ The Company and the Freelancer understand that the laws of {{legal_jurisdiction}
 
 ---
 
-**19 · `notices` — "Notices" — position 190** *(legacy 9.2)*
+**22 · `notices` — "Notices" — under `general`, position 30** *(legacy 9.2)*
 
 ```text
 Both the Freelancer and the Company acknowledge and understand that all notices, messages, feedback, or requests sent to the other party shall always exist in writing and delivered by email or registered mail. Notices must be delivered to the party's address listed in this Agreement as well as on the Invoice.
@@ -547,7 +698,7 @@ Both the Freelancer and the Company acknowledge and understand that all notices,
 
 ---
 
-**20 · `severability` — "Severability" — position 200** *(legacy 9.3)*
+**23 · `severability` — "Severability" — under `general`, position 40** *(legacy 9.3)*
 
 ```text
 The Company and the Freelancer understand that if any one section or part of this Agreement is changed, disregarded, or otherwise in some way deemed unenforceable, the rest of the Agreement, in its entirety, remains enforceable. A flaw or loophole in one clause does not negate all clauses.
@@ -555,7 +706,7 @@ The Company and the Freelancer understand that if any one section or part of thi
 
 ---
 
-**21 · `entire_agreement` — "Entire Agreement" — position 210** *(legacy 9.4)*
+**24 · `entire_agreement` — "Entire Agreement" — under `general`, position 50** *(legacy 9.4)*
 
 ```text
 Both the Freelancer and the Company acknowledge and understand that this Agreement supersedes all other Agreements, both written and oral, between the Freelancer and the Company.
@@ -571,14 +722,22 @@ Every placeholder in both templates. **Source classes:** `catalog` = a `field_ke
 
 | placeholder | source | notes |
 |---|---|---|
-| `{{section_<key>}}` ×21 | column | `contract_sections.body`; `""` if deleted |
-| `{{section_<key>_title}}` ×21 | computed | `"<n>. " + contract_sections.title`, n from live position order |
-| `{{additional_sections}}` | generated | live sections not in the library, title + body, position order |
-| `{{payment_schedule}}` | generated | `payment_requests` where `status != 'void'`, fire order |
+| *(section pairs ×42 + `{{additional_sections}}`)* | — | **SUPERSEDED (v8.3.1, §2a)** — the body is BUILT from `contract_sections` rows (titles, bodies, computed tree numbers); no section placeholders exist in the template |
+| `{{contract_body}}` | — | the single body anchor token (§2a); deleted and replaced by the built body at render |
+| *(payment-schedule block)* | generated | builder-emitted inside the body (§2c) — `payment_requests` where `status != 'void'`, fire order; NOT a template token on the contract |
 | `{{project_scope}}` | catalog | `project_scope` |
 | `{{deliverables}}` | catalog | `deliverables` |
-| `{{work_start}}` | catalog | `work_start`; `jobs.work_start` is the frozen copy |
+| `{{work_start}}` | catalog | `work_start`; `jobs.work_start` is the frozen copy; prints `format_date` (§2b) |
 | `{{legal_jurisdiction}}` | catalog | `legal_jurisdiction` |
+| `{{net_payment_days}}` | catalog | terms variable, seeded default `7` — spelled "seven (7)" |
+| `{{late_fee}}` | catalog | terms variable, seeded default `15000` cents — `format_currency` |
+| `{{revision_day_rate}}` | catalog | terms variable, seeded default `43500` cents — `format_currency` |
+| `{{revision_hourly_rate}}` | catalog | terms variable, seeded default `8800` cents — `format_currency` |
+| `{{revision_hours_threshold}}` | catalog | terms variable, seeded default `3` — spelled |
+| `{{revision_window_hours}}` | catalog | terms variable, seeded default `24` — spelled |
+| `{{exclusivity_months}}` | catalog | terms variable, seeded default `3` — spelled |
+| `{{termination_notice_days}}` | catalog | terms variable, seeded default `7` — spelled |
+| `{{adjustment_window_days}}` | catalog | terms variable, seeded default `30` (E5; no legacy source) — spelled |
 | `{{subtotal}}` | catalog | projection of `jobs.total_cents` |
 | `{{discount}}` | catalog | projection of `jobs.discount_cents` |
 | `{{total_due}}` | catalog | projection of `total_cents − discount_cents` |
@@ -596,20 +755,22 @@ Every placeholder in both templates. **Source classes:** `catalog` = a `field_ke
 | `{{client_identity_line}}` | computed | name / title / business, empty parts + punctuation elided |
 | `{{client_address}}` | computed | the five address fields on one line, empties elided |
 | `{{contractor_legal_name}}` | catalog | ← `jobs.contractor_legal_name` |
-| `{{contract_number}}` | computed | `KON-` + `jobs.id` minus `job_` |
-| `{{effective_date}}` | column | `signatures(contractor).signed_date`; reused on regeneration |
-| `{{contractor_signed_date}}` | column | `signatures(contractor).signed_date` |
+| `{{contract_number}}` | computed | `CONTRACT-` + `jobs.id` minus `job_` (E6) |
+| `{{effective_date}}` | column | `signatures(contractor).signed_date`; stamped once at `approve-signature`; `""` on the review copy; reused on regeneration |
+| `{{contractor_signed_date}}` | column | `signatures(contractor).signed_date`; `""` on the review copy |
 | `{{client_signed_name}}` | column | `signatures(client).legal_name`; `""` on the review copy |
 | `{{client_signed_date}}` | column | `signatures(client).signed_date`; `""` on the review copy |
-| *(image)* `contractor-signature` | env | `replaceImage`, uri = `SIGNATURE_IMAGE_URL` |
+| *(image)* `contractor-signature` | env | `replaceImage`; blank PNG on the review render, `SIGNATURE_IMAGE_URL` on the signed render (§2f) |
+
+**Projection resolution (P6)**: projection keys have NO `contract_fields` row — the replacement-map/composition builder reads `project_title`←`jobs.title`, money←`jobs.total_cents`/`discount_cents`, `client_email`←`clients.email` directly; never go looking for rows that don't exist.
 
 ### Invoice
 
 | placeholder | source | notes |
 |---|---|---|
-| `{{invoice_number}}` | computed | `INV-<stem>-<payment_requests.position>` |
-| `{{invoice_date}}` | computed | generation date |
-| `{{contract_number}}` | computed | `KON-<stem>` |
+| `{{invoice_number}}` | computed | `INVOICE-<stem>-<payment_requests.position>` (E6) |
+| `{{invoice_date}}` | computed | generation date, America/New_York (P4) |
+| `{{contract_number}}` | computed | `CONTRACT-<stem>` |
 | `{{project_title}}` | catalog | projection of `jobs.title` |
 | `{{work_start}}` | catalog | `work_start` |
 | `{{payment_amount}}` | column | `payment_requests.amount_cents` |
@@ -629,7 +790,7 @@ Every placeholder in both templates. **Source classes:** `catalog` = a `field_ke
 | `{{client_*}}` (11 keys) | catalog | same identity set as the contract |
 | `{{contractor_legal_name}}` | catalog | ← `jobs.contractor_legal_name` |
 
-**Placeholders with no data source: none.** Every token above resolves. The two *legacy* values that have no v8 source — net payment terms in days and the late fee — are deliberately **not** placeholders: they are written as literal policy text in the `payment_system` body, and the question of whether they should become fields is open question 1 below.
+**Placeholders with no data source: none.** Every token above resolves. The legacy's net-payment-terms and late-fee literals are now the `{{net_payment_days}}` / `{{late_fee}}` terms fields (v8.3.1 extraction — §6.1 closed); no template-static policy values remain that a party could plausibly negotiate (the maximalist stop-line: a value the platform prints, not formulas/facts — pass-2 §7).
 
 ---
 
@@ -637,43 +798,43 @@ Every placeholder in both templates. **Source classes:** `catalog` = a `field_ke
 
 Route anything that turns into a schema or endpoint change through `REVERSE_GAPS.md`. **Sean answered the owner-call items 2026-07-24** — his overarching reframe: **every negotiable term is a STARTER DEFAULT (legacy values verbatim), never fixed policy** — which converts several "template-static" postures below into the terms-variable extraction (ROUND WORK #6 in the masthead).
 
-1. ✅ **Net payment terms + late fee — ANSWERED.** Starters = the legacy values (**7 days, $150.00**), and per Sean's reframe they become **negotiable terms variables with those starters**, not frozen prose — the extraction pass gives them their data-model home (per-contract override without touching code). *(The "a late fee that is only prose is never actually charged" flag stands — the extraction decides what the system does with the value beyond printing it.)*
+1. ✅ **Net payment terms + late fee — CLOSED by the v8.3.1 terms extraction**: `net_payment_days` + `late_fee` are catalog terms fields (defaults 7 / $150.00), tokenized in `payment_system`. The "a prose late fee is never charged" flag graduates: the values are now data with `requested_at` as the anchor — whether Slice 3 charges automatically vs. prints-and-reminds is a Slice-3 design input.
 
 2. ✅ **`jobs.work_end` — ANSWERED: option (a).** A completion target is just another milestone next to a paypoint; the `term` clause points at the schedule's final milestone; the orphan column stays unwritten. ((b)/(c) remain small future deltas.)
 
-3. ✅ **Revision rates — ANSWERED.** Legacy values confirmed as the starters ($435/day; $88/hour under three consecutive hours in 24h) — and per the reframe they ride the terms-variable extraction like the rest.
+3. ✅ **Revision rates — CLOSED by the extraction**: `revision_day_rate` / `revision_hourly_rate` / `revision_hours_threshold` are terms fields with the legacy starters — plus `revision_window_hours` (pass-2 D-4, reversing the earlier "definitional" exclusion) and the NEW `adjustment_window_days` (starter 30, E5).
 
 4. ✅ **Contractor contact email — ANSWERED: `sean@contract.august.style`** (the sending address — replies just work). Standing companion rule: every outbound platform email BCCs `sean@august.style` (transport-level, not a template concern).
 
-5. ✅ **Document number scheme — ANSWERED: keep `KON-<stem>` / `INV-<stem>-<position>`** (legacy-echoing prefixes confirmed; `position`, not the `pay_` id, is the human-facing suffix).
+5. ✅ **Document number scheme — the 2026-07-24 "keep `KON-`/`INV-`" answer is SUPERSEDED by E6 (Sean, 2026-07-28)**: the prefixes are **`CONTRACT-<stem>` / `INVOICE-<stem>-<position>`** (plainer; "KON" was a Stripe-sku-era artifact). Unchanged half: `position`, not the `pay_` id, stays the human-facing suffix.
 
-6. **Added sections land in an appendix, not in place** — a direct consequence of `replaceAllText` having no loop. The alternative is to give up per-section typography and render the **entire** contract body as one generated `{{contract_body}}` block (perfect ordering, uniform plain-text styling, no per-section Doc design). Recommendation stands: keep the 21 slots + appendix — **but the numbering contradiction with §2a and Sean's flat-vs-nested rendering call are ROUND WORK #1** (masthead); this question closes with that resolution.
+6. ✅ **Added-sections appendix — CLOSED by the builder model (v8.3.1, §2a)**: party-added sections print IN PLACE in tree order; the appendix, its numbering contradiction, and the flat-vs-nested question all vanish. The old "one generated `{{contract_body}}` block loses heading typography" objection is answered too — the built body IS one composed block, but with real named heading styles applied by `updateParagraphStyle`.
 
-7. **Deleted sections leave two empty paragraphs.** Cosmetic only. Removing them needs `documents.get` index math plus `deleteContentRange` — not worth it unless deletion turns out to be routine.
+7. ✅ **Deleted-section residue — CLOSED by the builder model (v8.3.1, §2a)**: the builder only emits live rows, so deletion leaves no residue; no index math needed.
 
-8. ✅ **Contractor pre-signed review copy — REVERSED (Sean, 2026-07-24): the contractor signs LAST.** See §2f — review copy carries a blank contractor block; the blank-image render mechanism + date semantics are ROUND WORK.
+8. ✅ **Contractor pre-signed review copy — RESOLVED: the contractor signs LAST, with admin verification (Sean 2026-07-24 + directive §I-2, 2026-07-28).** §2f carries the pinned sequence: blank-PNG review render, client signs (status stays `signing`), admin verifies, `approve-signature` stamps the one signed date (= the effective date) and sends the one combined email.
 
 9. **`documents.kind = 'balance'` is now unreachable.** No migration proposed — the CHECK simply admits a value nothing writes. Flagging so a future reader does not go looking for the code path.
 
-10. **Section bodies' stored form — pending CD's weigh-in** (markdown subset vs structured blocks; the ask is in `packet/brief.md` §9, pinned before the B/C/D loop closes). As authored, the library bodies are plain paragraphs with `-`-prefixed list lines; whatever form is pinned, the markdown→Docs formatting translation stays a Slice-2 deliverable (REVERSE_GAPS #4), and server-side token preservation is ROUND WORK #3.
+10. ✅ **Section bodies' stored form — CLOSED (Sean 2026-07-28, directive §I-3)**: the **markdown-subset text column stands** — document STRUCTURE lives in ROWS (the 2-tier `parent_key` tree), so bodies stay short formatted-prose-with-protected-tokens strings and the structured-blocks candidate is moot (its payoff — chunks that move as chunks — is delivered by rows). Rendering: the Slice-2 builder composes the body in TS (§2a; headings via `updateParagraphStyle`, list lines as composed `(i)` prefixes or `createParagraphBullets`). Server-side token preservation is §2g (incl. the one subset rule: no formatting marker may split a token). CD's weigh-in is no longer needed — the packet §9 entry and REVERSE_GAPS #4 close per pass-2 §8.
 
 ---
 
-## 7. Division of labor — the app inserts the text; Sean designs the look
+## 7. Division of labor — the app inserts the skeleton; Sean designs the look
 
-*(Rewritten 2026-07-24 — the earlier hand-transcription checklist was superseded: placeholder spelling is too load-bearing to trust to typing. Content is inserted programmatically; Sean's job is visual design only.)*
+*(Rewritten 2026-07-28 — shrunk to the built-body model (§2a): the contract template carries the FRAME plus one anchor; the 21 placeholder pairs are gone. The earlier hand-transcription checklist stays superseded: placeholder spelling is too load-bearing to trust to typing.)*
 
 Two Google Docs, created **through the app** — ✅ **already done (2026-07-22)**: both blank docs exist in `GOOGLE_APP_FOLDER_ID`, and their ids are recorded in `.env.reference` + seeded to all three Vercel scopes (`GOOGLE_TEMPLATE_CONTRACT_ID` / `GOOGLE_TEMPLATE_INVOICE_ID`). (`drive.file` only reaches app-created files — the legacy templates are unreachable, which is why the content is re-created rather than copied.)
 
 ### What the APP does (a one-time template-skeleton insertion, specced at Slice-2 detailing)
 
-- Inserts the **entire placeholder skeleton** into each blank doc via `batchUpdate` `insertText` requests — the static frame (title, preamble with `{{effective_date}}` / `{{client_identity_line}}` / `{{client_address}}` + the static contractor identity line, "The parties agree as follows:", signature block, footer), all 21 `{{section_<key>_title}}` + `{{section_<key>}}` pairs in §4 order, `{{payment_schedule}}` (exactly one occurrence, document level, Payment area), `{{additional_sections}}` (after the last section slot, before the signature block), and the invoice's full layout skeleton (header ids, the "Payment `{{payment_position}}` of `{{payment_count}}`" line, amount, identity blocks, itemization slot, totals block, `{{pay_url}}`).
-- Because the app writes every token from §5's key list, **placeholder spelling is exact by construction** — no hand-typed `{{client_adress_city}}` can exist. The skeleton-insert runs once per template and is verified by a `documents.get` read-back that diffs the found `{{…}}` set against §5 (any mismatch is a defect).
-- No clause numbers are inserted — numbering is rendered per §2a (as resolved by ROUND WORK #1).
+- **Contract**: inserts the static FRAME exactly per §2e-bis — title, preamble (with the §2e doc-level tokens), "The parties agree as follows:", then the single anchor token **`{{contract_body}}`** on its own body-styled paragraph, then the closing line, both signature blocks, and the footer. Page breaks around the body/signature seam are typed into the template (they survive `files.copy`; `insertPageBreak` stays available if Slice-2 detailing wants builder-side breaks). NO section placeholders, NO schedule token, NO clause numbers — the builder supplies the entire body at render (§2a).
+- **Invoice**: the full layout skeleton per §2e-bis's invoice frame — header ids, the "Payment `{{payment_position}}` of `{{payment_count}}`" line, amount, identity blocks, the `{{payment_schedule}}` itemization slot (the invoice keeps this token), totals block, `{{pay_url}}`.
+- Because the app writes every token from §5's key list, **placeholder spelling is exact by construction** — no hand-typed `{{client_adress_city}}` can exist. The skeleton-insert runs once per template and is verified by a `documents.get` read-back that diffs the found `{{…}}` set against §5's frame tokens + the `{{contract_body}}` anchor (any mismatch is a defect).
 
 ### What SEAN does (visual design only, in the Docs UI)
 
-- [ ] Page setup: typography, margins, header/footer; a heading style for clause titles, a body style for clause text; apply styles over the app-inserted skeleton (**style the slot, not the value** — a replaced token inherits the styling of the text it replaced; bold the placeholder if the value should print bold).
+- [ ] Page setup: typography, margins, header/footer — and the **named paragraph styles**: Sean styles **HEADING_1** (top-tier clause headings), **HEADING_2** (subsection headings), and **NORMAL_TEXT** (body) in the Docs UI; the builder applies them by `namedStyleType` (§2a), so "style the slot" becomes "style the named styles". Frame tokens still follow style-the-slot (a replaced token inherits the styling of the text it replaced; bold the placeholder if the value should print bold).
 - [ ] The **dummy signature image** (the one thing the API can't place well): Insert → Image in the contractor signature slot, sized exactly as the signature should print (source PNG is 375×100, transparent), then right-click → Alt text → **Description: `contractor-signature`** (exact, lowercase, no trailing space); it must be a real inline image and the only object with that alt text.
 - [ ] Visual QA against a preview render (the app can render a sample job into a copy so the layout is judged with real text — never edit the template's tokens while doing so).
 - [ ] Don't move/split tokens while styling: keep each `{{token}}` on one line, paste as plain text if pasting at all, and leave the templates untouched after design sign-off — every generation is a `files.copy` of these exact docs. (Repeating a token is fine — every occurrence gets filled.)
