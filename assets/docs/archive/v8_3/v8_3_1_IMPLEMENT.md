@@ -31,12 +31,12 @@ Sean's readable companion (click-paths + context) is `v8_3_0_SETUP.md` — the t
 **Open:**
 - [ ] **Google Places (New) API key** — GCP `contract-august-style`: enable billing + Places API (New), mint a referrer-restricted key (`contract.august.style/*` + `dev.contract.august.style/*`), quota-cap Autocomplete (~200/day) + budget alert, hand the key over → it gets recorded in `.env.reference` + seeded to all 3 Vercel scopes (name rows already exist in `.example.env`/`.env.reference`). **Due: before the B/C/D gate loop closes** (Phase 1.5 wires it). Click-path in `v8_3_0_SETUP.md` §1.
 - [ ] **CD track** — the aesthetic session (component-sheet flagship → `tokens.css` + `controls.html`) is Sean's parallel track and blocks nothing; **the packet is CD-READY as of 2026-07-24** (drift fixed) — hand over exactly the four `packet/` files when real surfaces begin. CD's §9 reverse-gap list comes back through `REVERSE_GAPS.md`.
-- [ ] **Section-body stored form — CD's weigh-in** (markdown subset vs structured blocks; the ask is written into `packet/brief.md` §9) — Sean relays CD's preference. **Due: pinned before the B/C/D loop closes** (angle D certifies the final seam).
+- ✅ **Section-body stored form — CLOSED (Sean 2026-07-28, directives §I-3; `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md`)**: the markdown-subset text column STANDS — document structure lives in ROWS (the 2-tier `parent_key` tree), so bodies stay short formatted-prose-with-protected-tokens strings. CD's weigh-in is no longer needed; the `packet/brief.md` §9 entry closes with the §D packet batch.
 - [ ] **Gate kick-offs** — Sean pastes each round's kick-off (angle A external/no-repo in Claude.ai; B/C/D as peer agents from a MAX-effort session). **Bites when `v8_3_1_REVIEW_PROMPTS.md` lands.**
 - [ ] **Stripe webhook endpoints (test AND live, by CLI, together)** — the exact `stripe webhook_endpoints create` invocations are written into Slice-3 detail; running them (API-key moment) is the human sitting. **Bites at Slice-3 detailing/build — listed here so it lives in ONE place.**
 
 **Done (no action):**
-- ✅ **Contract-terms answers (Sean, 2026-07-24)** — starter defaults = the legacy contract's values verbatim, all negotiable per contract (7-day net · $150 late fee · $435/day + $88/hr-under-3h revisions · `KON-`/`INV-` numbering); `work_end` = a milestone next to a paypoint (the Term clause points at the schedule's final milestone); **contractor signs LAST** (review copy carries a blank contractor block; the signed PDF emails together with the first invoice + first payment request); contractor email on documents = `sean@contract.august.style`; **every outbound platform email BCCs `sean@august.style`** (standing transport rule); notification fan-out = **one digest email per editing session** (exit or inactivity → auto-logout + send).
+- ✅ **Contract-terms answers (Sean, 2026-07-24)** — starter defaults = the legacy contract's values verbatim, all negotiable per contract (7-day net · $150 late fee · $435/day + $88/hr-under-3h revisions; the legacy `KON-`/`INV-` numbering was since re-pinned to `CONTRACT-<stem>` / `INVOICE-<stem>-<n>`, E6 2026-07-28); `work_end` = a milestone next to a paypoint (the Term clause points at the schedule's final milestone); **contractor signs LAST** (review copy carries a blank contractor block; the signed PDF emails together with the first invoice + first payment request); contractor email on documents = `sean@contract.august.style`; **every outbound platform email BCCs `sean@august.style`** (standing transport rule); notification fan-out = **one digest email per editing session** (exit or inactivity → auto-logout + send).
 - ✅ Legacy contract + invoice supplied (`OLD_BUILD_TEMPLATES/` — PDFs are the structural + textual ground truth; the contract text is the proven starting point, not to be rewritten).
 - ✅ Blank Google Docs created; ids recorded + seeded to all three Vercel scopes (2026-07-22).
 - ✅ DB keep-alive live (cron-only `main` prod deploy, `032a4eb`).
@@ -80,7 +80,7 @@ Five execution-boundary slices. **Slice 0 shipped**; **Slice 1 is the imminent s
 
 - **Slice 0 — Foundation.** ✅ **SHIPPED (2026-07-22)** — see § Foundation below.
 - **Slice 1 — Clients & negotiation.** Admin console + client portal: create client (auth user + temp password + `cus_` id + Stripe Customer), job creation (server-minted `job_` id, catalog-seeded fields + library-seeded sections), the field/section negotiation form with change-flags, the payment-schedule editor, notification emails (session-digest fan-out), both-agree → `agreed`; the CD integration lap when CD's `out/` returns.
-- **Slice 2 — Finalization, PDFs & signing.** Template content into the app-created Docs via `batchUpdate`; generation pipeline; signing activation → client typed-signature flow → contractor `replaceImage` automation (signs last) → signed PDF + first invoice + first payment request in one email.
+- **Slice 2 — Finalization, PDFs & signing.** The pass-2 §5 builder pipeline (TS-composed body into the `{{contract_body}}` anchor + the designed frame); signing activation → client typed-signature flow → **admin signature verification → `approve-signature`** (contractor `replaceImage` automation, signs last) → signed PDF + first invoice + first payment request in one email.
 - **Slice 3 — Payments.** Elements checkout (probe live bundle first), `payment_requests` lifecycle (date-cron firing + reminders + admin triggers), webhook (raw-body), receipts, completion.
 - **Slice 4 — Go-live & retirement.** Live Stripe keys in Production scope + live webhook secret; **preview protection STAYS OFF** (Sean's standing call — revisit only when the project is fully complete); final agentic end-to-end; promote dev→main; collect the legacy client's outstanding 2nd payment as the live test; archive the legacy repos + old Vercel project.
 
@@ -91,9 +91,9 @@ Five execution-boundary slices. **Slice 0 shipped**; **Slice 1 is the imminent s
 Slice 1 delivers the admin console + client portal for **client accounts + structured contract negotiation** (through `both agree → agreed`). The functionality-design passes settled the logic; the **Claude Design technical packet is CD-ready** (`packet/brief.md` is self-contained per CLAUDE_DESIGN_COLLAB v1.4.0 — CD reads ONLY the four packet files). **Two tracks run in parallel:** (a) the **CD mockup track** — the aesthetic anchor emerges from Sean's own CD session (component-sheet flagship), then CD builds surfaces against the pinned seam; (b) the **CC track** — this round details the phases below, runs the gate, and then a fresh orchestrator builds. They sync through `packet/data-flow.md` + `REVERSE_GAPS.md`. **The CC track never waits on the anchor or CD output** (only Phase 1.5 is gated on CD's return). **Build the backend only after the gate clears.**
 
 **Where the settled logic lives** (the passes are standing design records; the phases below are the executable spine):
-- `v8_3_0_DESIGN_PASS_PAYMENTS.md` · `v8_3_0_DESIGN_PASS_NEGOTIATION.md` (rationale + dispositions).
-- `packet/` — `brief.md` (CD's whole world) · `data-flow.md` (the seam: every envelope, line-for-line) · `contract-fields.catalog.md` (the 19-field catalog, Sean-revised) · `data.js` (the mock).
-- `REVERSE_GAPS.md` — the CD↔CC channel; its four seeded entries are reflected in the phases below (#1 per-row `pay_` ids: folded; #2 section soft-delete: deferred to Slice 2; #3 create-client full profile capture: folded, `update-client` deferred; #4 markdown subset + Docs translation: Slice-2 pass pins it, the Slice-1 editor designs to "formatted prose with protected tokens", stored form pending CD's weigh-in per § SETUP).
+- `v8_3_0_DESIGN_PASS_PAYMENTS.md` · `v8_3_0_DESIGN_PASS_NEGOTIATION.md` (rationale + dispositions) · **`v8_3_1_DESIGN_PASS_NEGOTIATION_2.md`** (Sean's 2026-07-28 directives: nested sections, done-making-edits, two-door variables, maximalist terms — folded below per its §8 ripple map).
+- `packet/` — `brief.md` (CD's whole world) · `data-flow.md` (the seam: every envelope, line-for-line) · `contract-fields.catalog.md` (the 28-field catalog, Sean-revised + the 2026-07-28 terms extension) · `data.js` (the mock).
+- `REVERSE_GAPS.md` — the CD↔CC channel; its four seeded entries are reflected in the phases below (#1 per-row `pay_` ids: folded; #2 section soft-delete: deferred to Slice 2; #3 create-client full profile capture: folded, `update-client` deferred; #4 markdown subset + Docs translation: **CLOSED** — the markdown-subset column stands, structure lives in the `parent_key` rows, the Slice-2 builder composes the body in TS; per § SETUP / pass-2 §8).
 
 **Settled decisions — payment-schedule authoring** (full rationale in the payments pass):
 - Order-free admin authoring on `/api/jobs`: `update` (money `total_cents`/`discount_cents`), `upsert-payment`, `delete-payment`; allowed in `{draft, negotiating, agreed}`, frozen at `signing`+.
@@ -102,40 +102,51 @@ Slice 1 delivers the admin console + client portal for **client accounts + struc
 - `position` is creation-order-only (server-assigned append `MAX+1`, never client-supplied, no user reorder) → the inline `unique(job_id, position)` is never transiently violated → NO deferrable-constraint migration.
 - First-payment firing (Slice 2 consumes it): order by `(kind='deposit') DESC, position ASC`; a future-dated first row waits for the cron. **Zero-net-owed is forbidden** at activation (`422 zero_net_owed`).
 
-**Settled decisions — negotiation / change-flag flow** (full rationale in the negotiation pass):
+**Settled decisions — negotiation / change-flag flow** (full rationale in the negotiation passes; pass 2 amendments marked):
 - A field's viewer-relative state is `pending_review_by` vs the viewer: settled / needs-my-review / awaiting-their-review; a counter-edit supersedes the pending review (no rigid turn-taking).
-- `update-fields` sets `updated_by=caller` + flips `pending_review_by=other` + one `field_changed` event per field; `mark-reviewed` clears only the caller's flags; projection keys reject writes (`400`); admin-only keys reject client writes (`403`).
-- **Stale-agree CLOSED**: `agreed ⟺` both parties have an `agreed` event postdating the last content change (the content-change set `{field_changed, section_added, section_changed, section_deleted, money_changed}`) AND zero live pending flags; `agree` rejects `409 must_review_first` if the caller still holds flags.
-- **Edit-lock**: writable in `draft` (admin) + `negotiating` (both); a write at `agreed` reverts `agreed → negotiating` (the owned **ninth transition** — both parties re-agree); `signing`+ hard-rejects — so PDFs always render a write-frozen, both-assented contract.
+- `update-fields` sets `updated_by=caller` + flips `pending_review_by=other` + one `field_changed` event per field; **`review-change` (pass 2 — replaces `mark-reviewed` on the wire)** carries two verbs: `approve` (byte-identical to the old mark-reviewed: clears only the caller's flags, silent skips) and `reject` (NEW — restores the pre-change state from the pending event run, flags the row back to its author). **Reasoning is REQUIRED on counter-edits and rejects** (`422 reasoning_required`; stored in the event payload, never a column). Projection keys reject writes (`400`); admin-only keys reject client writes (`403`).
+- **Nested sections (pass 2, §I-3)**: `contract_sections` is a 2-tier tree stored as ROWS — `parent_key` null = a top-level section, else the parent's key; sibling order `(position, section_key)` within a tier; numbering (`1.` / `1.1`) is COMPUTED from the tree, never stored. Per-row review flags apply at BOTH tiers. Requests carry INTENT (`parent_key` / `after_key`), never raw positions; the server places and silently re-spaces a full tier (re-spacing is order-preserving → NOT a content change). Parent deletes cascade to children in one `section_deleted` event. Sub-points are in-body list lines rendered `(i)/(ii)` — never rows.
+- **"Done making edits" (pass 2, §I-1)**: the wire action stays `agree`; the SURFACE language is "I'm done making edits" / "You're done — waiting on <other party>" / "Both parties are done — ready to finalize". The directed review list (approve / edit / reject per change) is a view over `pending_review_by` + the events feed; the "Are you still done making edits?" re-confirm is a re-`agree` driven by the `jobs.get` `agreement` block.
+- **Two-door variable editing (pass 2, §I-4 — a UI composition, ZERO new write paths)**: a values MODAL presents every negotiable number up front (admin: a job-creation wizard step, re-openable; client: on first contract open per the D-8 zero-events heuristic, re-openable) and the sections view carries every `{{field}}` as an inline value chip — BOTH doors submit through the normal `update-fields` / payment actions (confirm = a diff → one batch of CHANGED entries; zero changes = zero requests), so flags/events/reasoning/digest fire with no special-casing. The brief's Surface 3/5/6/7 rewrites carry the treatment (§D batch).
+- **Stale-agree CLOSED**: `agreed ⟺` both parties have an `agreed` event postdating the last content change (the content-change set — ONE definition in `events.ts`: `{field_changed, section_added, section_changed, section_deleted, money_changed, payment_upserted, payment_deleted, field_rejected, section_rejected}`, pass-2 §3.6 incl. E1) AND zero live pending flags; `agree` rejects `409 must_review_first` if the caller still holds flags.
+- **Edit-lock**: writable in `draft` (admin) + `negotiating` (both); a write at `agreed` reverts `agreed → negotiating` (the owned **ninth transition** — both parties re-agree; **schedule-row writes now revert too, E1**); `signing`+ hard-rejects — so PDFs always render a write-frozen, both-assented contract.
 - `open-to-client` is admin-only `draft → negotiating` + the invite email (a **plain login-page link** — no token, no magic link; credentials travel out-of-band); clients never see `draft` jobs. Section add/edit/delete uses the same flag/review mechanic.
-- **Contract-field catalog**: 19 keys in three classes — `stored` / `identity` (seeded from `clients`) / `projection` (read-only, no row seeded: money from `jobs`, `project_title`←`jobs.title`, `client_email`←`clients.email`). `packet/contract-fields.catalog.md` is authoritative.
+- **Contract-field catalog**: **28 keys** (19 original + the 9 pass-2 §7 terms rows, orders 230–310) in three classes — `stored` / `identity` (seeded from `clients`) / `projection` (read-only, no row seeded: money from `jobs`, `project_title`←`jobs.title`, `client_email`←`clients.email`). Terms rows carry a `default` column and seed WITH their starter value; the catalog gains the `number` field type. `packet/contract-fields.catalog.md` is authoritative.
 - **Notification fan-out (Sean 2026-07-24): one digest email per editing session** — a party's editing session closes on explicit exit OR an inactivity threshold that also logs them out; at close, the other party receives ONE "there are updates to review" email covering the session's changes. The serverless mechanism is specced in Phase 1.4.
 
 **Backend-needs folds** (implementation invariants from the passes): a single catalog-driven write-authorization helper (used by `update-fields` + the seeder); the seeder skips `class=projection` rows; `events.type` + the content-change set live in a shared constant; `jobs.update` (money) MUST emit `money_changed` and perform the revert; inbound-mail association + Stripe `receipt_email` use `clients.email`, never the `client_email` contract field; `create-client` captures `business`/`title`/`phone`/`address` for seed defaults. (Freeze-time text→typed-column canonicalization of `work_start`/`legal_jurisdiction` is Slice 2 — `work_end` no longer exists as a field; the orphan `jobs.work_end` column is left unwritten, Sean's option (a).)
 
-**New this round (Sean 2026-07-24) — the terms-variable layer**: contract terms are **negotiable starter defaults, never fixed policy text**. The detailing includes a terms-variable extraction pass over `OLD_BUILD_TEMPLATES/contract.pdf` — every variable a party might negotiate (net-payment days, late fee, revision rates, the post-handoff free-adjustment window, the exclusivity/maintenance period, out-of-scope rates, …) gets a data-model home + its legacy starter value; and the schema is made accommodating NOW for anchor-date tracking (e.g. the final-handoff date that starts the free-changes clock) even where the tracking mechanics land in Slice 2/3.
+**The terms-variable layer (Sean 2026-07-24; EXECUTED maximalist per §I-5, 2026-07-28)**: contract terms are **negotiable starter defaults, never fixed policy text**. The extraction pass over `OLD_BUILD_TEMPLATES/contract.pdf` ran under the maximalist lens (pass-2 §7): 9 terms fields landed (orders 230–310 — net-payment days `7`, late fee `15000`, revision day/hourly rates `43500`/`8800`, hours threshold `3`, exclusivity months `3`, termination notice days `7`, adjustment window days `30` [E5], revision window hours `24` [D-4]), all legacy-verbatim starters, all either-party-editable. Values considered and left as prose are named in pass-2 §7 (formulas, event-anchored durations, platform facts). Anchor-date accommodation (`jobs.handoff_at`, T9) stays routed to the Slice-2 migration.
 
 ### Slice 1 — PINNED SKELETON (the shared shapes every phase builds against; pinned before the fan-out)
 
 **File inventory (the Slice-1 delta; Vercel function count after Slice 1: 5 of 12 — `auth`, `jobs`, `email`, `health`, `google`):**
-- `api/jobs.ts` — NEW; 13 actions: `get` · `create` · `open-to-client` · `update` · `upsert-payment` · `delete-payment` · `update-fields` · `mark-reviewed` · `agree` · `add-section` · `update-section` · `delete-section` · `cancel`.
+- `api/jobs.ts` — NEW; **14 actions**: `get` · `list` · `create` · `open-to-client` · `update` · `upsert-payment` · `delete-payment` · `update-fields` · `review-change` · `agree` · `add-section` · `update-section` · `delete-section` · `cancel`. (`review-change` replaces the earlier `mark-reviewed`, pass-2 §3.3/D-7; `list` is the client-portal jobs index, ledger C1.)
 - `api/email.ts` — NEW; 1 action: `inbound` (machine-called; `x-inbound-secret` header).
-- `api/auth.ts` — EXTENDED; `me` (shipped) + `create-client` · `list-clients` · `get-client` · `change-password` · `reset-client-password`.
+- `api/auth.ts` — EXTENDED; `me` (shipped) + `create-client` · `list-clients` · `get-client` · `change-password` · `reset-client-password` · `end-session` (the session-close beacon — ratified home, Phase 1.4.e).
 - `api/google.ts` — EXTENDED; the admin-JWT gate lands on `auth`/`callback` (closing Slice 0's sanctioned mint-window exception).
-- `api/_lib/` — `supa.ts` EXTENDED (`requireAdmin`, `requireClient`, `requireJobAccess`; the `must_change_password` 403 gate) · NEW: `ids.ts`, `contract-fields.ts`, `contract-sections-library.ts`, `events.ts`, `money.ts`, `email.ts` (transport), `emails/` (`invite`, `change-review`, `contract-agreed`).
+- `api/_lib/` — `supa.ts` EXTENDED (`requireAdmin`, `requireClient`, `requireJobAccess`; the `must_change_password` 403 gate) · NEW: `ids.ts`, `contract-fields.ts`, `contract-sections-library.ts`, `events.ts`, `money.ts`, `email.ts` (transport), `digest.ts` (the session-digest sweep — shared by `auth.ts` + `health.ts`), `emails/` (`invite`, `change-review`, `contract-agreed`).
+- `api/health.ts` — REWRITTEN (keep-alive + the idle-gated digest sweep, Phase 1.4.e).
+- `scripts/gen-sections-library.mjs` — NEW (the section-library generator; emits `parent_key` per row; `contract-sections-library.ts` is its GENERATED artifact, never hand-typed).
+- Frontend integration modules (PORTABLE, CC-authored at Phase 1.5): `assets/js/api-client.js` (the ONE fetch path) · `assets/js/address-autocomplete.js` (Places wiring) · `assets/js/session.js` (inactivity auto-logout + the `end-session` beacon). The `assets/js/auth.js` one-line pretty-path fix (`/api/auth/me` → `?_action=me`) rides the `vercel.json` commit (Phase 1.4.f).
 - `cloudflare/email-worker.js` — NEW (deployed via `wrangler`, NOT a Vercel function; replaces Slice-0's plain-forward rule).
-- `vercel.json` — REWRITTEN (decision below). `supabase/migrations/` — ONE additive Slice-1 migration (SQL functions for the transaction story + the session-digest tracking columns; no table shape changes).
+- `vercel.json` — REWRITTEN (decision below). `supabase/migrations/` — ONE additive Slice-1 migration (SQL functions for the transaction story + the session-digest tracking columns; **table shape changes are exactly three additive nullable columns** — `jobs.admin_last_notified_at`, `jobs.client_last_notified_at`, and `contract_sections.parent_key` with its two constraints, pass-2 §1.1).
+- Slice-2 forward pin: `api/sign` (a Slice-2 file) gains **`approve-signature`** — the admin signature-verification step (pass-2 §6); named now so the owner table's row 6 has its owner on record.
 
-**Rewrite-map decision (closes gap 1.2) [decide-and-flag]:** the pretty-path REST rewrites are **RETIRED**. The pinned seam (`packet/data-flow.md`) and CD's brief both call `POST /api/<file>?_action=<name>` directly — the Slice-0 starting map's pretty paths (`/api/jobs/:id/fields` etc., only 2 of 13 jobs actions covered) are a contradictory second addressing scheme nothing uses. After Slice 1 `vercel.json` carries the cron block and NO API rewrites (the `/pay` page is a static file path, not a rewrite; Slice 3 revisits only if a real need appears — reversible). `CONTRACT_PAYMENTS.md`'s "pretty REST paths" line updates when this folds.
+**Rewrite-map decision (closes gap 1.2) [decide-and-flag]:** the pretty-path REST rewrites are **RETIRED**. The pinned seam (`packet/data-flow.md`) and CD's brief both call `POST /api/<file>?_action=<name>` directly — the Slice-0 starting map's pretty paths (`/api/jobs/:id/fields` etc., only 2 of 14 jobs actions covered) are a contradictory second addressing scheme nothing uses. After Slice 1 `vercel.json` carries the cron block and exactly ONE sanctioned rewrite — `/api/google/callback` → `/api/google?_action=callback` (E8, Sean 2026-07-28: the registered OAuth redirect URIs keep working, zero-risk, one line) — and no other API rewrites (the `/pay` page is a static file path, not a rewrite; Slice 3 revisits only if a real need appears — reversible). `CONTRACT_PAYMENTS.md`'s "pretty REST paths" line updates when this folds.
 
 **Canonical error envelope + table (the UI binds these literal strings — peers must NOT invent codes; a new need lands HERE first).** Every error response is `{ error: "<code>", ...detail }`:
 - **401 `unauthorized`** — missing/invalid JWT on any gated action; wrong/missing `x-inbound-secret` (email inbound); wrong `CRON_SECRET` (health).
 - **403 `admin_only`** — client calls an admin action · **403 `password_change_required`** — `must_change_password` true on anything except `me`/`change-password` · **403 `forbidden_field`** — client writes an admin-only key (detail: `{field_key}`).
 - **400 `projection_field`** — anyone writes a projection key (detail: `{field_key}`) · **400 `invalid_input`** — malformed/missing required params (detail: `{message}`).
 - **404 `not_found`** — nonexistent row, OTHER-TENANT row, or a client touching a `draft` job. **Tenant misses are 404, never 403 — existence-hiding is the rule** (a 403 would confirm the row exists).
-- **409 `must_be_draft`** (open-to-client on non-draft) · **409 `must_review_first`** (agree while holding flags; detail: `{pending:{fields,sections}}`) · **409 `row_not_pending`** (edit/delete a non-`pending` payment row) · **409 `duplicate_deposit`** (second `kind='deposit'` row) · **409 `not_cancellable`** (cancel on `complete`).
+- **409 `must_be_draft`** (open-to-client on non-draft) · **409 `must_review_first`** (agree while holding flags; detail: `{pending:{fields,sections}}`) · **409 `row_not_pending`** (edit/delete a non-`pending` payment row) · **409 `duplicate_deposit`** (second `kind='deposit'` row) · **409 `not_cancellable`** (cancel on `complete`) · **409 `email_in_use`** (create-client duplicate email — GoTrue duplicate OR a pre-existing `clients` row; ledger B2 — replaces Phase 1.1's provisional `400 invalid_input` mapping) · **409 `no_rejectable_change`** (`review-change` reject on a row not flagged for the caller / no pending change run; detail: `{kind, key}` — reject fails LOUD, unlike approve's silent skip; pass-2 D-3).
+- **422 `reasoning_required`** — counter-edit or reject without a non-empty `reasoning` (detail: `{kind, key}` / `{field_key}`; pass-2 D-2) · **422 `invalid_parent`** — nonexistent parent, depth-2 violation, self-parent, or demoting a parent that has children (detail: `{section_key?, parent_key}`; pass-2 D-1).
+- **422 token-preservation set** (ROUNDWORK Item 3 — these land WITH the §2g fold as Slice-1 `update-section`/`add-section` body validation): `token_syntax` (detail `{message}`) · `unknown_token` (detail `{tokens:[…]}`) · `required_token_missing` (detail `{section_key, missing:[…]}`).
 - **422** (Slice-2 activation set, named now so Slice 1 doesn't collide): `schedule_unbalanced` · `zero_net_owed` · `date_row_missing_due_date` · `required_fields_missing`.
 - **423 `edit_locked`** — any content/section/money write at `signing`+. ⚠️ Seam reconcile rides this pin: `packet/data-flow.md` currently says `423` for money-at-wrong-status but `409` for fields-at-`signing`+ — an internal inconsistency; the pinned rule is **423 for every edit-lock rejection**, and the packet line updates with this round (CD not yet building surfaces).
+- **500 `internal`** — `{ error: "internal" }`, NO detail (never leak a DB/upstream message to a client). The table's ONLY 5xx row; every per-handler top-level catch serializes exactly this (ledger B1 — all four backend peers require it).
+- **Table notes (pinned rulings):** re-cancel of an already-`cancelled` job is an **idempotent success**, never an error — no code exists for it by design (ledger B5; Phase 1.3's `cancel` + its verify assert exactly that). `agree` outside `{negotiating, agreed}` maps to **`423 edit_locked` at `signing`+** (the job is write-frozen) and **`400 invalid_input` at `draft`** (ledger B3; Phase 1.2 §1.2.6 implements exactly this).
 
 **Status-transition owner table (8 states, 9 transitions — ONE owner each; nothing else ever writes `jobs.status`):**
 
@@ -144,32 +155,32 @@ Slice 1 delivers the admin console + client portal for **client accounts + struc
 | 1 | (mint) → `draft` | `jobs create` |
 | 2 | `draft` → `negotiating` | `open-to-client` |
 | 3 | `negotiating` → `agreed` | `agree` (both parties' agrees postdate the last content change + zero pending flags) |
-| 4 | `agreed` → `negotiating` | ANY content write — `update-fields`, section add/update/delete, `update` (money) — the revert |
+| 4 | `agreed` → `negotiating` | ANY content write — `update-fields`, section add/update/delete, `review-change` reject, `update` (money), `upsert-payment`/`delete-payment` (E1) — the revert |
 | 5 | `agreed` → `signing` | `activate-signing` (Slice 2) |
-| 6 | `signing` → `signed` | signed-PDF generation (Slice 2) |
+| 6 | `signing` → `signed` | `approve-signature` (Slice 2 — the admin verification step applies the contractor signature, runs the signed render, and flips; pass-2 §6) |
 | 7 | `signed` → `active` | first `paid` (Slice 3 guarded mark-paid) |
 | 8 | `active` → `complete` | final `paid` (Slice 3; all-paid-wins: a one-row schedule goes `signed` → `complete` direct) |
 | 9 | any-except-`complete` → `cancelled` | `cancel` |
 
-**Transaction story (closes gap 1.3) [decide-and-flag]:** single-system compound writes go through **Postgres functions called via RPC** — atomic by construction: `create_job_with_seed` (job row + catalog field seeds + 21 section seeds + `job_created` event), `update_fields_tx` (N field rows + N events + the revert in one unit), `cancel_job_tx` (bulk-void + event + status). The cross-system **`create-client` cannot be a transaction** (Supabase Auth → `clients` row → Stripe): its ORDER is pinned as auth-user → clients-row → Stripe-customer, with **full compensation on failure** (a step-2 failure deletes the auth user; a step-3 failure deletes the clients row AND the auth user) so the unique email is never orphan-locked and a retry is always clean; the exact code + the residual-orphan probe are Phase 1.1's spec.
+**Transaction story (closes gap 1.3) [decide-and-flag, ratified 2026-07-28]:** single-system compound writes go through **Postgres functions called via RPC** — atomic by construction, SIX in the one Slice-1 migration: `create_job_with_seed` (job row + 23 catalog field seeds + 24 section seeds + `job_created` event), `update_fields_tx` (N field rows + N events + the revert in one unit), `section_write_tx` (section add/update/delete: intent-param placement, tier re-space, cascade delete, depth guard, event + revert — the peer-flagged fourth function, ratified), `review_reject_tx` (the pass-2 §3.3 reject: restore-from-run + flag flip + event + revert), `update_money_tx` (money write + `money_changed` + revert — ledger A6 RULING: adopted; the money write moves off Phase 1.3's row-update into the RPC for consistency with this very principle), `cancel_job_tx` (bulk-void + event + status). The cross-system **`create-client` cannot be a transaction** (Supabase Auth → `clients` row → Stripe): its ORDER is pinned as auth-user → clients-row → Stripe-customer, with **full compensation on failure** (a step-2 failure deletes the auth user; a step-3 failure deletes the clients row AND the auth user) so the unique email is never orphan-locked and a retry is always clean; the exact code + the residual-orphan probe are Phase 1.1's spec.
 
-**Session-digest mechanism (gap 1.5 policy is settled; the mechanism direction pinned here, exact spec in Phase 1.4):** change-review notifications send ONCE per editing session per party. Session close = explicit exit (a lightweight `end-session` beacon) OR frontend inactivity timeout (auto-logout + the same beacon); the daily cron is the belt-and-braces sweep for sessions that died beaconless. The digest covers this job's content events by the closing party since the recipient's last notification; the migration adds the minimal per-job/per-party `last_notified_at` tracking (Phase 1.4 pins the exact shape).
+**Session-digest mechanism (gap 1.5 policy is settled; the AUTHORED mechanism is Phase 1.4.e — this paragraph mirrors it):** change-review notifications send ONCE per editing session per party per job. Session close = explicit exit (the `end-session` beacon on `/api/auth`) OR frontend inactivity timeout (auto-logout + the same beacon); the daily cron sweep is the belt-and-braces for sessions that died beaconless, idle-gated so it never mid-session-fires. Tracking = `jobs.admin_last_notified_at` / `jobs.client_last_notified_at` (this migration); the sweep stamps to the newest COVERED event, send-then-stamp (at-least-once). **E9 pins (Sean 2026-07-28):** the **no-changes → NO-email invariant is load-bearing UX** — a party who changed nothing generates NO digest, and there is never a daily email for its own sake; during dev the mechanism is **beacon-only** (Vercel crons are production-only and prod is the frozen keep-alive deploy) with the sweep endpoint **directly testable** by driving `/api/health` by hand against the preview; at go-live the sweep **rides the EXISTING daily keep-alive cron** — no new infra, no `main` touch during dev.
 
 **Helper contracts (semantic pins — full TS signatures + file contents are each phase's spec):** `requireAdmin` = `requireUser` + role gate; `requireClient` = `requireUser` + `auth_user_id → clients` resolution + the `must_change_password` gate; `requireJobAccess(job_id)` = admin-any / client-own-non-draft with 404 existence-hiding; `mintId(prefix)` = Crockford alphabet `0123456789abcdefghjkmnpqrstvwxyz`, body length 14, CSPRNG, `<prefix>_<body>`, unique-violation retry (bounded); `CONTENT_CHANGE` + `appendEvent` + `lastContentChangeAt` in `events.ts` (ONE definition, imported everywhere); catalog write-auth in `contract-fields.ts` used by BOTH `update-fields` and the seeder; `sendEmail` in `email.ts` always BCCs `sean@august.style` and logs `email_log`.
 
 ### Slice 1 — the detailed phases (the executable spine; AUTHORED THIS ROUND)
 
-> **ASSEMBLED (2026-07-24) — RECONCILE PASS PENDING.** The six peer-authored phases below are spliced as delivered; every known cross-peer interface mismatch, canonical-table addition, inventory addition, and packet-edit item is enumerated in `v8_3_1_ASSEMBLY_LEDGER.md` — work that ledger to zero (then remove this banner) BEFORE the self-review loop and the gate. Each phase was written to Slice-0 density (exact file contents, exact commands with landmine-25 discipline, per-phase Verification, rollback notes) against the skeleton above. Ground truth for every phase: `packet/data-flow.md` line-for-line (CD builds against it), the two design passes, `supabase/migrations/20260722061452_v8_initial_schema.sql`, and the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
+> **RECONCILED (2026-07-28).** The fold landed: `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md` (its §8 ripple items 1–12) plus the assembly ledger's §A interface reconciles, §B canonical-table additions, and §C inventory additions are folded into the skeleton and phases below. The round record — what was reconciled and why — lives in `v8_3_1_ASSEMBLY_LEDGER.md`. Each phase stands at Slice-0 density (exact file contents, exact commands with landmine-25 discipline, per-phase Verification, rollback notes) against the skeleton above. Ground truth for every phase: `packet/data-flow.md` line-for-line (CD builds against it; the §D packet batch applies its pass-2 deltas), the design passes, `supabase/migrations/20260722061452_v8_initial_schema.sql`, and the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
 
 ### Phase 1.0 — `api/_lib` foundation (shared helpers; COMPLETE file contents)
 
-Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, runtime id minting, the 19-field catalog, the event vocabulary, the two computed money blocks, the Resend transport, the three Slice-1 email templates, and the 21-section prefab library. Every file below is written out COMPLETE — the builder creates each file with exactly these contents (no paraphrase, no "similar to"), commits per file, and runs § 1.0.9 Verification before moving to Phase 1.1.
+Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, runtime id minting, the 28-field catalog (19 + the pass-2 §7 terms rows), the event vocabulary, the two computed money blocks, the Resend transport, the three Slice-1 email templates, and the 24-row nested-section prefab library. Every file below is written out COMPLETE — the builder creates each file with exactly these contents (no paraphrase, no "similar to"), commits per file, and runs § 1.0.9 Verification before moving to Phase 1.1.
 
 **Boundary — what this phase does NOT touch:** `vercel.json` (Phase 1.4 owns the rewrite), the Slice-1 migration (the SQL transaction functions land with their owner phases: `create_job_with_seed`/`update_fields_tx` in 1.2, `cancel_job_tx` in 1.3, session-digest columns in 1.4), `api/auth.ts` (Phase 1.1), `api/jobs.ts` (1.2/1.3), `api/email.ts` + the worker (1.4), `api/google.ts`'s admin gate (wired by its owner phase using `requireAdmin` from here). Nothing in this phase writes `jobs.status` — the transition owner table stays intact by construction (these modules are gates, pure functions, and a transport).
 
 **Standing rules every file below obeys:**
 - **ESM truth (landmine 7 / Slice-0 Deviation #1):** every relative `api/**` import carries an explicit `.js` extension. The as-built `tsconfig.json` (`moduleResolution: "bundler"`) resolves `./x.js` to `./x.ts` — proven by the shipped `api/auth.ts`; no tsconfig change is needed or made.
-- **Error codes ONLY from the canonical table** (§ Slice 1 skeleton). Gate helpers return `GateFail` results that handlers serialize verbatim as `{ error: "<code>", ...detail }`. Infrastructure failures (a DB read erroring) THROW — the per-handler top-level catch owns the 5xx envelope (see Decisions surfaced: the canonical table has no 5xx row yet; that row must land in the table before Phase 1.1 writes its catch).
+- **Error codes ONLY from the canonical table** (§ Slice 1 skeleton). Gate helpers return `GateFail` results that handlers serialize verbatim as `{ error: "<code>", ...detail }`. Infrastructure failures (a DB read erroring) THROW — the per-handler top-level catch owns the 5xx envelope, serializing the table's `500 internal` (`{ error: "internal" }`, no detail — landed in the canonical table 2026-07-28, ledger B1).
 - **Money is integer cents** everywhere; no floats, no rounding.
 - **Zero new npm dependencies.** `fetch` is global on Node 24 (Vercel runtime) and Node ≥18 locally; ids use `node:crypto`. `package.json`/`package-lock.json` are untouched this phase.
 - **No credential ever appears in an email** — enforced at the type level (no template accepts a password-shaped parameter) and re-checked by a Verification grep.
@@ -181,7 +192,7 @@ Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, run
 |---|---|---|
 | `api/_lib/supa.ts` | EXTENDED (full replacement below) | `feat(slice1): supa.ts gates — requireAdmin/requireClient/requireJobAccess, canonical GateFail, 404 existence-hiding [phase 1.0]` |
 | `api/_lib/ids.ts` | NEW | `feat(slice1): ids.ts — runtime mkid port (Crockford 32, 14-char body, CSPRNG) + bounded pk-collision retry [phase 1.0]` |
-| `api/_lib/contract-fields.ts` | NEW | `feat(slice1): contract-fields.ts — the 19-field catalog, writeAuth, projection-skipping seedRows [phase 1.0]` |
+| `api/_lib/contract-fields.ts` | NEW | `feat(slice1): contract-fields.ts — the 28-field catalog (incl. 9 terms rows w/ defaults), writeAuth, projection-skipping seedRows [phase 1.0]` |
 | `api/_lib/events.ts` | NEW | `feat(slice1): events.ts — event vocabulary, CONTENT_CHANGE set, appendEvent, lastContentChangeAt [phase 1.0]` |
 | `api/_lib/money.ts` | NEW | `feat(slice1): money.ts — computeMoney + computeScheduleSummary, exact data-flow shapes [phase 1.0]` |
 | `api/_lib/email.ts` | NEW | `feat(slice1): email.ts — Resend REST transport, standing BCC, email_log on every send [phase 1.0]` |
@@ -189,7 +200,7 @@ Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, run
 | `api/_lib/emails/change-review.ts` | NEW | `feat(slice1): change-review digest template — variable-length session change list [phase 1.0]` |
 | `api/_lib/emails/contract-agreed.ts` | NEW | `feat(slice1): contract-agreed template — both-parties-agreed notice to admin [phase 1.0]` |
 | `scripts/gen-sections-library.mjs` | NEW | `feat(slice1): section-library generator — §4 addendum → TS module, byte-identical, --check mode [phase 1.0]` |
-| `api/_lib/contract-sections-library.ts` | NEW (**GENERATED — never hand-typed**) | `feat(slice1): contract-sections-library.ts — GENERATED from ADDENDUM_TEMPLATES §4 (21 entries) [phase 1.0]` |
+| `api/_lib/contract-sections-library.ts` | NEW (**GENERATED — never hand-typed**) | `feat(slice1): contract-sections-library.ts — GENERATED from ADDENDUM_TEMPLATES §4 (24 entries, 2-tier parent_key tree) [phase 1.0]` |
 | `.vercelignore` | one line appended (`scripts`) | `chore(slice1): keep scripts/ off the public static root (landmine 24) [phase 1.0]` |
 
 `_`-prefixed files/dirs in `api/` are excluded from the Vercel function count (landmine 6) — this phase adds **zero** function files; the count stays at 4 (`auth`, `health`, `google`, + `_lib` excluded) until Phase 1.2 adds `jobs`.
@@ -307,14 +318,18 @@ export async function requireUser(req: Req): Promise<AuthedUser | null> {
   };
 }
 
-// admin gate = requireUser + role. The must_change_password gate is enforced
-// uniformly (only me/change-password are exempt, and neither routes through here).
+// admin gate = requireUser + the blanket must_change_password PRE-GATE + role.
+// ORDERING IS PINNED (ledger A2 / Phase 1.1's gate-ordering pin): the flag check
+// fires BEFORE the role check — a flagged client calling an admin action gets
+// 403 password_change_required, not admin_only (the more actionable signal; the
+// canonical table's "anything except me/change-password" read literally). Only
+// me/change-password are exempt, and neither routes through here.
 export type AdminGate = { ok: true; user: AuthedUser } | GateFail;
 export async function requireAdmin(req: Req): Promise<AdminGate> {
   const user = await requireUser(req);
   if (!user) return fail(401, 'unauthorized');
-  if (user.role !== 'admin') return fail(403, 'admin_only');
   if (user.mustChangePassword) return fail(403, 'password_change_required');
+  if (user.role !== 'admin') return fail(403, 'admin_only');
   return { ok: true, user };
 }
 
@@ -450,31 +465,35 @@ export async function insertWithMintedId<T>(
 
 ---
 
-#### 1.0.3 `api/_lib/contract-fields.ts` — NEW (the 19-entry catalog + writeAuth + seedRows)
+#### 1.0.3 `api/_lib/contract-fields.ts` — NEW (the 28-entry catalog + writeAuth + seedRows)
 
-Mirrors `packet/contract-fields.catalog.md` EXACTLY — same order values, same `field_key`s, same label/type/class/edit/req columns (19 entries; 5 projections: `client_email`, `project_title`, `subtotal`, `discount`, `total_due`). This module is the **single write-authorization authority**: `update-fields` (Phase 1.2) authorizes every key through `writeAuth`, and the job-creation seeder builds its rows through `seedRows` — both read the same array, so the guard and the seeder cannot drift (negotiation pass, Backend Need 2).
+Mirrors `packet/contract-fields.catalog.md` EXACTLY — same order values, same `field_key`s, same label/type/class/edit/req columns (**28 entries** = the original 19 + the 9 pass-2 §7 terms rows at orders 230–310; still 5 projections: `client_email`, `project_title`, `subtotal`, `discount`, `total_due`). This module is the **single write-authorization authority**: `update-fields` (Phase 1.2) authorizes every key through `writeAuth`, and the job-creation seeder builds its rows through `seedRows` — both read the same array, so the guard and the seeder cannot drift (negotiation pass, Backend Need 2).
 
 - `writeAuth(field_key, role)` maps straight onto the canonical table: unknown key → `400 invalid_input` (detail `{message}`), any projection key from anyone → `400 projection_field` (detail `{field_key}`), an admin-only key from a client → `403 forbidden_field` (detail `{field_key}`).
-- `seedRows(job_id, client, contractor_legal_name?)` returns plain row objects for the `contract_fields` insert (Phase 1.2 passes them into the `create_job_with_seed` RPC as jsonb): one row per **stored + identity** entry (14 rows), identity values snapshotted from the `clients` row (`client_address_postal` ← `address.postal_code`), stored entries seeded `value: null`, and **NO row for any projection entry** (the seeder-skips-projections invariant). `updated_by`/`pending_review_by` are omitted → NULL (a freshly-seeded field is settled for both parties).
-- `contractor_legal_name` is identity-class but seeds from the JOB, not the client. The third parameter defaults to `CONTRACTOR_LEGAL_NAME_DEFAULT`, a constant that must equal the `jobs.contractor_legal_name` schema default in `supabase/migrations/20260722061452_v8_initial_schema.sql` — if that default ever changes, both change (flagged in a comment at the constant).
+- **Type validation note (pass-2 §7):** the catalog gains the `number` type. `number`-typed values are decimal strings (`"7"`, `"30"`); `money`-typed terms values are integer-cent strings (`"15000"`). Phase 1.2's `update-fields` validates the value shape alongside `writeAuth` (a non-numeric string on a number/money key → `400 invalid_input`); rendering (`format_count_legal` legal spell-outs, currency) is Slice-2 territory.
+- `seedRows(job_id, client)` returns plain row objects for the `contract_fields` insert (Phase 1.2 passes them into the `create_job_with_seed` RPC as jsonb): one row per **stored + identity** entry (**23 rows**), identity values snapshotted from the `clients` row (`client_address_postal` ← `address.postal_code`), stored entries seeded `value: entry.default ?? null` — **the 9 terms rows seed WITH their legacy-verbatim starters** (GOALS #6: negotiable starter defaults, never hardcoded policy) — and **NO row for any projection entry** (the seeder-skips-projections invariant). `updated_by`/`pending_review_by` are omitted → NULL (a freshly-seeded field is settled for both parties).
+- `contractor_legal_name` is identity-class but seeds from the JOB, not the client. **ONE home (ledger A7 RULING):** the seeder emits its row with `value: null` and `create_job_with_seed` fills it from the just-inserted job row's `contractor_legal_name` INSIDE the transaction (§1.2.0) — the schema default is the single source; no TS constant duplicates it.
 
 ```ts
 import type { ClientRow } from './supa.js';
 
 // ————————————————————————————————————————————————————————————————————————————
-// The 19-field contract catalog — MIRRORS packet/contract-fields.catalog.md
-// EXACTLY (order / field_key / label / type / class / edit / req). That file is
-// authoritative; any change lands THERE first, then here, then the frontend
-// mirror. Slice-2 template placeholders are {{field_key}} drawn from this list.
-// class: 'stored' = a normal contract_fields row · 'identity' = a row SEEDED
-// from the clients row at job creation (per-job legal snapshot) · 'projection'
-// = read-only, NO row seeded — rendered from jobs/clients at read time.
+// The 28-field contract catalog — MIRRORS packet/contract-fields.catalog.md
+// EXACTLY (order / field_key / label / type / class / edit / req / default).
+// That file is authoritative; any change lands THERE first, then here, then the
+// frontend mirror. Slice-2 template placeholders are {{field_key}} drawn from
+// this list. class: 'stored' = a normal contract_fields row · 'identity' = a
+// row SEEDED from the clients row at job creation (per-job legal snapshot) ·
+// 'projection' = read-only, NO row seeded — rendered from jobs/clients at read.
 // req = required to reach signing — validated at Slice-2 activate-signing ONLY.
+// default = the seed starter (terms rows only — legacy contract values
+// VERBATIM, pass-2 §7; 'number' defaults are decimal strings, 'money' defaults
+// are integer-cent strings). GOALS #6: starters, never hardcoded policy.
 // ————————————————————————————————————————————————————————————————————————————
 
 export type FieldClass = 'stored' | 'identity' | 'projection';
 export type FieldEdit = 'either-party' | 'admin-only' | 'read-only';
-export type FieldType = 'text' | 'email' | 'tel' | 'textarea' | 'date' | 'money';
+export type FieldType = 'text' | 'email' | 'tel' | 'textarea' | 'date' | 'money' | 'number';
 
 export interface CatalogEntry {
   order: number;
@@ -484,6 +503,7 @@ export interface CatalogEntry {
   class: FieldClass;
   edit: FieldEdit;
   req: boolean;
+  default?: string;   // seed starter — present on the 9 terms rows only
 }
 
 export const CONTRACT_FIELD_CATALOG: readonly CatalogEntry[] = [
@@ -505,7 +525,17 @@ export const CONTRACT_FIELD_CATALOG: readonly CatalogEntry[] = [
   { order: 180, field_key: 'legal_jurisdiction',     label: 'Governing-law jurisdiction',              type: 'text',     class: 'stored',     edit: 'either-party', req: true  },
   { order: 200, field_key: 'subtotal',               label: 'Subtotal (gross)',                        type: 'money',    class: 'projection', edit: 'read-only',    req: false },
   { order: 210, field_key: 'discount',               label: 'Discount',                                type: 'money',    class: 'projection', edit: 'read-only',    req: false },
-  { order: 220, field_key: 'total_due',              label: 'Total due (net owed)',                    type: 'money',    class: 'projection', edit: 'read-only',    req: false }
+  { order: 220, field_key: 'total_due',              label: 'Total due (net owed)',                    type: 'money',    class: 'projection', edit: 'read-only',    req: false },
+  // ——— The terms group (pass-2 §7; legacy contract values verbatim as starters) ———
+  { order: 230, field_key: 'net_payment_days',         label: 'Net payment window (days)',             type: 'number',   class: 'stored',     edit: 'either-party', req: true, default: '7'     },
+  { order: 240, field_key: 'late_fee',                 label: 'Late fee, per repeat window',           type: 'money',    class: 'stored',     edit: 'either-party', req: true, default: '15000' },
+  { order: 250, field_key: 'revision_day_rate',        label: 'Revision day rate',                     type: 'money',    class: 'stored',     edit: 'either-party', req: true, default: '43500' },
+  { order: 260, field_key: 'revision_hourly_rate',     label: 'Revision hourly rate',                  type: 'money',    class: 'stored',     edit: 'either-party', req: true, default: '8800'  },
+  { order: 270, field_key: 'revision_hours_threshold', label: 'Hourly-rate threshold (hours)',         type: 'number',   class: 'stored',     edit: 'either-party', req: true, default: '3'     },
+  { order: 280, field_key: 'exclusivity_months',       label: 'Exclusivity maintenance period (months)', type: 'number', class: 'stored',     edit: 'either-party', req: true, default: '3'     },
+  { order: 290, field_key: 'termination_notice_days',  label: 'Termination notice (days)',             type: 'number',   class: 'stored',     edit: 'either-party', req: true, default: '7'     },
+  { order: 300, field_key: 'adjustment_window_days',   label: 'Free-adjustment window (days)',         type: 'number',   class: 'stored',     edit: 'either-party', req: true, default: '30'    },  // E5: Sean 2026-07-28, no legacy source
+  { order: 310, field_key: 'revision_window_hours',    label: 'Revision session window (hours)',       type: 'number',   class: 'stored',     edit: 'either-party', req: true, default: '24'    }   // D-4: maximalist reversal of the old exclusion
 ];
 
 const BY_KEY: ReadonlyMap<string, CatalogEntry> =
@@ -513,6 +543,11 @@ const BY_KEY: ReadonlyMap<string, CatalogEntry> =
 
 export function catalogEntry(field_key: string): CatalogEntry | undefined {
   return BY_KEY.get(field_key);
+}
+
+// Catalog display order for envelope sorting (jobs.get serves fields catalog-ordered).
+export function catalogOrder(field_key: string): number {
+  return BY_KEY.get(field_key)?.order ?? Number.POSITIVE_INFINITY;
 }
 
 // The single catalog-driven write-authorization helper (negotiation pass,
@@ -541,11 +576,6 @@ export function writeAuth(field_key: string, role: 'admin' | 'client'): WriteAut
   return { ok: true, entry };
 }
 
-// MUST equal the jobs.contractor_legal_name default in
-// supabase/migrations/20260722061452_v8_initial_schema.sql — if that default
-// ever changes, change BOTH (the job row and this seed source).
-export const CONTRACTOR_LEGAL_NAME_DEFAULT = 'Sean August Horvath';
-
 export interface ContractFieldSeedRow {
   job_id: string;
   field_key: string;
@@ -555,15 +585,16 @@ export interface ContractFieldSeedRow {
 type ClientSeedSource = Pick<ClientRow, 'name' | 'business' | 'title' | 'phone' | 'address'>;
 
 // Job-creation seeder (consumed by Phase 1.2's create_job_with_seed RPC as a
-// jsonb array): one row per stored + identity entry — 14 rows; identity values
+// jsonb array): one row per stored + identity entry — 23 rows (13 identity/
+// stored originals + contractor_legal_name + 9 terms); identity values
 // snapshotted from the clients row (the per-job legal snapshot); stored entries
-// seed null; PROJECTION ENTRIES GET NO ROW (the load-bearing skip).
+// seed entry.default ?? null — the terms rows seed WITH their legacy starters
+// (GOALS #6); PROJECTION ENTRIES GET NO ROW (the load-bearing skip).
+// contractor_legal_name seeds null HERE — create_job_with_seed fills it from
+// the inserted job row's schema default inside the transaction (ledger A7:
+// ONE home for that default — the SQL schema).
 // updated_by / pending_review_by are omitted → NULL: freshly seeded = settled.
-export function seedRows(
-  job_id: string,
-  client: ClientSeedSource,
-  contractor_legal_name: string = CONTRACTOR_LEGAL_NAME_DEFAULT
-): ContractFieldSeedRow[] {
+export function seedRows(job_id: string, client: ClientSeedSource): ContractFieldSeedRow[] {
   const address = client.address ?? {};
   const identity: Record<string, string | null> = {
     client_name:            client.name ?? null,
@@ -575,14 +606,14 @@ export function seedRows(
     client_address_state:   address.state ?? null,
     client_address_postal:  address.postal_code ?? null,
     client_address_country: address.country ?? null,
-    contractor_legal_name
+    contractor_legal_name:  null            // filled in-tx from the job row (A7)
   };
   return CONTRACT_FIELD_CATALOG
     .filter((e) => e.class !== 'projection')
     .map((e) => ({
       job_id,
       field_key: e.field_key,
-      value: e.class === 'identity' ? (identity[e.field_key] ?? null) : null
+      value: e.class === 'identity' ? (identity[e.field_key] ?? null) : (e.default ?? null)
     }));
 }
 ```
@@ -593,7 +624,7 @@ export function seedRows(
 
 The ONE definition of the event-type vocabulary and the content-change set (negotiation pass, Backend Need 5 — producers and the agreement predicate import it; nothing redefines these strings anywhere else). `lastContentChangeAt` is the agree predicate's read: the newest content-change event's `created_at`, or `null` when none exist (the caller — Phase 1.2's `agree` — treats `null` as the job's creation time, per the pass §3).
 
-One deliberate delta, flagged (see Decisions surfaced): the vocabulary includes **`section_reviewed`**, which the negotiation pass §6 defines (mark-reviewed on a section must emit its own event type — emitting `field_reviewed` for a section would corrupt the feed) but which `packet/data-flow.md`'s vocabulary line omits. Review events are NOT in the content-change set either way, so the agree predicate is unaffected; the packet line should ride the same seam-reconcile the 423 pin is riding.
+The vocabulary is **15 types**: it includes **`section_reviewed`** (negotiation pass §6 — review-change approve on a section must emit its own event type; emitting `field_reviewed` for a section would corrupt the feed) plus the two pass-2 reject types **`field_rejected`**/**`section_rejected`**. `packet/data-flow.md`'s vocabulary line gains all three via the §D packet batch (ledger D3). Review (approve) events are NOT in the content-change set; the two reject events ARE (they change the contract text back — pass-2 §3.6).
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -604,14 +635,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // functions' TS callers) and consumers (the agree predicate, the change feed,
 // the session digest) import from HERE — never restate the strings.
 // events.type has no DB enum by design; this const IS the enforcement.
-// Canonical payload shapes (negotiation pass §2):
-//   field_changed     { field_key, old_value, new_value, pending_review_by }
+// Canonical payload shapes (negotiation pass §2; pass-2 §1/§3 additions marked):
+//   field_changed     { field_key, old_value, new_value, pending_review_by, reasoning? }
 //   field_reviewed    { field_key, reviewed_change_by, value }
-//   section_added     { section_key, title, position }
-//   section_changed   { section_key, old_title?, new_title?, old_body?, new_body? }
-//   section_deleted   { section_key, title, position, body_snapshot }
+//   field_rejected    { field_key, rejected_value, restored_value, reasoning, rejected_change_by }   // pass-2 §3.3
+//   section_added     { section_key, parent_key, title, position }
+//   section_changed   { section_key, old_title?, new_title?, old_body?, new_body?,
+//                       old_position?, new_position?, old_parent_key?, new_parent_key?, reasoning? }
+//   section_deleted   { section_key, parent_key, title, position, body_snapshot,
+//                       children: [ { section_key, position, title, body } ] }   // [] for childless
 //   section_reviewed  { section_key, reviewed_change_by }
-//   money_changed     { old_total_cents, new_total_cents, old_discount_cents, new_discount_cents }
+//   section_rejected  { section_key, reasoning, rejected_change_by,
+//                       restored: {title, body, position, parent_key} | null,
+//                       deleted: boolean, body_snapshot? }                        // pass-2 §3.3
+//   money_changed     { old: {total_cents, discount_cents}, new: {total_cents, discount_cents} }
 //   payment_upserted / payment_deleted   { …before/after row snapshot… }
 //   agreed            {}
 //   opened_to_client  {}
@@ -624,10 +661,12 @@ export const EVENT_TYPES = [
   'opened_to_client',
   'field_changed',
   'field_reviewed',
+  'field_rejected',     // pass-2 §3.3 — the reject response (a content change)
   'section_added',
   'section_changed',
   'section_deleted',
-  'section_reviewed',   // pass §6; absent from data-flow.md's vocabulary line — flagged for the seam reconcile
+  'section_reviewed',   // pass §6; joins data-flow.md's vocabulary via the §D packet batch
+  'section_rejected',   // pass-2 §3.3 — the reject response (a content change)
   'money_changed',
   'payment_upserted',
   'payment_deleted',
@@ -640,14 +679,22 @@ export type EventActor = 'admin' | 'client' | 'system';
 
 // The content-change set: events that count as a substantive change of the
 // contract. LOAD-BEARING for the agree predicate (an agree must postdate the
-// newest of these) and for the agreed → negotiating revert. Reviews/agrees/
-// status changes are NOT content changes.
+// newest of these), for the agreed → negotiating revert, AND for the session
+// digest (it queries `in CONTENT_CHANGE`). Pass-2 §3.6 is THE definition:
+// payment_upserted/payment_deleted join per E1 (the schedule prints in the
+// signed contract — a re-split after both are done must revert agreement);
+// field_rejected/section_rejected join because a reject changes the contract
+// text BACK. Reviews (approve)/agrees/status changes are NOT content changes.
 export const CONTENT_CHANGE = [
   'field_changed',
   'section_added',
   'section_changed',
   'section_deleted',
-  'money_changed'
+  'money_changed',
+  'payment_upserted',
+  'payment_deleted',
+  'field_rejected',
+  'section_rejected'
 ] as const satisfies readonly EventType[];
 export const CONTENT_CHANGE_SET: ReadonlySet<string> = new Set(CONTENT_CHANGE);
 
@@ -661,10 +708,11 @@ export interface EventRow {
 }
 
 // Append one event; returns the inserted row (handlers embed it in responses —
-// update-fields/mark-reviewed echo their events per the seam envelopes).
-// NOTE: the compound writes (create/update-fields/cancel) append their events
-// INSIDE their SQL transaction functions; this helper is for the single-write
-// actions (open-to-client, agree, upsert/delete-payment, mark-reviewed, …).
+// update-fields/review-change echo their events per the seam envelopes).
+// NOTE: the compound writes (create/update-fields/sections/reject/money/cancel)
+// append their events INSIDE their SQL transaction functions; this helper is for
+// the single-write actions (open-to-client, agree, upsert/delete-payment,
+// review-change approve, …).
 export async function appendEvent(
   db: SupabaseClient,
   e: { job_id: string; actor: EventActor; type: EventType; payload?: Record<string, unknown> }
@@ -788,7 +836,8 @@ The single module that talks to an email provider (locked decision 4 — swappin
 
 - **Payload verified against live Resend docs 2026-07-24** (resend.com/docs/api-reference/emails/send-email): `POST https://api.resend.com/emails`, `Authorization: Bearer <RESEND_API_KEY>`; body fields `from` (string, `Name <email>` allowed), `to` (string | string[], ≤50), `bcc` (string | string[]), `subject`, `html`, `text`, `attachments: [{ filename, content, content_type? }]` with `content` as a base64 string; **40MB cap per email after base64** (so Google's 10MB export cap stays the binding constraint, landmine 11/13); success returns `{ "id": "…" }`. This closes the IMPLEMENT's "Resend payload" execution-time verify.
 - **From = `EMAIL_FROM`** (env, seeded Slice 0 — `sean@contract.august.style`), used verbatim in the payload and recorded verbatim as `email_log.from_addr`.
-- **Every send BCCs `sean@august.style`** — the standing transport rule (Sean 2026-07-24), applied HERE, never per-template.
+- **Every send BCCs `sean@august.style`** — the standing transport rule (Sean 2026-07-24), applied HERE, never per-template. **One exception (ledger A8 RULING): when the To address IS the standing BCC** (admin-facing sends — `contract_agreed`, admin digests), **the duplicate BCC is suppressed** — Sean gets the message once, as the recipient.
+- **`ADMIN_NOTIFY_EMAIL = 'sean@august.style'` lives HERE (ledger A8 RULING)** — the To for every admin-facing notification; Phases 1.2 (`contract_agreed`) and 1.4 (admin digests) import it. Never the contract subdomain: a subdomain To would self-loop through our own inbound Email Worker.
 - **Every send writes `email_log`** — success or failure: `direction:'out'`, `from_addr`, `to_addr`, `subject`, `template_key`, `message_id` (null on failure), `status` (`sent`/`error`), failure detail in `payload`. A failed **log write** never masks the send result (logged to console, send result still returned).
 - `sendEmail` **never throws**: an email failure must not 500 an action that already committed its DB writes (e.g. `open-to-client` has flipped status before the invite sends). Handlers surface the returned `message_id` (null on failure) in their seam envelopes.
 - `requestBaseUrl(req)` — the link-base helper for invite/digest emails: `https://` + the request's `x-forwarded-host` (fallback `host`). On the dev preview this yields `https://dev.contract.august.style` (landmine 16 — no dev-phase email may point at production) and at go-live it yields production with zero code change. No `APP_BASE_URL` env var exists; this derivation is the decide-and-flag resolution (see Decisions surfaced). [needs-verify: Vercel populating `x-forwarded-host` with the requested alias domain — confirm on the first deployed send.]
@@ -815,6 +864,13 @@ import type { Req } from './supa.js';
 
 const RESEND_ENDPOINT = 'https://api.resend.com/emails';
 export const STANDING_BCC = 'sean@august.style';
+
+// Admin-facing sends (contract_agreed, admin digests) go To this address —
+// sean@august.style directly, NEVER sean@contract.august.style (a subdomain To
+// would self-loop through our own inbound Email Worker). Ledger A8 RULING: this
+// const lives HERE; Phases 1.2/1.4 import it. When To == STANDING_BCC the
+// duplicate BCC is suppressed in sendEmail below.
+export const ADMIN_NOTIFY_EMAIL = 'sean@august.style';
 
 // Slice-1 keys; later slices extend this union (payment_request, receipt, …).
 export type TemplateKey = 'invite' | 'change_review' | 'contract_agreed';
@@ -864,7 +920,8 @@ export async function sendEmail(args: SendArgs): Promise<SendResult> {
         body: JSON.stringify({
           from,
           to: [args.to],
-          bcc: [STANDING_BCC],
+          // Standing BCC — suppressed when To IS the BCC address (A8: no duplicate).
+          ...(args.to === STANDING_BCC ? {} : { bcc: [STANDING_BCC] }),
           subject: args.subject,
           html: args.html,
           text: args.text,
@@ -1002,7 +1059,7 @@ Sign in with this email address. Your password was provided to you directly — 
 }
 ```
 
-**`api/_lib/emails/change-review.ts`** — the session DIGEST (Sean 2026-07-24: ONE email per editing session, never per-edit). Phase 1.4's digest mechanism composes the variable-length `changes[]` from the closing party's session events (its label conventions: fields → the catalog `label` + a truncated old→new; sections → `Section "<title>" edited/added/removed`; money → `Payment terms updated`); this module just renders whatever list it's handed — it works for 1 change or 40.
+**`api/_lib/emails/change-review.ts`** — the session DIGEST (Sean 2026-07-24: ONE email per editing session, never per-edit). Phase 1.4's digest mechanism composes the variable-length `changes[]` from the closing party's session events (its label conventions: fields → the catalog `label` + a truncated old→new; sections → `Section "<title>" edited/added/removed`; money → `Payment terms updated`; schedule rows → `Payment schedule updated`; rejects → `"<label>" change rejected`); this module just renders whatever list it's handed — it works for 1 change or 40. **Pass-2 §3.2/ripple 11: each change renders WITH its author's `reasoning` line when present** — the digest email is the out-of-app face of the directed review list.
 
 ```ts
 // ————————————————————————————————————————————————————————————————————————————
@@ -1013,8 +1070,10 @@ Sign in with this email address. Your password was provided to you directly — 
 // ————————————————————————————————————————————————————————————————————————————
 
 export interface DigestChange {
-  label: string;     // e.g. 'Work start date' · 'Section "Revisions" edited' · 'Payment terms updated'
-  detail?: string;   // optional one-liner, e.g. '2026-08-01 → 2026-08-15'
+  label: string;       // e.g. 'Work start date' · 'Section "Revisions" edited' · 'Payment terms updated'
+  detail?: string;     // optional one-liner, e.g. '2026-08-01 → 2026-08-15'
+  reasoning?: string;  // the author's reasoning (counter-edits/rejects carry it — pass-2 §3.3);
+                       // rendered verbatim-escaped as its own line under the change
 }
 
 export interface ChangeReviewParams {
@@ -1070,6 +1129,8 @@ export function changeReviewEmail(p: ChangeReviewParams): { subject: string; htm
   const rows = p.changes.map((c) => `<tr>
   <td style="padding:10px 0;border-top:1px solid #e3e0da;font-family:${FONT};font-size:15px;line-height:1.5;color:#1a1a18;">${esc(c.label)}${
     c.detail ? `<br><span style="font-size:13px;color:#6b6a66;">${esc(c.detail)}</span>` : ''
+  }${
+    c.reasoning ? `<br><span style="font-size:13px;color:#6b6a66;font-style:italic;">&ldquo;${esc(c.reasoning)}&rdquo;</span>` : ''
   }</td></tr>`).join('');
   const html = shell(subject, `${p.counterparty_name} updated the contract — review the ${noun} when you're ready.`, `
 <h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">Updates to review</h1>
@@ -1077,16 +1138,16 @@ export function changeReviewEmail(p: ChangeReviewParams): { subject: string; htm
 <p style="${P}">${esc(p.counterparty_name)} made ${n} ${noun} to <strong>${esc(p.job_title)}</strong>:</p>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 8px;">${rows}</table>
 ${button(p.portal_url, `Review the ${noun}`)}
-<p style="${P_MUTED}">Open each flagged item and mark it reviewed &mdash; or edit it further if it isn&#39;t right yet. The contract is only final once you&#39;ve both agreed to the same version.</p>`);
+<p style="${P_MUTED}">For each change you can approve it, edit it further (with a short note on why), or reject it to restore the previous wording. The contract is only final once you&#39;re both done making edits on the same version.</p>`);
   const text = `Hi ${p.recipient_name},
 
 ${p.counterparty_name} made ${n} ${noun} to "${p.job_title}":
 
-${p.changes.map((c) => `- ${c.label}${c.detail ? ` (${c.detail})` : ''}`).join('\n')}
+${p.changes.map((c) => `- ${c.label}${c.detail ? ` (${c.detail})` : ''}${c.reasoning ? `\n  "${c.reasoning}"` : ''}`).join('\n')}
 
 Review the ${noun}: ${p.portal_url}
 
-Open each flagged item and mark it reviewed — or edit it further if it isn't right yet. The contract is only final once you've both agreed to the same version.
+For each change you can approve it, edit it further (with a short note on why), or reject it to restore the previous wording. The contract is only final once you're both done making edits on the same version.
 
 — Sean August Horvath · sean@contract.august.style`;
   return { subject, html, text };
@@ -1169,9 +1230,9 @@ Open the job: ${p.job_url}
 
 #### 1.0.8 `api/_lib/contract-sections-library.ts` — GENERATED from ADDENDUM_TEMPLATES §4 (never hand-typed)
 
-**The no-drift rule (mechanical, both directions):** the 21 section bodies live in ONE authoritative place — `assets/docs/archive/v8_3/v8_3_1_ADDENDUM_TEMPLATES.md` §4 (the gate-reviewable artifact). The TS module is a **generated artifact**: the builder runs `scripts/gen-sections-library.mjs`, which parses §4's entry headers (`**<n> · \`<key>\` — "<title>" — position <pos>**`) and their ```` ```text ```` fences, asserts the structure (exactly 21 entries, sequential ordinals, unique keys, strictly ascending positions, bodies free of backtick/`${`/backslash so a template literal is byte-identical), and emits the module deterministically. **Nobody ever retypes a body** — a hand-typed `{{client_adress_city}}`-class drift is structurally impossible. Verification runs the same script with `--check`, which regenerates in-memory and byte-diffs against the committed file (drift → exit 1). If §4 ever changes (e.g. ROUND WORK #6's terms-variable extraction lands), the flow is: edit §4 → re-run the generator → commit both together.
+**The no-drift rule (mechanical, both directions):** the **24 section rows** (the pass-2 §2 restructure: the legacy tree — 3 NEW parent rows carrying the article headings + the 21 original keys, with the `scope`/`ownership` preamble splits) live in ONE authoritative place — `assets/docs/archive/v8_3/v8_3_1_ADDENDUM_TEMPLATES.md` §4 (the gate-reviewable artifact). The TS module is a **generated artifact**: the builder runs `scripts/gen-sections-library.mjs`, which parses §4's entry headers (`**<n> · \`<key>\` — "<title>" — top-level, position <pos>**` for top-level rows; `**<n> · \`<key>\` — "<title>" — under \`<parent_key>\`, position <pos>**` for subsections — §4's as-folded header format) and their ```` ```text ```` fences, asserts the structure (exactly 24 entries, sequential ordinals, unique keys, strictly ascending positions WITHIN each tier, every `parent_key` naming a top-level entry — the depth-2 self-check, pass-2 §1.1 — and bodies free of backtick/`${`/backslash so a template literal is byte-identical), and emits the module deterministically — **`parent_key` emitted per row** (ledger C4). **Nobody ever retypes a body** — a hand-typed `{{client_adress_city}}`-class drift is structurally impossible. Verification runs the same script with `--check`, which regenerates in-memory and byte-diffs against the committed file (drift → exit 1). If §4 ever changes, the flow is: edit §4 → re-run the generator → commit both together.
 
-**Extraction rule (byte-exact):** each entry's `body` = the exact interior of its §4 ```` ```text ```` fence — LF line endings, everything between the line after the opening fence and the line before the closing fence, **no trailing newline**. Titles/keys/positions come from the entry header line (which matches the §2a table). The seeder writes `body` verbatim into `contract_sections.body`; a never-edited job renders exactly §4's words (addendum §4 preamble). The stored-form question (markdown subset vs structured blocks, pending CD's weigh-in per § SETUP) does not move this phase: the bodies are seeded byte-identical regardless, and any future stored-form transform would be a deliberate §4-first change.
+**Extraction rule (byte-exact):** each entry's `body` = the exact interior of its §4 ```` ```text ```` fence — LF line endings, everything between the line after the opening fence and the line before the closing fence, **no trailing newline**. An EMPTY body is legal for parent rows only (`general` is heading-only by design — pass-2 §2; the generator enforces "empty ⇒ parent row"). Titles/keys/positions come from the entry header line (which matches the §2a table). The seeder writes `body` verbatim into `contract_sections.body`; a never-edited job renders exactly §4's words (addendum §4 preamble). The stored form is SETTLED (pass-2 / §I-3): a markdown-subset text column — structure lives in the `parent_key` rows; bodies are seeded byte-identical.
 
 **`scripts/gen-sections-library.mjs`** (plain `.mjs` — runs on any Node ≥18, no TS loader needed; committed to the repo; `scripts` is appended to `.vercelignore` so it never reaches the public static root, landmine 24):
 
@@ -1200,11 +1261,13 @@ if (start === -1 || end === -1 || end <= start) {
 }
 const s4 = md.slice(start, end);
 
-const entryRe = /^\*\*(\d+) · `([a-z_]+)` — "(.+?)" — position (\d+)\*\*/gm;
+// Header forms (§4 as-folded, 2026-07-28): top-level rows read `— top-level, position <n>`;
+// subsections read `— under \`<parent_key>\`, position <n>` (pass-2 §2's 24-row tree).
+const entryRe = /^\*\*(\d+) · `([a-z_]+)` — "(.+?)" — (?:top-level|under `([a-z_]+)`), position (\d+)\*\*/gm;
 const entries = [];
 let m;
 while ((m = entryRe.exec(s4)) !== null) {
-  const [, ordinal, key, title, position] = m;
+  const [, ordinal, key, title, parent, position] = m;  // parent captures before position in the as-folded header form
   const fenceOpen = s4.indexOf('```text\n', m.index);
   if (fenceOpen === -1) {
     // plain concatenation — a template literal could not contain the ``` sequence
@@ -1218,35 +1281,55 @@ while ((m = entryRe.exec(s4)) !== null) {
     process.exit(1);
   }
   const body = s4.slice(bodyStart, fenceClose); // exact interior, LF endings, no trailing newline
-  if (body.length === 0) {
-    console.error(`FAIL: empty body for ${key}`);
-    process.exit(1);
-  }
   for (const [bad, name] of [['`', 'backtick'], ['${', 'dollar-brace'], ['\\', 'backslash']]) {
     if (body.includes(bad)) {
       console.error(`FAIL: ${key} body contains a ${name} — a template literal would not be byte-identical; resolve in §4 or extend this emitter deliberately`);
       process.exit(1);
     }
   }
-  entries.push({ ordinal: Number(ordinal), section_key: key, position: Number(position), title, body });
+  entries.push({ ordinal: Number(ordinal), section_key: key, parent_key: parent ?? null,
+                 position: Number(position), title, body });
 }
 
 // Structural assertions — fail loudly rather than emit a wrong library.
-if (entries.length !== 21) {
-  console.error(`FAIL: expected 21 entries, found ${entries.length}`);
+if (entries.length !== 24) {
+  console.error(`FAIL: expected 24 entries, found ${entries.length}`);
   process.exit(1);
 }
 entries.forEach((e, i) => {
   if (e.ordinal !== i + 1) { console.error(`FAIL: ordinal gap at ${e.section_key}`); process.exit(1); }
 });
-if (new Set(entries.map((e) => e.section_key)).size !== 21) {
+if (new Set(entries.map((e) => e.section_key)).size !== 24) {
   console.error('FAIL: duplicate section_key');
   process.exit(1);
 }
-for (let i = 1; i < entries.length; i++) {
-  if (entries[i].position <= entries[i - 1].position) {
-    console.error('FAIL: positions not strictly ascending');
+const byKey = new Map(entries.map((e) => [e.section_key, e]));
+const parentKeys = new Set(entries.map((e) => e.parent_key).filter(Boolean));
+for (const e of entries) {
+  // Depth-2 self-check (pass-2 §1.1): a parent_key must name a TOP-LEVEL entry.
+  if (e.parent_key) {
+    const p = byKey.get(e.parent_key);
+    if (!p) { console.error(`FAIL: ${e.section_key} names unknown parent ${e.parent_key}`); process.exit(1); }
+    if (p.parent_key !== null) { console.error(`FAIL: depth-2 violation — ${e.section_key}'s parent ${e.parent_key} is itself a subsection`); process.exit(1); }
+  }
+  // Empty bodies are legal ONLY for heading-only parent rows (pass-2 §2: `general`).
+  if (e.body.length === 0 && !parentKeys.has(e.section_key)) {
+    console.error(`FAIL: empty body for non-parent ${e.section_key}`);
     process.exit(1);
+  }
+}
+// Positions are strictly ascending WITHIN each tier (sibling scope = parent_key).
+const tiers = new Map();
+for (const e of entries) {
+  const t = tiers.get(e.parent_key ?? '') ?? [];
+  t.push(e); tiers.set(e.parent_key ?? '', t);
+}
+for (const [tier, rows] of tiers) {
+  for (let i = 1; i < rows.length; i++) {
+    if (rows[i].position <= rows[i - 1].position) {
+      console.error(`FAIL: positions not strictly ascending in tier '${tier || 'top'}'`);
+      process.exit(1);
+    }
   }
 }
 
@@ -1258,7 +1341,8 @@ const ts = `// GENERATED FILE — do not hand-edit.
 
 export interface SectionLibraryEntry {
   section_key: string;
-  position: number;
+  parent_key: string | null;   // null = top-level; else the parent's section_key (2-tier tree)
+  position: number;            // sibling order WITHIN the tier (position, section_key)
   title: string;
   body: string;
 }
@@ -1266,6 +1350,7 @@ export interface SectionLibraryEntry {
 export const SECTION_LIBRARY: readonly SectionLibraryEntry[] = [
 ${entries.map((e) => `  {
     section_key: ${JSON.stringify(e.section_key)},
+    parent_key: ${JSON.stringify(e.parent_key)},
     position: ${e.position},
     title: ${JSON.stringify(e.title)},
     body: \`${e.body}\`
@@ -1280,6 +1365,7 @@ export function seedSectionRows(job_id: string) {
   return SECTION_LIBRARY.map((s) => ({
     job_id,
     section_key: s.section_key,
+    parent_key: s.parent_key,
     position: s.position,
     title: s.title,
     body: s.body,
@@ -1291,7 +1377,7 @@ export function seedSectionRows(job_id: string) {
 if (process.argv.includes('--check')) {
   const existing = readFileSync(OUT, 'utf8');
   if (existing === ts) {
-    console.log(`OK: ${OUT} matches §4 byte-for-byte (21 entries).`);
+    console.log(`OK: ${OUT} matches §4 byte-for-byte (24 entries).`);
   } else {
     console.error(`DRIFT: ${OUT} does not match a fresh generation from §4. Re-run without --check and inspect the git diff.`);
     process.exit(1);
@@ -1302,16 +1388,25 @@ if (process.argv.includes('--check')) {
 }
 ````
 
-**What the generated module looks like** — its fixed frame is the emitter's template above (header comment, `SectionLibraryEntry`, `SECTION_LIBRARY`, `seedSectionRows`); here are entries 1 and 18 exactly as the generator emits them (the other 19 follow identically — the builder gets them by RUNNING the generator, never by retyping):
+**What the generated module looks like** — its fixed frame is the emitter's template above (header comment, `SectionLibraryEntry`, `SECTION_LIBRARY`, `seedSectionRows`); here are three entries exactly as the generator emits them — a parent row, its first child (showing the pass-2 `scope` split: the article-1 preamble moved UP to the parent), and a `general` subsection — (the other 21 follow identically; the builder gets them by RUNNING the generator, never by retyping):
+
+```ts
+  {
+    section_key: "services_compensation",
+    parent_key: null,
+    position: 10,
+    title: "Services and Compensation",
+    body: `The Company retained the Freelancer. This Agreement ascribes the Freelancer's orchestration of services that produce the Company's digital product (the "DELIVERABLES").`
+  },
+```
 
 ```ts
   {
     section_key: "scope",
+    parent_key: "services_compensation",
     position: 10,
     title: "Scope of Work",
-    body: `The Company retained the Freelancer. This Agreement ascribes the Freelancer's orchestration of services that produce the Company's digital product (the "DELIVERABLES").
-
-The agreed scope of work is:
+    body: `The agreed scope of work is:
 
 {{project_scope}}`
   },
@@ -1320,7 +1415,8 @@ The agreed scope of work is:
 ```ts
   {
     section_key: "governing_law",
-    position: 180,
+    parent_key: "general",
+    position: 20,
     title: "Governing Law and Dispute Resolution",
     body: `The Company and the Freelancer understand that the laws of {{legal_jurisdiction}} govern the rights and obligations of the Freelancer and the Company under this Agreement without regard to conflict of law provisions of the state.`
   },
@@ -1344,7 +1440,7 @@ All commands run from the repo root (`~/Development/contract-payments`), branch 
 ```bash
 node scripts/gen-sections-library.mjs --check
 ```
-Expect exactly: `OK: api/_lib/contract-sections-library.ts matches §4 byte-for-byte (21 entries).` A DRIFT failure means the module was hand-edited or §4 moved — regenerate and diff; never hand-patch the module.
+Expect exactly: `OK: api/_lib/contract-sections-library.ts matches §4 byte-for-byte (24 entries).` A DRIFT failure means the module was hand-edited or §4 moved — regenerate and diff; never hand-patch the module.
 
 **2 — Typecheck, whole `api/**` tree.** No build step exists (landmine 24 — Vercel compiles functions itself); `typescript ^5` + `@types/node ^24` are already devDependencies and `tsconfig.json` includes `api/**/*.ts`, so the check is:
 ```bash
@@ -1396,21 +1492,26 @@ node --experimental-strip-types --input-type=module -e "
 const { CONTRACT_FIELD_CATALOG, writeAuth, seedRows } = await import('./api/_lib/contract-fields.ts');
 const { EVENT_TYPES, CONTENT_CHANGE } = await import('./api/_lib/events.ts');
 const { SECTION_LIBRARY, seedSectionRows } = await import('./api/_lib/contract-sections-library.ts');
-if (CONTRACT_FIELD_CATALOG.length !== 19) { console.error('catalog != 19'); process.exit(1); }
+if (CONTRACT_FIELD_CATALOG.length !== 28) { console.error('catalog != 28'); process.exit(1); }
 const proj = CONTRACT_FIELD_CATALOG.filter((e) => e.class === 'projection').map((e) => e.field_key);
 if (JSON.stringify(proj) !== JSON.stringify(['client_email', 'project_title', 'subtotal', 'discount', 'total_due'])) { console.error('projection set drift: ' + proj); process.exit(1); }
 const rows = seedRows('job_test', { name: 'Dana Reyes', business: 'Reyes Studio', title: 'Owner', phone: '+1 555 0100', address: { line1: '12 Main St', city: 'Austin', state: 'TX', postal_code: '78701', country: 'US' } });
-if (rows.length !== 14) { console.error('seed rows != 14'); process.exit(1); }
+if (rows.length !== 23) { console.error('seed rows != 23'); process.exit(1); }
 if (rows.some((r) => proj.includes(r.field_key))) { console.error('a projection key got seeded'); process.exit(1); }
 if (rows.find((r) => r.field_key === 'client_address_postal').value !== '78701') { console.error('postal_code mapping broken'); process.exit(1); }
-if (rows.find((r) => r.field_key === 'contractor_legal_name').value !== 'Sean August Horvath') { console.error('contractor seed broken'); process.exit(1); }
+if (rows.find((r) => r.field_key === 'contractor_legal_name').value !== null) { console.error('contractor must seed null — the RPC fills it from the job row (A7)'); process.exit(1); }
+if (rows.find((r) => r.field_key === 'net_payment_days').value !== '7') { console.error('terms default seed broken'); process.exit(1); }
+if (rows.find((r) => r.field_key === 'adjustment_window_days').value !== '30') { console.error('E5 starter (30) broken'); process.exit(1); }
 const w1 = writeAuth('contractor_legal_name', 'client'); if (w1.ok || w1.error !== 'forbidden_field' || w1.status !== 403) process.exit(1);
 const w2 = writeAuth('subtotal', 'admin');               if (w2.ok || w2.error !== 'projection_field' || w2.status !== 400) process.exit(1);
 const w3 = writeAuth('no_such_key', 'admin');            if (w3.ok || w3.error !== 'invalid_input') process.exit(1);
 const w4 = writeAuth('client_name', 'client');           if (!w4.ok) process.exit(1);
-if (EVENT_TYPES.length !== 13 || CONTENT_CHANGE.length !== 5) { console.error('event vocabulary drift'); process.exit(1); }
-if (SECTION_LIBRARY.length !== 21 || seedSectionRows('job_test').length !== 21) { console.error('library != 21'); process.exit(1); }
-if (SECTION_LIBRARY[0].section_key !== 'scope' || SECTION_LIBRARY[20].section_key !== 'entire_agreement') { console.error('library order drift'); process.exit(1); }
+const w5 = writeAuth('late_fee', 'client');              if (!w5.ok) process.exit(1);   // terms are either-party
+if (EVENT_TYPES.length !== 15 || CONTENT_CHANGE.length !== 9) { console.error('event vocabulary drift'); process.exit(1); }
+if (SECTION_LIBRARY.length !== 24 || seedSectionRows('job_test').length !== 24) { console.error('library != 24'); process.exit(1); }
+if (SECTION_LIBRARY[0].section_key !== 'services_compensation' || SECTION_LIBRARY[23].section_key !== 'entire_agreement') { console.error('library order drift'); process.exit(1); }
+if (SECTION_LIBRARY.filter((s) => s.parent_key === null).length !== 9) { console.error('top tier != 9 articles'); process.exit(1); }
+if (SECTION_LIBRARY.find((s) => s.section_key === 'scope').parent_key !== 'services_compensation') { console.error('scope parent drift'); process.exit(1); }
 console.log('catalog + events + library OK');
 "
 ```
@@ -1438,12 +1539,12 @@ Pure git: `git revert` the phase's commits (or reset the range on `dev` before p
 
 #### Decisions surfaced (Phase 1.0 tail — per the canon rule: new needs land in the shared tables first, never inline)
 
-1. **The canonical error table has no 5xx row.** These helpers throw on infrastructure failures and the per-handler top-level catch needs a pinned crash envelope before Phase 1.1 writes its first handler. Proposed table addition: **500 `internal`** — `{ error: "internal" }`, no detail (never leak a DB message to a client). Needs the orchestrator's pin into the skeleton's table.
-2. **`section_reviewed` is missing from `packet/data-flow.md`'s event vocabulary** while the negotiation pass §6 defines it (mark-reviewed on sections must emit it; `field_reviewed` for a section would corrupt the feed). `EVENT_TYPES` includes it (13 types). The packet's vocabulary line should ride the same seam-reconcile already queued for the 423 pin.
+1. ✅ **RESOLVED (ledger B1, 2026-07-28): `500 internal` landed in the canonical table** — `{ error: "internal" }`, no detail, the table's only 5xx row; every per-handler catch serializes it.
+2. ✅ **RESOLVED (ledger D3): `section_reviewed` (and the two pass-2 reject types) join `packet/data-flow.md`'s event vocabulary via the §D packet batch.** `EVENT_TYPES` carries 15 types.
 3. **Email link base URL** — no `APP_BASE_URL` env exists; pinned as `requestBaseUrl(req)` off `x-forwarded-host` (decide-and-flag: reversible, landmine-16-correct on preview, zero new env). The alternative (a new env var in `.example.env` + 3 Vercel scopes + `.env.reference`) is one command if the header proves unreliable.
-4. **Admin notification address** (the `contract_agreed` recipient, later the digest-to-admin recipient): the admin auth user is `sean@august.style`, which is ALSO the standing BCC — sending TO it means Sean may receive the notice once or twice depending on provider dedupe. Phase 1.2 should pin the recipient once (proposal: `sean@august.style`, accept possible BCC overlap — boring and observable).
-5. **`CONTRACTOR_LEGAL_NAME_DEFAULT` duplicates the `jobs.contractor_legal_name` schema default** (a TS module can't read a column default at seed-build time without an extra round-trip). Both sites are cross-commented; if the default ever changes, both change. Alternative (Phase 1.2's option): `create_job_with_seed` overrides that one seed value from the inserted job row inside the transaction — the SQL function's author may take it.
-6. **`change_review` template-key naming**: `data-flow.md` names only `invite`/`contract_agreed`; the digest key `change_review` is minted here (underscored to match). Phase 1.4's digest mechanism and the `email_log` queries must use exactly this string.
+4. ✅ **RESOLVED (ledger A8 RULING): admin-facing sends go To `ADMIN_NOTIFY_EMAIL = 'sean@august.style'`, a const in THIS phase's `email.ts`; when To == the standing BCC the duplicate BCC is suppressed** (stated in §1.0.6; Phases 1.2/1.4 import the const).
+5. ✅ **RESOLVED (ledger A7 RULING): the TS `CONTRACTOR_LEGAL_NAME_DEFAULT` constant is DROPPED** — `create_job_with_seed` fills the `contractor_legal_name` seed from the just-inserted job row inside the transaction (§1.2.0); the SQL schema default is the single home.
+6. ✅ **RESOLVED (ledger A10/D4): `change_review` is THE pinned template-key string** — used identically by this phase's `TemplateKey` union, Phase 1.4's digest + `email_log` queries, and the gate curls; the packet pin rides the §D batch.
 
 #### Needs-verify (Phase 1.0 items — each also marked at its point of use)
 
@@ -1457,7 +1558,7 @@ Pure git: `git revert` the phase's commits (or reset the range on `dev` before p
 
 Extends the shipped `api/auth.ts` (`me` only) to the full Slice-1 surface: `create-client` · `list-clients` · `get-client` · `change-password` · `reset-client-password`. The seam is `packet/data-flow.md` § "Client accounts — `/api/auth`" — every envelope below matches it line-for-line. Depends on Phase 1.0 having landed (`api/_lib/ids.ts` for `mintId`; the shipped `api/_lib/supa.ts` `serviceClient`/`requireUser` are consumed as-is). No migration, no email sends (the invite email is `open-to-client`, Phase 1.2; credential delivery is out-of-band per locked decision 3 — **no platform email ever carries a credential**), no new env (STRIPE_SECRET_KEY is already seeded in all three scopes, test keys in preview/development).
 
-**Phase 1.0 seam assumptions (pinned here so the fold can reconcile, not discover):** `mintId(prefix: string): string` — synchronous, returns `<prefix>_<14-char Crockford body>` per the skeleton contract. `requireAdmin`/`requireClient` are NOT imported by this file: auth.ts is the one handler where the `must_change_password` gate needs per-action exemptions (`me`/`change-password`) BEFORE dispatch, so it composes the shipped `requireUser` plus two inline gate lines instead — see Decisions surfaced; if Phase 1.0 pins a response-writing `requireAdmin(req, res)` signature, swapping those lines in is mechanical.
+**Phase 1.0 seam consumption (RECONCILED — ledger A1):** `mintId(prefix): string` — synchronous, returns `<prefix>_<14-char Crockford body>` per the skeleton contract. The admin-only actions gate through **Phase 1.0's authored `requireAdmin(req)`** (result-object form: `{ ok: true, user } | GateFail` — the handler serializes a `GateFail` verbatim). `requireAdmin` internally runs the PINNED ordering (ledger A2): `401 unauthorized` → `403 password_change_required` (the blanket pre-gate) → `403 admin_only`. The two flag-exempt actions (`me`, `change-password`) compose the shipped `requireUser` directly — they need per-action exemption BEFORE any role gate, which is exactly what requireAdmin must not grant; the role-AGNOSTIC `end-session` (either role — Phase 1.4.e authors it) also composes `requireUser` + the flag gate inline, because neither role helper fits a both-roles action.
 
 **Stripe — verified against live docs 2026-07-24** (docs.stripe.com/api/customers/create, /api/customers/delete, stripe-node README + wiki "Passing Options"):
 - `customers.create` accepts `name`, `email`, `phone`, `description`, `metadata`, `address{line1, line2, city, state, postal_code, country}` — ALL optional (address required only for tax calculation, which we don't do). Current under stripe-node v22 / API `2026-06-24.dahlia` (landmine 2); construct `new Stripe(key)` bare so the SDK's pinned API version rules — never hand-pin `apiVersion`.
@@ -1481,8 +1582,9 @@ Extends the shipped `api/auth.ts` (`me` only) to the full Slice-1 surface: `crea
 ```ts
 import { randomInt } from 'node:crypto';
 import Stripe from 'stripe';
-import { requireUser, serviceClient } from './_lib/supa.js';
+import { requireUser, requireAdmin, serviceClient } from './_lib/supa.js';
 import { mintId } from './_lib/ids.js';
+// Phase 1.4 adds: import { runDigestSweep } from './_lib/digest.js';   (the end-session beacon, §1.4.e)
 
 // ---------- shared helpers ----------
 
@@ -1520,23 +1622,31 @@ const ADDRESS_KEYS = ['line1', 'city', 'state', 'postal_code', 'country'] as con
 
 export default async function handler(req: any, res: any) {
   const action = (req.query._action as string) ?? 'me';
-  const user = await requireUser(req);
-  if (!user) return fail(res, 401, 'unauthorized');
 
-  // Blanket must-change gate BEFORE role dispatch (canonical table: "anything except me/change-password").
-  if (user.mustChangePassword && action !== 'me' && action !== 'change-password') {
-    return fail(res, 403, 'password_change_required');
+  if (action === 'me') {
+    const user = await requireUser(req);           // flag-EXEMPT (canonical table)
+    if (!user) return fail(res, 401, 'unauthorized');
+    return res.status(200).json(user);             // GET-reachable; envelope unchanged from Slice 0
   }
 
-  if (action === 'me') return res.status(200).json(user); // GET-reachable; envelope unchanged from Slice 0
+  if (action === 'change-password') {
+    const user = await requireUser(req);           // self-scoped; flag-EXEMPT (the change path itself)
+    if (!user) return fail(res, 401, 'unauthorized');
+    // Every non-me action is POST (data-flow.md: "Every action is POST /api/<file>?_action=<name>").
+    if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
+    return actionChangePassword(req, res, user);
+  }
 
-  // Every non-me action is POST (data-flow.md: "Every action is POST /api/<file>?_action=<name>").
+  if (action === 'end-session') return endSession(req, res);   // either role — the session-close
+                                                               // beacon; Phase 1.4.e authors it
+                                                               // (requireUser + flag gate inline)
+
+  // Everything below is admin-only. requireAdmin (Phase 1.0 — ledger A1 swap) runs
+  // the PINNED gate ordering (ledger A2): 401 unauthorized → 403
+  // password_change_required (blanket pre-gate) → 403 admin_only.
+  const gate = await requireAdmin(req);
+  if (!gate.ok) return fail(res, gate.status, gate.error, gate.detail ?? {});
   if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
-
-  if (action === 'change-password') return actionChangePassword(req, res, user);
-
-  // Everything below is admin-only (role gate; inline per the Phase 1.0 seam note — see Decisions surfaced).
-  if (user.role !== 'admin') return fail(res, 403, 'admin_only');
 
   if (action === 'create-client') return actionCreateClient(req, res);
   if (action === 'list-clients') return actionListClients(req, res);
@@ -1594,7 +1704,7 @@ async function actionCreateClient(req: any, res: any) {
     // NEEDS-VERIFY: GoTrue duplicate-email signal — current error code is 'email_exists' (message match
     // is the fallback). Probed live in Verification step V7.
     const dup = (authErr as any)?.code === 'email_exists' || /already (been )?registered/i.test(authErr?.message ?? '');
-    if (dup) return fail(res, 400, 'invalid_input', { message: 'email already has an account' });
+    if (dup) return fail(res, 409, 'email_in_use');   // canonical (ledger B2) — the UI's field-level signal
     return fail(res, 500, 'internal', { message: `auth user create failed: ${authErr?.message ?? 'no user returned'}` });
   }
   const authUserId = authData.user.id;
@@ -1623,8 +1733,9 @@ async function actionCreateClient(req: any, res: any) {
       });
     }
     if (insErr?.code === '23505') {
-      // clients_email_key: a clients row already owns this email (row without auth user — pre-existing data).
-      return fail(res, 400, 'invalid_input', { message: 'email already has a client row' });
+      // clients_email_key: a clients row already owns this email (row without auth user —
+      // pre-existing data). Same canonical signal as the GoTrue duplicate (ledger B2).
+      return fail(res, 409, 'email_in_use');
     }
     return fail(res, 500, 'internal', { message: `clients insert failed (auth user cleaned up, retry is safe): ${insErr?.message}` });
   }
@@ -1786,16 +1897,17 @@ async function actionResetClientPassword(req: any, res: any) {
 
 Commit: `git add api/auth.ts && git commit -m "feat(auth): client accounts + password lifecycle — create/list/get/change-password/reset [Slice 1 / Phase 1.1]"` — then push `dev` (the preview deploy is what Verification drives).
 
-**Role/gate table (per action; codes ONLY from the canonical table — `500 internal` is the surfaced provisional):**
+**Role/gate table (per action; codes ONLY from the canonical table):**
 
 | action | method | gate | canonical errors it can return |
 |---|---|---|---|
 | `me` | GET or POST | `requireUser`; EXEMPT from the flag gate | `401` |
-| `create-client` | POST | flag pre-gate → admin role gate | `401` · `403` both · `400 invalid_input` · `500*` |
-| `list-clients` | POST | flag pre-gate → admin role gate | `401` · `403` both · `500*` |
-| `get-client` | POST | flag pre-gate → admin role gate | `401` · `403` both · `400` · `404 not_found` · `500*` |
-| `change-password` | POST | `requireUser` self-scoped; EXEMPT from flag gate | `401` · `400 invalid_input` · `500*` |
-| `reset-client-password` | POST | flag pre-gate → admin role gate | `401` · `403` both · `400` · `404 not_found` · `500*` |
+| `create-client` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400 invalid_input` · `409 email_in_use` · `500 internal` |
+| `list-clients` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `500 internal` |
+| `get-client` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
+| `change-password` | POST | `requireUser` self-scoped; EXEMPT from flag gate | `401` · `400 invalid_input` · `500 internal` |
+| `reset-client-password` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
+| `end-session` | POST | `requireUser` + flag gate, either role (Phase 1.4.e) | `401` · `403 password_change_required` · `500 internal` |
 
 ("`403` both" = `password_change_required` first, then `admin_only` — the pinned ordering above. Tenant existence-hiding is not in play here: every client-data read is admin-gated, so `404 not_found` on an unknown `client_id` is plain, not a tenant mask.)
 
@@ -1926,9 +2038,9 @@ curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-clien
   -H "Content-Type: application/json" -d "{\"name\":\"Dup Probe\",\"email\":\"$TEST_EMAIL\"}" -w '\nHTTP:%{http_code}\n'; \
 curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=no-such-action' -H "Authorization: Bearer $JWT" -w '\nHTTP:%{http_code}\n'
 # EXPECT 1+2: {"error":"unauthorized"} HTTP:401 (missing token; garbage token)
-# EXPECT 3:   {"error":"invalid_input","message":"email already has an account"} HTTP:400 — this LIVE-
-#   verifies the GoTrue duplicate-email detection (needs-verify above). If it comes back 500 internal,
-#   the dup-detection match missed: read the message, widen the match in actionCreateClient, redeploy.
+# EXPECT 3:   {"error":"email_in_use"} HTTP:409 (canonical, ledger B2) — this LIVE-verifies the GoTrue
+#   duplicate-email detection (needs-verify above). If it comes back 500 internal, the dup-detection
+#   match missed: read the message, widen the match in actionCreateClient, redeploy.
 #   Assert afterward that NO second auth user / clients row / Stripe customer exists for the email
 #   (compensation on the dup path must leave the ORIGINAL untouched — V3/V4 re-run identically).
 # EXPECT 4:   {"error":"invalid_input","message":"unknown action: no-such-action"} HTTP:400
@@ -1993,14 +2105,14 @@ echo "test client removed + SLICE1_TEST_* records scrubbed"
 **Doc impact**: none structural — no schema change; `CONTRACT_PAYMENTS.md`'s API-surface inventory already names all five actions (the as-built sync at slice close absorbs the temp-password format, the compensation order, and the gate-ordering pin).
 
 **Decisions surfaced (for the orchestrator/skeleton — none decided here beyond decide-and-flag):**
-1. **`500 internal` needs a canonical-table entry.** Compensated upstream failures (Stripe/GoTrue/PostgREST errors) must return SOMETHING; this phase uses `500 { error: "internal", message }` marked provisional throughout. Propose adding it to the skeleton's table as the one non-UI-bound code (jobs.ts and email.ts will need it too).
-2. **Duplicate email → `400 invalid_input {message}`** for now. If the admin UI wants a machine-distinguishable code (it likely does — "email taken" is a field-level hint), the table needs e.g. `409 email_in_use`; not minted here.
-3. **Gate-ordering pin**: `password_change_required` fires before `admin_only` (blanket pre-gate before role dispatch), per the canonical table's literal "anything except `me`/`change-password`". Phase 1.2 must mirror this ordering in `jobs.ts` for its admin-only actions.
-4. **`requireAdmin` not imported**: auth.ts composes shipped `requireUser` + two inline gate lines because the me/change-password exemptions sit before dispatch and the skeleton pins requireAdmin's semantics but not its TS signature. If Phase 1.0 lands a response-writing `requireAdmin(req, res)`, the reconcile fold swaps it in mechanically (three call sites, zero behavior change).
+1. ✅ **RESOLVED (ledger B1): `500 internal` is in the canonical table** — `{ error: "internal" }`, no detail; this phase's handlers serialize it. (The compensation-path messages above ride the server log/console, never the client body.)
+2. ✅ **RESOLVED (ledger B2): duplicate email → `409 email_in_use`** (canonical) — both the GoTrue-duplicate and the pre-existing-`clients`-row paths return it; V7 asserts the 409.
+3. ✅ **RESOLVED (ledger A2): the gate-ordering pin is ENCODED in Phase 1.0's `requireAdmin`** — `password_change_required` fires before `admin_only` inside the helper, so every consumer (this file, `jobs.ts`) inherits it by construction.
+4. ✅ **RESOLVED (ledger A1): `requireAdmin` IS imported** — the admin-only block gates through Phase 1.0's authored helper (result-object form); only `me`/`change-password` (flag-exempt) and `end-session` (role-agnostic) compose `requireUser` directly.
 5. **`change-password` accepts any authenticated caller** (strictly self-scoped — it only ever writes the caller's own userId, restating the caller's own role). The seam labels it "(client, self)"; an admin invoking it is harmless and rejecting them would need a code the table doesn't have.
 6. **Stripe client construction is inline in auth.ts** (lazy singleton) — the pinned Slice-1 `api/_lib` inventory has no `stripe.ts`; Slice 3 (checkout/webhook) should hoist it then.
 7. **Server-side min password length = 12**, matching the shipped Slice-0 change-form `minlength="12"` — one number at both ends of the seam. If Sean wants a different bar, it's one constant + one HTML attribute.
-8. **Email normalized to lowercase at create-client.** Phase 1.4's inbound-mail association must lowercase the from-addr before matching `clients.email`, or a mixed-case sender never matches.
+8. ✅ **Email normalized to lowercase at create-client; Phase 1.4's inbound match is case-insensitive by construction** (ledger A9 — its escaped `ilike` on `clients.email`; W2's uppercase-local-part probe proves it live).
 
 **Needs-verify (flag-don't-assert; each has a live checkpoint):**
 - `jobs(count)` embedded-count response shape (`jobs: [{count: n}]`, including the zero-row case) — the `?? 0` coalesce makes the code correct under either shape; V4 + exit-gate item 4 assert the zero-job case live.
@@ -2013,19 +2125,19 @@ echo "test client removed + SLICE1_TEST_* records scrubbed"
 
 ### Phase 1.2 — `api/jobs.ts`, negotiation half (+ the Slice-1 migration)
 
-**Owns**: the ONE additive Slice-1 migration (the transaction-story SQL functions + the two session-digest tracking columns), and the negotiation half of `api/jobs.ts`: `get` · `create` · `open-to-client` · `update-fields` · `mark-reviewed` · `agree` · `add-section` · `update-section` · `delete-section`. **Does NOT own**: the money half (`update` · `upsert-payment` · `delete-payment` · `cancel`) — Phase 1.3 authors those into the SAME file (the file layout below reserves their branches); `cancel`'s DB semantics ARE owned here (Phase 1.3's `cancel` calls this migration's `cancel_job_tx` — its return shape is pinned in §1.2.0). All Phase 1.0 helpers are IMPORTED, never re-specced — §1.2.1 pins the exact signatures this phase compiles against; any mismatch with Phase 1.0's authored spec is a doc bug reconciled at fold, never builder discretion.
+**Owns**: the ONE additive Slice-1 migration (the transaction-story SQL functions + the two session-digest tracking columns + the `contract_sections.parent_key` column delta), and the negotiation half of `api/jobs.ts`: `get` · `list` · `create` · `open-to-client` · `update-fields` · `review-change` · `agree` · `add-section` · `update-section` · `delete-section`. **Does NOT own**: the money half (`update` · `upsert-payment` · `delete-payment` · `cancel`) — Phase 1.3 authors those into the SAME file (the file layout below reserves their branches); `cancel`'s and `update`'s DB semantics ARE owned here (Phase 1.3 calls this migration's `cancel_job_tx` / `update_money_tx` — return shapes pinned in §1.2.0). All Phase 1.0 helpers are IMPORTED, never re-specced — §1.2.1 carries the exact signatures this phase compiles against (RECONCILED to Phase 1.0's authored files, ledger A1/A4).
 
-**Ground truth for every shape here**: `packet/data-flow.md` (envelopes, line-for-line) · the PINNED SKELETON (canonical error table, 9-transition owner table, transaction story, helper contracts) · `v8_3_0_DESIGN_PASS_NEGOTIATION.md` (settled logic) · `packet/contract-fields.catalog.md` (19 keys) · `v8_3_1_ADDENDUM_TEMPLATES.md` §2a/§4 (the 21 library sections) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth).
+**Ground truth for every shape here**: `packet/data-flow.md` (envelopes, line-for-line; the §D batch applies the pass-2 deltas) · the PINNED SKELETON (canonical error table, 9-transition owner table, transaction story, helper contracts) · `v8_3_0_DESIGN_PASS_NEGOTIATION.md` + `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md` (settled logic) · `packet/contract-fields.catalog.md` (28 keys) · `v8_3_1_ADDENDUM_TEMPLATES.md` §2a/§4 (the 24-row library tree) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth).
 
 **Two behavioral pins stated up front (both bind the whole phase):**
-- **No per-change emails.** `update-fields`, `mark-reviewed`, and all three section actions send NO email — change-review notification is the SESSION DIGEST (Sean 2026-07-24; mechanism is Phase 1.4's spec, riding the two `jobs.*_last_notified_at` columns this migration adds). The only sends in this phase: `open-to-client` → `invite`, and `agree`'s completing flip → `contract_agreed`. (`packet/data-flow.md`'s section-CRUD line still says a section change "rides … + email" — superseded by the digest; the packet edit is drafted in §1.2.9.)
+- **No per-change emails.** `update-fields`, `review-change` (both verbs), and all three section actions send NO email — change-review notification is the SESSION DIGEST (Sean 2026-07-24; mechanism is Phase 1.4's spec, riding the two `jobs.*_last_notified_at` columns this migration adds). The only sends in this phase: `open-to-client` → `invite`, and `agree`'s completing flip → `contract_agreed`. (`packet/data-flow.md`'s stale per-change-email wording is superseded by the digest; the packet edit rides the §D batch — §1.2.9.)
 - **The client's `jobs.get` envelope is IDENTICAL to the admin's except `viewer.role`.** Pinned deliberately (closes the gap review's "client-role response filtering" ambiguity): every field in the envelope is either the client's own data (the `client` block, identity fields), jointly-negotiated content (fields/sections/events), or contract-visible money/schedule — and the catalog makes `contractor_legal_name` admin-only to EDIT, visible to both (it prints on the contract the client signs; hiding it would be absurd). No credential, no other tenant's data, and no admin-internal value exists in the envelope, so there is nothing to strip. The isolation boundary is JOB-level (404 existence-hiding via `requireJobAccess`), not field-level. Slice-1 exit-gate §B binds to this pin ("the ENVELOPE is the boundary"). If a future column is admin-internal, it must be excluded from the `JOB_KEYS`/`PAYMENT_SELECT` pick-lists below — the envelope is an explicit pick-list, never `select *` passthrough, precisely so additions stay opt-in.
 
 ---
 
 #### 1.2.0 The Slice-1 migration — `v8_slice1_negotiation_tx`
 
-One additive migration: no table-shape changes except two nullable columns on `jobs`; four Postgres functions called via `serviceClient().rpc(...)` (supabase-js v2). Generate the file with the repo's own convention (the CLI stamps the UTC timestamp prefix):
+One additive migration: table-shape changes are exactly three additive nullable columns — two on `jobs` (digest tracking) plus `contract_sections.parent_key` with its two constraints (pass-2 §1.1) — and SIX Postgres functions called via `serviceClient().rpc(...)` (supabase-js v2): `create_job_with_seed` · `update_fields_tx` · `section_write_tx` · `review_reject_tx` · `update_money_tx` · `cancel_job_tx`. Generate the file with the repo's own convention (the CLI stamps the UTC timestamp prefix):
 
 ```bash
 supabase migration new v8_slice1_negotiation_tx
@@ -2034,29 +2146,57 @@ supabase migration new v8_slice1_negotiation_tx
 
 **Why the seed payloads are ARGUMENTS (the TS/SQL split, justified):** `create_job_with_seed` takes the field seeds and section seeds as `jsonb` parameters instead of embedding the catalog/library in SQL. The catalog (`api/_lib/contract-fields.ts`) is ALSO the write-auth authority and the frontend's render list, and the section library (`api/_lib/contract-sections-library.ts`) is the gate-reviewable contract text — each must have exactly ONE home (the skeleton's shared-constant rule). A SQL-side copy would be a second home that drifts silently, and every catalog change would need a migration. The trade — the function trusts its caller's payload — is closed two ways: (1) EXECUTE is revoked from `public`/`anon`/`authenticated` below, so the only caller is our own service-role TS, which builds the seeds from the authoritative modules; (2) the RLS-locked-no-policies posture means even an anon RPC attempt has no write path. The split is kept.
 
-**The fourth function is a decide-and-flag ADDITION.** The skeleton's transaction story pins the principle "single-system compound writes go through Postgres functions called via RPC — atomic by construction" and enumerates three. Section add/update/delete are the same class (row write + event + possible ninth-transition revert = 2–3 writes whose partial failure would strand a flag or lose the revert), so this migration adds `section_write_tx` under the skeleton's own principle. Flagged for the orchestrator to ratify at fold; if rejected, the section actions fall back to documented sequential writes and the function is dropped from the file before push.
+**`section_write_tx` is RATIFIED (was the peer's decide-and-flag fourth function).** The skeleton's transaction story pins the principle "single-system compound writes go through Postgres functions called via RPC — atomic by construction"; section add/update/delete are that class (row op(s) + event + possible ninth-transition revert — and with pass-2's placement/re-space/cascade, up to N+2 writes). The same principle now also brings **`review_reject_tx`** (the pass-2 §3.3 reject: in-tx event-run read + restore write + flag flip + event + possible revert = 3–4 writes) and **`update_money_tx`** (ledger A6 RULING: money = jobs-row write + event + possible revert = 3 writes; consistency beats cleverness, and the migration already exists — Phase 1.3's money action calls it instead of a hand-rolled row-update).
 
-**Custom SQLSTATEs (the RPC→HTTP error seam):** each function re-checks its guards INSIDE the transaction (the TS pre-checks are fast-path only — the in-function check under `for update` row lock is authoritative, closing the read-then-write race) and raises with a custom 5-char SQLSTATE that TS maps to the canonical table: `P0423` → 423 `edit_locked` · `P0404` → 404 `not_found` · `P0409` → 409 `not_cancellable`. supabase-js surfaces it as `error.code`. ⚠️ needs-verify at execution: one live probe that PostgREST passes a custom `errcode` through as the error's `code` (step 0 of Verification does exactly this).
+**Custom SQLSTATEs (the RPC→HTTP error seam):** each function re-checks its guards INSIDE the transaction (the TS pre-checks are fast-path only — the in-function check under `for update` row lock is authoritative, closing the read-then-write race) and raises with a custom 5-char SQLSTATE that TS maps to the canonical table: `P0423` → 423 `edit_locked` · `P0404` → 404 `not_found` · `P0409` → 409 `not_cancellable` · `P0422` → 422 `invalid_parent` · `P422R` → 422 `reasoning_required` (the in-tx race-closer; the TS pre-check supplies the friendly detail) · `P409R` → 409 `no_rejectable_change`. supabase-js surfaces each as `error.code`. ⚠️ needs-verify at execution: one live probe that PostgREST passes a custom `errcode` through as the error's `code` (step 0 of Verification does exactly this).
 
 **The migration SQL (write verbatim into the generated file):**
 
 ```sql
--- Slice 1: transaction story (PINNED SKELETON) + session-digest tracking columns.
+-- Slice 1: transaction story (PINNED SKELETON) + session-digest tracking columns
+-- + the v8.3.1 nested-sections column delta (pass-2 §1.1).
 -- Functions are called ONLY via service-role RPC (execute revoked from public/anon/authenticated
 -- below). Each re-checks its status guard under a jobs-row lock: the raise's custom SQLSTATE is
--- the RPC->HTTP seam (P0423 -> 423 edit_locked, P0404 -> 404 not_found, P0409 -> 409 not_cancellable).
+-- the RPC->HTTP seam (P0423 -> 423 edit_locked, P0404 -> 404 not_found, P0409 -> 409
+-- not_cancellable, P0422 -> 422 invalid_parent, P422R -> 422 reasoning_required,
+-- P409R -> 409 no_rejectable_change).
 
 -- Session-digest tracking (Phase 1.4's mechanism reads/writes these; NULL = never notified).
 -- Deliberately NOT in the jobs.get envelope (JOB_KEYS pick-list excludes them).
 alter table jobs add column admin_last_notified_at timestamptz;
 alter table jobs add column client_last_notified_at timestamptz;
 
+-- v8.3.1 nested sections (pass-2 directive I-3): 2-tier tree stored as rows.
+-- parent_key NULL = top-level section (an "article"); else = the parent's section_key.
+-- Composite FK keeps references inside the job (tenant-safe by construction) and rejects
+-- dangling parents at the DB. NO on-delete-cascade — DELIBERATE: deletion must snapshot
+-- children into the section_deleted event; a DB cascade would delete them silently past the
+-- event writer. The plain FK makes an un-snapshotted parent delete FAIL (fail-loud);
+-- section_write_tx deletes children explicitly first. Depth-2 (a CHECK cannot subquery) is
+-- enforced inside section_write_tx (P0422); the generator's self-check asserts the library
+-- obeys it. [NV-3, needs-verify at the V0 push: composite self-referential FK
+-- (job_id, parent_key) -> (job_id, section_key) on a table whose PK is (job_id, section_key)
+-- accepted as written + plays well with the tx's delete-children-then-parent order.]
+alter table contract_sections add column parent_key text;
+alter table contract_sections
+  add constraint contract_sections_parent_fk
+  foreign key (job_id, parent_key) references contract_sections (job_id, section_key);
+alter table contract_sections
+  add constraint contract_sections_no_self_parent
+  check (parent_key is distinct from section_key);
+
 -- ---------------------------------------------------------------------------
--- create_job_with_seed: job row + catalog field seeds + 21 library section seeds
+-- create_job_with_seed: job row + catalog field seeds + 24 library section seeds
 -- + job_created event, atomic. Seeds arrive as jsonb so the catalog/library keep
 -- their single TS home (see the migration preamble for the justification).
--- p_fields:   [{ "field_key": text, "value": text|null }]        (14 rows: stored + identity)
--- p_sections: [{ "section_key": text, "position": int, "title": text, "body": text }]  (21 rows)
+-- p_fields:   [{ "field_key": text, "value": text|null }]        (23 rows: stored + identity;
+--              terms rows arrive WITH their starter defaults)
+-- p_sections: [{ "section_key": text, "parent_key": text|null, "position": int,
+--                "title": text, "body": text }]                  (24 rows — the 2-tier tree;
+--              parents ordered before children in the library array, so the composite FK
+--              is satisfied row-by-row)
+-- contractor_legal_name: seeded null by TS and FILLED HERE from the inserted job row
+-- (ledger A7 RULING — the schema default is the ONE home; no TS constant).
 -- Returns: the inserted jobs row as jsonb (caller strips to the envelope pick-list).
 -- A pk collision on p_job_id raises 23505 -> the caller re-mints and retries (bounded).
 -- ---------------------------------------------------------------------------
@@ -2073,10 +2213,14 @@ begin
     values (p_job_id, p_client_id, p_title)
     returning * into v_job;                -- status defaults 'draft'; contractor_legal_name defaults per schema
   insert into contract_fields (job_id, field_key, value)
-    select p_job_id, f->>'field_key', f->>'value'
+    select p_job_id, f->>'field_key',
+           case when f->>'field_key' = 'contractor_legal_name'
+                then v_job.contractor_legal_name          -- A7: one home — the job row's schema default
+                else f->>'value' end
     from jsonb_array_elements(p_fields) f;
-  insert into contract_sections (job_id, section_key, position, title, body)
-    select p_job_id, s->>'section_key', (s->>'position')::int, s->>'title', s->>'body'
+  insert into contract_sections (job_id, section_key, parent_key, position, title, body)
+    select p_job_id, s->>'section_key', s->>'parent_key', (s->>'position')::int,
+           s->>'title', s->>'body'
     from jsonb_array_elements(p_sections) s;   -- is_edited defaults false; both flags null (seed = settled)
   insert into events (job_id, actor, type, payload)
     values (p_job_id, 'admin', 'job_created',
@@ -2087,8 +2231,14 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- update_fields_tx: N field rows + N field_changed events + the agreed->negotiating
 -- revert (ninth transition) in ONE unit. Caller pre-validates every key against the
--- catalog (role/class) — this function only guards status + job existence.
--- p_fields: [{ "field_key": text, "value": text|null }]  (non-empty; caller rejects dupes)
+-- catalog (role/class) — this function guards status + job existence + the pass-2
+-- REASONING rule: an entry whose target row is flagged FOR the actor (a counter-edit)
+-- MUST carry non-empty reasoning; violation raises P422R -> 422 reasoning_required
+-- (the TS pre-check supplies the friendly {field_key} detail; this in-tx check under
+-- the row lock is the authoritative race-closer). Reasoning lands in the event
+-- payload — negotiation history, never a column (pass-2 §3.3).
+-- p_fields: [{ "field_key": text, "value": text|null, "reasoning": text? }]
+--           (non-empty; caller rejects dupes)
 -- Returns jsonb: { status, fields: [envelope rows], events: [envelope rows] }
 --   (the revert's status_changed event is appended but NOT in events[] — the seam's
 --    update-fields response carries field_changed rows only; the revert shows via status).
@@ -2102,7 +2252,7 @@ as $$
 declare
   v_status text; v_new_status text;
   v_other text := case p_actor when 'admin' then 'client' else 'admin' end;
-  v_item jsonb; v_old text;
+  v_item jsonb; v_old contract_fields%rowtype; v_reasoning text;
   v_row contract_fields%rowtype; v_ev events%rowtype;
   v_fields jsonb := '[]'::jsonb; v_events jsonb := '[]'::jsonb;
 begin
@@ -2121,8 +2271,14 @@ begin
   end if;
 
   for v_item in select * from jsonb_array_elements(p_fields) loop
-    select value into v_old
+    select * into v_old
       from contract_fields where job_id = p_job_id and field_key = v_item->>'field_key';
+    v_reasoning := nullif(trim(coalesce(v_item->>'reasoning', '')), '');
+    -- Pass-2 reasoning rule: counter-edit (row flagged for the actor) REQUIRES reasoning.
+    if found and v_old.pending_review_by = p_actor and v_reasoning is null then
+      raise exception 'update_fields_tx: reasoning required for counter-edit on %',
+        v_item->>'field_key' using errcode = 'P422R';
+    end if;
     insert into contract_fields (job_id, field_key, value, updated_by, pending_review_by)
       values (p_job_id, v_item->>'field_key', v_item->>'value', p_actor, v_other)
       on conflict (job_id, field_key) do update
@@ -2132,8 +2288,10 @@ begin
                                            -- after this job was created still lands (belt-and-braces)
     insert into events (job_id, actor, type, payload)
       values (p_job_id, p_actor, 'field_changed',
-              jsonb_build_object('field_key', v_row.field_key, 'old_value', v_old,
-                                 'new_value', v_row.value, 'pending_review_by', v_other))
+              jsonb_build_object('field_key', v_row.field_key, 'old_value', v_old.value,
+                                 'new_value', v_row.value, 'pending_review_by', v_other)
+              || case when v_reasoning is null then '{}'::jsonb
+                      else jsonb_build_object('reasoning', v_reasoning) end)
       returning * into v_ev;
     v_fields := v_fields || jsonb_build_object(
       'field_key', v_row.field_key, 'value', v_row.value, 'updated_by', v_row.updated_by,
@@ -2155,18 +2313,105 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
--- section_write_tx: the section add/update/delete mechanic in one unit (row op +
--- event + the ninth-transition revert). DECIDE-AND-FLAG addition — see preamble.
+-- section_place: INTERNAL placement helper (called ONLY from section_write_tx,
+-- under its jobs-row lock — never via RPC directly). Resolves the pass-2 §1.3
+-- INTENT (parent tier + after_key) into an integer position within the tier.
+-- May RE-SPACE the whole tier (10, 20, 30… in current order) when the target
+-- gap is exhausted — re-spacing is ORDER-PRESERVING, therefore NOT a content
+-- change: no events, no flag flips, no is_edited, no revert (pass-2 pin: only
+-- the integer encodings changed, not the document).
+-- p_has_after distinguishes after_key NULL (= FIRST among siblings) from
+-- ABSENT (= append at end of the tier). p_exclude_key = the moving row on a
+-- reposition (excluded from sibling math + re-space). An unknown p_after_key
+-- raises P0404 (the anchor row must exist in the target tier).
+-- ---------------------------------------------------------------------------
+create or replace function public.section_place(
+  p_job_id text, p_parent text, p_has_after boolean, p_after_key text, p_exclude_key text
+) returns int
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_prev int; v_next int;
+begin
+  for attempt in 1..2 loop
+    if not p_has_after then
+      select coalesce(max(position), 0) into v_prev          -- append at end
+        from contract_sections
+        where job_id = p_job_id and parent_key is not distinct from p_parent
+          and section_key is distinct from p_exclude_key;
+      v_next := v_prev + 20;
+    elsif p_after_key is null then
+      v_prev := 0;                                           -- first among siblings
+      select position into v_next
+        from contract_sections
+        where job_id = p_job_id and parent_key is not distinct from p_parent
+          and section_key is distinct from p_exclude_key
+        order by position, section_key limit 1;
+      if v_next is null then v_next := v_prev + 20; end if;
+    else
+      select position into v_prev                            -- after a named sibling
+        from contract_sections
+        where job_id = p_job_id and parent_key is not distinct from p_parent
+          and section_key = p_after_key;
+      if v_prev is null then
+        raise exception 'section_place: after_key % not in tier', p_after_key
+          using errcode = 'P0404';
+      end if;
+      select position into v_next
+        from contract_sections
+        where job_id = p_job_id and parent_key is not distinct from p_parent
+          and section_key is distinct from p_exclude_key
+          and (position, section_key) > (v_prev, p_after_key)
+        order by position, section_key limit 1;
+      if v_next is null then v_next := v_prev + 20; end if;
+    end if;
+    if v_next - v_prev >= 2 then
+      return (v_prev + v_next) / 2;                          -- int division = floor
+    end if;
+    -- Gap exhausted -> re-space the tier in current order, then re-derive (attempt 2
+    -- always succeeds: post-re-space gaps are 10).
+    with ordered as (
+      select section_key, row_number() over (order by position, section_key) as rn
+        from contract_sections
+        where job_id = p_job_id and parent_key is not distinct from p_parent
+          and section_key is distinct from p_exclude_key)
+    update contract_sections c set position = o.rn * 10
+      from ordered o
+      where c.job_id = p_job_id and c.section_key = o.section_key;
+  end loop;
+  raise exception 'section_place: placement failed after re-space (bug)';
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- section_write_tx: the section add/update/delete mechanic in one unit
+-- (intent placement + row op(s) + event + the ninth-transition revert).
+-- RATIFIED fourth function; REWRITTEN for pass-2 §1.3/§1.4/§3.3:
+--   · requests carry INTENT (parent_key / after_key) — raw position is RETIRED;
+--   · depth-2 + reparent legality guarded in-tx (P0422 -> 422 invalid_parent):
+--     parent must exist in-job with parent_key IS NULL; a subsection may be
+--     PROMOTED to top level; a CHILDLESS top-level row may be DEMOTED under a
+--     parent; a top-level row WITH children cannot be demoted;
+--   · a counter-edit (row flagged for the actor) REQUIRES reasoning (P422R;
+--     reasoning lands in the event payload, never a column);
+--   · a parent DELETE cascades to its children EXPLICITLY (children first —
+--     the plain FK forbids the reverse), ONE section_deleted event carrying
+--     the children snapshots (one content change, one digest line).
 -- p_op: 'add' | 'update' | 'delete'.
--- p_payload for add:    { section_key, position, title, body }   (key minted by caller;
+-- p_payload for add:    { section_key, title, body, parent_key?, after_key? }
+--                       (key minted by caller; parent_key absent/null = top level;
+--                        after_key null = FIRST sibling, ABSENT = append at end;
 --                        23505 on (job_id, section_key) bubbles up -> caller re-mints)
--- p_payload for update: { section_key, title?, body?, position? } (>=1 optional present)
+-- p_payload for update: { section_key, title?, body?, parent_key?, after_key?, reasoning? }
+--                       (>=1 of title/body/parent_key/after_key present;
+--                        parent_key present = reparent; after_key present = reposition)
 -- p_payload for delete: { section_key }
 -- Returns jsonb: { status, changed, events: [0..1 rows],
---                  section: {envelope row} }            (add/update)
---                { status, changed, events, deleted_section_key }  (delete)
--- A no-change 'update' (every provided value equals current) writes NOTHING —
--- no flag flip, no event, no revert (prevents a phantom re-agree cycle); changed=false.
+--                  section: {envelope row incl. parent_key} }             (add/update)
+--                { status, changed, events, deleted_section_key,
+--                  deleted_child_keys }                                    (delete)
+-- A no-change 'update' (nothing textual changed AND no effective move) writes
+-- NOTHING — no flag flip, no event, no revert; changed=false.
 -- ---------------------------------------------------------------------------
 create or replace function public.section_write_tx(
   p_job_id text, p_actor text, p_op text, p_payload jsonb
@@ -2178,8 +2423,12 @@ declare
   v_status text; v_new_status text;
   v_other text := case p_actor when 'admin' then 'client' else 'admin' end;
   v_old contract_sections%rowtype; v_row contract_sections%rowtype; v_ev events%rowtype;
+  v_parentrow contract_sections%rowtype;
   v_diff jsonb := '{}'::jsonb; v_changed boolean := false;
   v_events jsonb := '[]'::jsonb;
+  v_reasoning text; v_parent text; v_target_parent text;
+  v_has_after boolean; v_pos int;
+  v_children jsonb; v_child_keys jsonb;
 begin
   if p_actor not in ('admin','client') then
     raise exception 'section_write_tx: bad actor %', p_actor;
@@ -2194,15 +2443,25 @@ begin
   v_new_status := v_status;
 
   if p_op = 'add' then
+    v_parent := p_payload->>'parent_key';                -- absent/null = top level
+    if v_parent is not null then
+      select * into v_parentrow from contract_sections
+        where job_id = p_job_id and section_key = v_parent;
+      if not found or v_parentrow.parent_key is not null then
+        raise exception 'section_write_tx: invalid parent %', v_parent using errcode = 'P0422';
+      end if;
+    end if;
+    v_has_after := p_payload ? 'after_key';
+    v_pos := section_place(p_job_id, v_parent, v_has_after, p_payload->>'after_key', null);
     insert into contract_sections
-        (job_id, section_key, position, title, body, is_edited, updated_by, pending_review_by)
-      values (p_job_id, p_payload->>'section_key', (p_payload->>'position')::int,
+        (job_id, section_key, parent_key, position, title, body, is_edited, updated_by, pending_review_by)
+      values (p_job_id, p_payload->>'section_key', v_parent, v_pos,
               p_payload->>'title', p_payload->>'body', true, p_actor, v_other)
       returning * into v_row;
     insert into events (job_id, actor, type, payload)
       values (p_job_id, p_actor, 'section_added',
-              jsonb_build_object('section_key', v_row.section_key, 'title', v_row.title,
-                                 'position', v_row.position))
+              jsonb_build_object('section_key', v_row.section_key, 'parent_key', v_row.parent_key,
+                                 'title', v_row.title, 'position', v_row.position))
       returning * into v_ev;
     v_changed := true;
 
@@ -2211,6 +2470,12 @@ begin
       where job_id = p_job_id and section_key = p_payload->>'section_key' for update;
     if not found then
       raise exception 'section_write_tx: section not found' using errcode = 'P0404';
+    end if;
+    -- Pass-2 reasoning rule (the in-tx race-closer; TS pre-check gives the friendly detail).
+    v_reasoning := nullif(trim(coalesce(p_payload->>'reasoning', '')), '');
+    if v_old.pending_review_by = p_actor and v_reasoning is null then
+      raise exception 'section_write_tx: reasoning required (counter-edit on %)',
+        v_old.section_key using errcode = 'P422R';
     end if;
     if p_payload ? 'title' and p_payload->>'title' is distinct from v_old.title then
       v_diff := v_diff || jsonb_build_object('old_title', v_old.title,
@@ -2222,41 +2487,93 @@ begin
                                              'new_body', p_payload->>'body');
       v_changed := true;
     end if;
-    if p_payload ? 'position' and (p_payload->>'position')::int is distinct from v_old.position then
-      v_diff := v_diff || jsonb_build_object('old_position', v_old.position,
-                                             'new_position', (p_payload->>'position')::int);
+    -- Reparent legality (pass-2 §1.3): promote sub->top OK; demote childless top under a
+    -- top-level parent OK; demote a parent WITH children -> P0422.
+    v_target_parent := v_old.parent_key;
+    if p_payload ? 'parent_key' and p_payload->>'parent_key' is distinct from v_old.parent_key then
+      v_target_parent := p_payload->>'parent_key';
+      if v_target_parent is not null then
+        if exists (select 1 from contract_sections
+                   where job_id = p_job_id and parent_key = v_old.section_key) then
+          raise exception 'section_write_tx: % has children — cannot demote',
+            v_old.section_key using errcode = 'P0422';
+        end if;
+        select * into v_parentrow from contract_sections
+          where job_id = p_job_id and section_key = v_target_parent;
+        if not found or v_parentrow.parent_key is not null
+           or v_parentrow.section_key = v_old.section_key then
+          raise exception 'section_write_tx: invalid parent %', v_target_parent
+            using errcode = 'P0422';
+        end if;
+      end if;
+    end if;
+    -- Placement: any move intent (after_key present, or an actual reparent) re-places the
+    -- row in the TARGET tier; no intent keeps the current position untouched.
+    if (p_payload ? 'after_key') or v_target_parent is distinct from v_old.parent_key then
+      v_has_after := p_payload ? 'after_key';
+      v_pos := section_place(p_job_id, v_target_parent, v_has_after,
+                             p_payload->>'after_key', v_old.section_key);
+    else
+      v_pos := v_old.position;
+    end if;
+    if v_target_parent is distinct from v_old.parent_key then
+      v_diff := v_diff || jsonb_build_object('old_parent_key', v_old.parent_key,
+                                             'new_parent_key', v_target_parent);
       v_changed := true;
     end if;
+    if v_pos is distinct from v_old.position then
+      v_diff := v_diff || jsonb_build_object('old_position', v_old.position,
+                                             'new_position', v_pos);
+      v_changed := true;                    -- a REAL reorder IS a content change (the pin);
+    end if;                                 -- the silent re-space never reaches this branch
     if not v_changed then
       return jsonb_build_object('status', v_status, 'changed', false, 'events', '[]'::jsonb,
-        'section', jsonb_build_object('section_key', v_old.section_key, 'position', v_old.position,
+        'section', jsonb_build_object('section_key', v_old.section_key,
+          'parent_key', v_old.parent_key, 'position', v_old.position,
           'title', v_old.title, 'body', v_old.body, 'is_edited', v_old.is_edited,
           'updated_by', v_old.updated_by, 'pending_review_by', v_old.pending_review_by,
           'updated_at', v_old.updated_at));
     end if;
     update contract_sections set
-        title    = case when p_payload ? 'title'    then p_payload->>'title'            else title    end,
-        body     = case when p_payload ? 'body'     then p_payload->>'body'             else body     end,
-        position = case when p_payload ? 'position' then (p_payload->>'position')::int  else position end,
+        title      = case when p_payload ? 'title' then p_payload->>'title' else title end,
+        body       = case when p_payload ? 'body'  then p_payload->>'body'  else body  end,
+        parent_key = v_target_parent,
+        position   = v_pos,
         is_edited = true, updated_by = p_actor, pending_review_by = v_other
-      where job_id = p_job_id and section_key = p_payload->>'section_key'
+      where job_id = p_job_id and section_key = v_old.section_key
       returning * into v_row;
     insert into events (job_id, actor, type, payload)
       values (p_job_id, p_actor, 'section_changed',
-              jsonb_build_object('section_key', v_row.section_key) || v_diff)
+              jsonb_build_object('section_key', v_row.section_key) || v_diff
+              || case when v_reasoning is null then '{}'::jsonb
+                      else jsonb_build_object('reasoning', v_reasoning) end)
       returning * into v_ev;
 
   elsif p_op = 'delete' then
-    delete from contract_sections
-      where job_id = p_job_id and section_key = p_payload->>'section_key'
-      returning * into v_row;
+    select * into v_old from contract_sections
+      where job_id = p_job_id and section_key = p_payload->>'section_key' for update;
     if not found then
       raise exception 'section_write_tx: section not found' using errcode = 'P0404';
     end if;
+    -- Snapshot children, then delete children FIRST (the plain FK forbids the reverse),
+    -- then the parent. ONE section_deleted event carries the whole cascade (pass-2 §1.4).
+    select coalesce(jsonb_agg(jsonb_build_object('section_key', c.section_key,
+                                                 'position', c.position, 'title', c.title,
+                                                 'body', c.body)
+                              order by c.position, c.section_key), '[]'::jsonb),
+           coalesce(jsonb_agg(to_jsonb(c.section_key) order by c.position, c.section_key),
+                    '[]'::jsonb)
+      into v_children, v_child_keys
+      from contract_sections c
+      where c.job_id = p_job_id and c.parent_key = v_old.section_key;
+    delete from contract_sections where job_id = p_job_id and parent_key = v_old.section_key;
+    delete from contract_sections where job_id = p_job_id and section_key = v_old.section_key;
+    v_row := v_old;
     insert into events (job_id, actor, type, payload)   -- snapshot: reviewable + re-addable
       values (p_job_id, p_actor, 'section_deleted',
-              jsonb_build_object('section_key', v_row.section_key, 'title', v_row.title,
-                                 'position', v_row.position, 'body_snapshot', v_row.body))
+              jsonb_build_object('section_key', v_old.section_key, 'parent_key', v_old.parent_key,
+                                 'title', v_old.title, 'position', v_old.position,
+                                 'body_snapshot', v_old.body, 'children', v_children))
       returning * into v_ev;
     v_changed := true;                                  -- delete carries NO pending flag (the
                                                         -- no-flag exception); review rides the event
@@ -2276,10 +2593,12 @@ begin
     'type', v_ev.type, 'payload', v_ev.payload, 'created_at', v_ev.created_at);
   if p_op = 'delete' then
     return jsonb_build_object('status', v_new_status, 'changed', true, 'events', v_events,
-                              'deleted_section_key', v_row.section_key);
+                              'deleted_section_key', v_row.section_key,
+                              'deleted_child_keys', v_child_keys);
   end if;
   return jsonb_build_object('status', v_new_status, 'changed', true, 'events', v_events,
-    'section', jsonb_build_object('section_key', v_row.section_key, 'position', v_row.position,
+    'section', jsonb_build_object('section_key', v_row.section_key,
+      'parent_key', v_row.parent_key, 'position', v_row.position,
       'title', v_row.title, 'body', v_row.body, 'is_edited', v_row.is_edited,
       'updated_by', v_row.updated_by, 'pending_review_by', v_row.pending_review_by,
       'updated_at', v_row.updated_at));
@@ -2333,6 +2652,253 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- review_reject_tx: the pass-2 §3.3 REJECT — "I refuse this change; put it back."
+-- ONE target per call (reasoning is per-change). Restores the row to its state
+-- before the author's pending run of consecutive content events — restore point
+-- = the OLDEST event of the run (the last state the rejecter had stood on, D-5;
+-- newest-only would silently keep intermediate edits the rejecter never
+-- accepted) — flags the row BACK to the author, appends field_rejected /
+-- section_rejected (CONTENT changes: they change the contract text back), and
+-- performs the ninth-transition revert at 'agreed'. A section run bottoming at
+-- section_added -> the reject DELETES the row (restoring "it didn't exist"),
+-- snapshotting it (and any children, cascade-style) in the event; no flag
+-- survives (no row) — the event + digest + agree-invalidation carry the review.
+-- Guards: job P0404 · writable window else P0423 (a reject IS a content write:
+-- signing+ rejects it; at agreed it applies and reverts) · target row must
+-- exist with pending_review_by = p_actor else P409R (reject fails LOUD, unlike
+-- approve's silent skip) · reasoning required non-empty else P422R.
+-- p_kind: 'field' | 'section'. p_key: the field_key / section_key.
+-- Returns jsonb: { status, target: {kind, key}, restored: {row}|null,
+--                  deleted_section_key?, events: [1 row] }
+-- [NV-5, needs-verify at execution: one live probe that this in-tx event-run
+-- read (payload->>'…_key' filtered, order by id desc) matches the TS-side
+-- ordering assumptions — id-ordered, same-transaction visibility.]
+-- ---------------------------------------------------------------------------
+create or replace function public.review_reject_tx(
+  p_job_id text, p_actor text, p_kind text, p_key text, p_reasoning text
+) returns jsonb
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_status text; v_new_status text;
+  v_reasoning text := nullif(trim(coalesce(p_reasoning, '')), '');
+  v_field contract_fields%rowtype; v_section contract_sections%rowtype;
+  v_ev events%rowtype; v_e events%rowtype; v_run_oldest events%rowtype;
+  v_author text; v_rejected_value text;
+  v_restored jsonb := null; v_deleted_key text := null;
+  v_children jsonb; v_events jsonb := '[]'::jsonb;
+begin
+  if p_actor not in ('admin','client') then
+    raise exception 'review_reject_tx: bad actor %', p_actor;
+  end if;
+  if p_kind not in ('field','section') then
+    raise exception 'review_reject_tx: bad kind %', p_kind;
+  end if;
+  if v_reasoning is null then
+    raise exception 'review_reject_tx: reasoning required' using errcode = 'P422R';
+  end if;
+  select status into v_status from jobs where id = p_job_id for update;
+  if not found then
+    raise exception 'review_reject_tx: job % not found', p_job_id using errcode = 'P0404';
+  end if;
+  if v_status not in ('draft','negotiating','agreed') then
+    raise exception 'review_reject_tx: edit-locked (status %)', v_status using errcode = 'P0423';
+  end if;
+  v_new_status := v_status;
+
+  if p_kind = 'field' then
+    select * into v_field from contract_fields
+      where job_id = p_job_id and field_key = p_key for update;
+    if not found or v_field.pending_review_by is distinct from p_actor then
+      raise exception 'review_reject_tx: no rejectable change on %', p_key
+        using errcode = 'P409R';
+    end if;
+    v_author := v_field.updated_by;
+    v_rejected_value := v_field.value;
+    -- The pending run: newest-first CONSECUTIVE field_changed events on this key
+    -- authored by the other party; the loop stops at the first non-author event.
+    for v_e in
+      select * from events
+        where job_id = p_job_id and type = 'field_changed'
+          and payload->>'field_key' = p_key
+        order by id desc
+    loop
+      exit when v_e.actor is distinct from v_author;
+      v_run_oldest := v_e;
+    end loop;
+    if v_run_oldest is null then
+      raise exception 'review_reject_tx: no pending change run on %', p_key
+        using errcode = 'P409R';
+    end if;
+    update contract_fields
+      set value = v_run_oldest.payload->>'old_value',
+          updated_by = p_actor, pending_review_by = v_author
+      where job_id = p_job_id and field_key = p_key
+      returning * into v_field;
+    insert into events (job_id, actor, type, payload)
+      values (p_job_id, p_actor, 'field_rejected',
+              jsonb_build_object('field_key', p_key, 'rejected_value', v_rejected_value,
+                                 'restored_value', v_field.value, 'reasoning', v_reasoning,
+                                 'rejected_change_by', v_author))
+      returning * into v_ev;
+    v_restored := jsonb_build_object('field_key', v_field.field_key, 'value', v_field.value,
+      'updated_by', v_field.updated_by, 'pending_review_by', v_field.pending_review_by,
+      'updated_at', v_field.updated_at);
+
+  else  -- section
+    select * into v_section from contract_sections
+      where job_id = p_job_id and section_key = p_key for update;
+    if not found or v_section.pending_review_by is distinct from p_actor then
+      raise exception 'review_reject_tx: no rejectable change on %', p_key
+        using errcode = 'P409R';
+    end if;
+    v_author := v_section.updated_by;
+    -- The pending run: section_changed events, possibly bottoming at section_added.
+    for v_e in
+      select * from events
+        where job_id = p_job_id and type in ('section_changed','section_added')
+          and payload->>'section_key' = p_key
+        order by id desc
+    loop
+      exit when v_e.actor is distinct from v_author;
+      v_run_oldest := v_e;
+      exit when v_e.type = 'section_added';           -- the run bottoms here
+    end loop;
+    if v_run_oldest is null then
+      raise exception 'review_reject_tx: no pending change run on %', p_key
+        using errcode = 'P409R';
+    end if;
+    if v_run_oldest.type = 'section_added' then
+      -- Rejecting an ADDED section: delete the row (cascade-style, children first —
+      -- same posture as delete; children snapshots ride the event).
+      select coalesce(jsonb_agg(jsonb_build_object('section_key', c.section_key,
+                                                   'position', c.position, 'title', c.title,
+                                                   'body', c.body)
+                                order by c.position, c.section_key), '[]'::jsonb)
+        into v_children
+        from contract_sections c
+        where c.job_id = p_job_id and c.parent_key = p_key;
+      delete from contract_sections where job_id = p_job_id and parent_key = p_key;
+      delete from contract_sections where job_id = p_job_id and section_key = p_key;
+      v_deleted_key := p_key;
+      insert into events (job_id, actor, type, payload)
+        values (p_job_id, p_actor, 'section_rejected',
+                jsonb_build_object('section_key', p_key, 'reasoning', v_reasoning,
+                                   'rejected_change_by', v_author, 'restored', null,
+                                   'deleted', true, 'body_snapshot', v_section.body,
+                                   'children', v_children))
+        returning * into v_ev;
+    else
+      -- Restore the run's original title/body/position/parent_key from the OLDEST
+      -- event's old_* diff keys (an absent key = that attribute never changed in the run).
+      update contract_sections set
+          title      = coalesce(v_run_oldest.payload->>'old_title', title),
+          body       = coalesce(v_run_oldest.payload->>'old_body', body),
+          position   = coalesce((v_run_oldest.payload->>'old_position')::int, position),
+          parent_key = case when v_run_oldest.payload ? 'old_parent_key'
+                            then v_run_oldest.payload->>'old_parent_key' else parent_key end,
+          is_edited = true, updated_by = p_actor, pending_review_by = v_author
+        where job_id = p_job_id and section_key = p_key
+        returning * into v_section;
+      insert into events (job_id, actor, type, payload)
+        values (p_job_id, p_actor, 'section_rejected',
+                jsonb_build_object('section_key', p_key, 'reasoning', v_reasoning,
+                                   'rejected_change_by', v_author,
+                                   'restored', jsonb_build_object('title', v_section.title,
+                                     'body', v_section.body, 'position', v_section.position,
+                                     'parent_key', v_section.parent_key),
+                                   'deleted', false))
+        returning * into v_ev;
+      v_restored := jsonb_build_object('section_key', v_section.section_key,
+        'parent_key', v_section.parent_key, 'position', v_section.position,
+        'title', v_section.title, 'body', v_section.body, 'is_edited', v_section.is_edited,
+        'updated_by', v_section.updated_by, 'pending_review_by', v_section.pending_review_by,
+        'updated_at', v_section.updated_at);
+    end if;
+  end if;
+
+  if v_status = 'agreed' then                 -- a reject IS a content change: ninth transition
+    update jobs set status = 'negotiating' where id = p_job_id;
+    insert into events (job_id, actor, type, payload)
+      values (p_job_id, p_actor, 'status_changed',
+              jsonb_build_object('from', 'agreed', 'to', 'negotiating'));
+    v_new_status := 'negotiating';
+  end if;
+
+  v_events := v_events || jsonb_build_object('id', v_ev.id, 'actor', v_ev.actor,
+    'type', v_ev.type, 'payload', v_ev.payload, 'created_at', v_ev.created_at);
+  return jsonb_build_object('status', v_new_status,
+           'target', jsonb_build_object('kind', p_kind, 'key', p_key),
+           'restored', v_restored, 'events', v_events)
+         || case when v_deleted_key is null then '{}'::jsonb
+                 else jsonb_build_object('deleted_section_key', v_deleted_key) end;
+end $$;
+
+-- ---------------------------------------------------------------------------
+-- update_money_tx: the money write (jobs.total_cents / discount_cents) + ONE
+-- money_changed event + the ninth-transition revert, atomic (ledger A6 RULING:
+-- adopted — money is a compound write like its siblings; Phase 1.3's `update`
+-- action CALLS this, never a hand-rolled row-update). NULL param = keep that
+-- value. Input validation (integers >= 0, at least one present) is the TS
+-- caller's job; this function guards job existence + status. A same-values
+-- save writes NOTHING — no event, no revert (no phantom re-agree); changed=false.
+-- Revert event treatment IDENTICAL to update_fields_tx / section_write_tx
+-- (ledger A5): the content event + a separate status_changed { from, to }.
+-- Returns jsonb: { status, changed, job: {full jobs row}, events: [0..1 rows] }
+-- ---------------------------------------------------------------------------
+create or replace function public.update_money_tx(
+  p_job_id text, p_actor text, p_total_cents bigint, p_discount_cents bigint
+) returns jsonb
+language plpgsql
+set search_path = public
+as $$
+declare
+  v_job jobs%rowtype; v_ev events%rowtype;
+  v_old_total bigint; v_old_discount bigint;
+  v_new_total bigint; v_new_discount bigint;
+  v_new_status text; v_events jsonb := '[]'::jsonb;
+begin
+  if p_actor not in ('admin','client') then
+    raise exception 'update_money_tx: bad actor %', p_actor;
+  end if;
+  select * into v_job from jobs where id = p_job_id for update;
+  if not found then
+    raise exception 'update_money_tx: job % not found', p_job_id using errcode = 'P0404';
+  end if;
+  if v_job.status not in ('draft','negotiating','agreed') then
+    raise exception 'update_money_tx: edit-locked (status %)', v_job.status using errcode = 'P0423';
+  end if;
+  v_old_total := v_job.total_cents; v_old_discount := v_job.discount_cents;
+  v_new_total := coalesce(p_total_cents, v_old_total);
+  v_new_discount := coalesce(p_discount_cents, v_old_discount);
+  if v_new_total = v_old_total and v_new_discount = v_old_discount then
+    return jsonb_build_object('status', v_job.status, 'changed', false,
+                              'job', to_jsonb(v_job), 'events', '[]'::jsonb);
+  end if;
+  v_new_status := v_job.status;
+  update jobs set total_cents = v_new_total, discount_cents = v_new_discount
+    where id = p_job_id returning * into v_job;
+  insert into events (job_id, actor, type, payload)
+    values (p_job_id, p_actor, 'money_changed',
+            jsonb_build_object(
+              'old', jsonb_build_object('total_cents', v_old_total, 'discount_cents', v_old_discount),
+              'new', jsonb_build_object('total_cents', v_new_total, 'discount_cents', v_new_discount)))
+    returning * into v_ev;
+  if v_new_status = 'agreed' then             -- the ninth transition, money-owned leg (A5-identical)
+    update jobs set status = 'negotiating' where id = p_job_id returning * into v_job;
+    insert into events (job_id, actor, type, payload)
+      values (p_job_id, p_actor, 'status_changed',
+              jsonb_build_object('from', 'agreed', 'to', 'negotiating'));
+    v_new_status := 'negotiating';
+  end if;
+  v_events := v_events || jsonb_build_object('id', v_ev.id, 'actor', v_ev.actor,
+    'type', v_ev.type, 'payload', v_ev.payload, 'created_at', v_ev.created_at);
+  return jsonb_build_object('status', v_new_status, 'changed', true,
+                            'job', to_jsonb(v_job), 'events', v_events);
+end $$;
+
+-- ---------------------------------------------------------------------------
 -- Lockdown: Postgres grants EXECUTE to PUBLIC on new functions by default, and
 -- PostgREST exposes them at /rest/v1/rpc/<name> — so an anon-key caller could
 -- otherwise ATTEMPT them (the attempt would still die on RLS: invoker rights +
@@ -2343,13 +2909,22 @@ revoke execute on function public.create_job_with_seed(text, text, text, jsonb, 
   from public, anon, authenticated;
 revoke execute on function public.update_fields_tx(text, text, jsonb)
   from public, anon, authenticated;
+revoke execute on function public.section_place(text, text, boolean, text, text)
+  from public, anon, authenticated;
 revoke execute on function public.section_write_tx(text, text, text, jsonb)
+  from public, anon, authenticated;
+revoke execute on function public.review_reject_tx(text, text, text, text, text)
+  from public, anon, authenticated;
+revoke execute on function public.update_money_tx(text, text, bigint, bigint)
   from public, anon, authenticated;
 revoke execute on function public.cancel_job_tx(text)
   from public, anon, authenticated;
 grant execute on function public.create_job_with_seed(text, text, text, jsonb, jsonb) to service_role;
 grant execute on function public.update_fields_tx(text, text, jsonb) to service_role;
+grant execute on function public.section_place(text, text, boolean, text, text) to service_role;
 grant execute on function public.section_write_tx(text, text, text, jsonb) to service_role;
+grant execute on function public.review_reject_tx(text, text, text, text, text) to service_role;
+grant execute on function public.update_money_tx(text, text, bigint, bigint) to service_role;
 grant execute on function public.cancel_job_tx(text) to service_role;
 ```
 
@@ -2360,7 +2935,7 @@ DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); \
 [ -n "$DB_PASS" ] || { echo ".env.reference is missing SUPABASE_DB_PASS — restore it before pushing"; exit 1; }; \
 supabase db push --linked -p "$DB_PASS"
 supabase migration list --linked   # EXPECT: the v8_slice1_negotiation_tx row present on BOTH local and remote
-git add supabase/migrations/ && git commit -m "feat(db): Slice-1 tx functions (create_job_with_seed, update_fields_tx, section_write_tx, cancel_job_tx) + jobs digest columns [v8.3.1]"
+git add supabase/migrations/ && git commit -m "feat(db): Slice-1 tx functions (create_job_with_seed, update_fields_tx, section_write_tx+section_place, review_reject_tx, update_money_tx, cancel_job_tx) + jobs digest columns + contract_sections.parent_key tree [v8.3.1]"
 ```
 
 **Rollback SQL** (applies as a NEW migration — never edit an applied one; `supabase migration new v8_slice1_negotiation_tx_rollback`, paste, push):
@@ -2369,94 +2944,117 @@ git add supabase/migrations/ && git commit -m "feat(db): Slice-1 tx functions (c
 drop function if exists public.create_job_with_seed(text, text, text, jsonb, jsonb);
 drop function if exists public.update_fields_tx(text, text, jsonb);
 drop function if exists public.section_write_tx(text, text, text, jsonb);
+drop function if exists public.section_place(text, text, boolean, text, text);
+drop function if exists public.review_reject_tx(text, text, text, text, text);
+drop function if exists public.update_money_tx(text, text, bigint, bigint);
 drop function if exists public.cancel_job_tx(text);
 alter table jobs drop column if exists admin_last_notified_at;
 alter table jobs drop column if exists client_last_notified_at;
+alter table contract_sections drop constraint if exists contract_sections_parent_fk;
+alter table contract_sections drop constraint if exists contract_sections_no_self_parent;
+alter table contract_sections drop column if exists parent_key;
 ```
 
 **Notes on deliberate SQL choices** (so a reviewer doesn't re-litigate): `for update` on the jobs row serializes every compound write + `cancel` against each other (two concurrent content writes, or a write racing `cancel`, queue instead of interleaving). `moddatetime` fires on the `on conflict do update` path (it is an UPDATE) — ⚠️ needs-verify with one live row at execution. All events inside one function share the transaction's `now()` — fine for `lastContentChangeAt` (a max). `search_path = public` is set on every function (advisor hygiene). The `events` insert never sets `created_at` (default `now()`).
 
 ---
 
-#### 1.2.1 Import contracts (what this phase assumes Phase 1.0 ships — exact signatures)
+#### 1.2.1 Import contracts (Phase 1.0's AUTHORED signatures — RECONCILED at the 2026-07-28 fold, ledger A1/A4)
 
-`api/jobs.ts` imports and never re-implements. These signatures are this phase's compile contract; Phase 1.0's authored spec must match or the fold reconciles them (doc bug, not builder choice). All relative imports carry `.js` (ESM landmine 7).
+`api/jobs.ts` imports and never re-implements. These ARE Phase 1.0's authored exports (the earlier assumed forms were reconciled onto them — call sites fixed, not the foundation). All relative imports carry `.js` (ESM landmine 7).
 
 ```ts
 // api/_lib/supa.ts (shipped base + Phase 1.0 extensions)
 serviceClient(): SupabaseClient
-requireAdmin(req): Promise<
-  | { ok: true; userId: string }
-  | { ok: false; status: 401 | 403; error: 'unauthorized' | 'password_change_required' | 'admin_only' }>
-requireJobAccess(req, jobId: string): Promise<        // admin any / client own non-draft; 404 hides existence
-  | { ok: true; role: 'admin' | 'client'; clientId: string | null; job: any /* full jobs row */ }
-  | { ok: false; status: 401 | 403 | 404; error: 'unauthorized' | 'password_change_required' | 'not_found' }>
-// requireJobAccess also runs the must_change_password 403 gate for client callers.
+requireAdmin(req): Promise<{ ok: true; user: AuthedUser } | GateFail>
+  // GateFail = { ok: false; status; error; detail? } — handlers serialize verbatim:
+  //   res.status(g.status).json({ error: g.error, ...(g.detail ?? {}) })
+  // Internal ordering (ledger A2 pin): 401 unauthorized → 403 password_change_required
+  // (blanket pre-gate) → 403 admin_only — every consumer inherits it by construction.
+requireJobAccess(req, job_id): Promise<
+  | { ok: true; job: JobRow; viewer: { role: 'admin' | 'client'; client_id: string | null };
+      user: AuthedUser }
+  | GateFail>
+  // admin any / client own non-draft; 404 existence-hiding; runs the flag gate for all callers.
 
 // api/_lib/ids.ts
 mintId(prefix: 'cus' | 'job' | 'pay'): string          // <prefix>_<14-char Crockford body>, CSPRNG
 mintSectionKey(): string                               // 'custom_' + 8-char Crockford body, CSPRNG
                                                        // (ADDITION to the ids.ts contract — see §1.2.7)
 
-// api/_lib/contract-fields.ts (the 19-key catalog module)
-authorizeFieldWrite(fieldKey: string, role: 'admin' | 'client'):
-  'ok' | 'unknown_field' | 'projection_field' | 'forbidden_field'
-buildFieldSeeds(clientRow): { field_key: string; value: string | null }[]
-  // exactly the 14 non-projection rows: 4 stored (value null) + 9 client-identity (from the
-  // clients row, address jsonb decomposed onto the five address keys) + contractor_legal_name
-  // (value = CONTRACTOR_LEGAL_NAME_DEFAULT). Projection keys (client_email, project_title,
-  // subtotal, discount, total_due) get NO row — the seeder skip is INSIDE this builder.
-CONTRACTOR_LEGAL_NAME_DEFAULT: string                  // 'Sean August Horvath' — must equal the
-                                                       // jobs.contractor_legal_name schema default
-catalogOrder(fieldKey: string): number                 // the catalog `order` (unknown key -> Infinity)
+// api/_lib/contract-fields.ts (the 28-key catalog module)
+writeAuth(field_key, role): { ok: true; entry: CatalogEntry }
+  | { ok: false; status: 400 | 403; error: 'invalid_input' | 'projection_field' | 'forbidden_field';
+      detail: object }                                 // serialize the fail object verbatim
+seedRows(job_id, client): { job_id; field_key; value: string | null }[]
+  // exactly the 23 non-projection rows: identity (address jsonb decomposed onto the five
+  // address keys) + stored (value = entry.default ?? null — the 9 terms rows carry their
+  // legacy starters) + contractor_legal_name (null — create_job_with_seed fills it in-tx
+  // from the job row, ledger A7). Projection keys get NO row — the skip is INSIDE this builder.
+catalogOrder(field_key): number                        // the catalog `order` (unknown key -> Infinity)
+// Value-shape validation for number/money-typed keys rides update-fields (§1.2.6) beside
+// writeAuth: 'number' = decimal string, 'money' = integer-cent string; else 400 invalid_input.
 
 // api/_lib/events.ts
-CONTENT_CHANGE: ReadonlySet<string>   // {'field_changed','section_added','section_changed',
-                                      //  'section_deleted','money_changed'} — ONE definition
-appendEvent(jobId, actor: 'admin'|'client'|'system', type: string, payload: object):
-  Promise<{ id: number; actor: string; type: string; payload: object; created_at: string }>
-lastContentChangeAt(jobId: string, fallbackIso: string): Promise<string>
-  // max(created_at) over this job's events with type IN CONTENT_CHANGE, else fallbackIso
-  // (the job's created_at) — the agree predicate's LC
+CONTENT_CHANGE / CONTENT_CHANGE_SET   // the NINE-member pass-2 §3.6 set — ONE definition
+appendEvent(db, { job_id, actor, type, payload? }): Promise<EventRow>   // db handle FIRST (A4)
+lastContentChangeAt(db, job_id): Promise<string | null>
+  // newest content-change created_at, or NULL when none — the CALLER falls back to the
+  // job's created_at (the agree predicate's LC; §1.2.6 does exactly this)
 
 // api/_lib/money.ts (the exact data-flow.md shapes)
 computeMoney(job): { subtotal_cents: number; discount_cents: number; total_due_cents: number }
 computeScheduleSummary(job, payments): { total_cents; discount_cents; net_owed_cents;
   scheduled_cents; delta_cents; balanced; paid_cents; void_cents; row_count }
 
-// api/_lib/email.ts (transport; always-BCC + email_log live inside — callers never re-implement)
-sendEmail(args: { to: string; template_key: 'invite' | 'change_review' | 'contract_agreed';
-  job_id?: string; client_id?: string; data?: object }): Promise<{ message_id: string | null }>
-  // NEVER throws: a transport failure logs email_log status='failed' and resolves message_id null
-ADMIN_NOTIFY_EMAIL: string                             // 'sean@august.style' — the To for
-                                                       // admin-facing notifications (see §1.2.8 flag)
+// api/_lib/email.ts (transport; standing BCC + email_log live inside — callers never re-implement)
+sendEmail({ to, subject, html, text, template_key, job_id?, client_id?, attachments? }):
+  Promise<{ sent: boolean; message_id: string | null; error?: string }>
+  // NEVER throws; the CALLER composes subject/html/text via the emails/* builders (A4 —
+  // templates are pure builders; the transport sends whatever it's given)
+ADMIN_NOTIFY_EMAIL: string        // 'sean@august.style' (A8) — the admin-facing To;
+                                  // the duplicate BCC is suppressed transport-side on it
+requestBaseUrl(req): string       // link base for invite/digest deep links (x-forwarded-host)
+
+// api/_lib/emails/* (pure builders — each returns { subject, html, text })
+inviteEmail({ client_name, job_title, login_url })
+contractAgreedEmail({ job_title, client_name, job_url })
+changeReviewEmail({ recipient_name, counterparty_name, job_title, portal_url,
+                    changes: [{ label, detail?, reasoning? }] })
 
 // api/_lib/contract-sections-library.ts
-SECTION_LIBRARY: ReadonlyArray<{ section_key: string; position: number; title: string; body: string }>
-  // the 21 entries of v8_3_1_ADDENDUM_TEMPLATES.md §2a (keys/positions) + §4 (bodies), verbatim
+SECTION_LIBRARY: ReadonlyArray<{ section_key; parent_key: string | null; position; title; body }>
+  // the 24 entries of v8_3_1_ADDENDUM_TEMPLATES.md §2a (tree/positions) + §4 (bodies),
+  // verbatim; parents precede children (the composite FK is satisfied row-by-row at seed)
 ```
+
+`evaluateAgreed` is NOT an import — it lives in `api/jobs.ts` itself (§1.2.6) and is deliberately EXPOSED read-side as the computed `agreement` block in `jobs.get` (§1.2.3, pass-2 §3.4): the same code answers both "may this agree flip?" and "should the surface show the still-done re-confirm?".
 
 #### 1.2.2 `api/jobs.ts` — file layout + complete negotiation-half contents
 
-ONE file, 13 actions, shared prelude. The four money-half branches are reserved stubs Phase 1.3 fills IN PLACE (same prelude, same error mapping — 1.3 adds no second dispatcher). The read is `GET /api/jobs?_action=get&job_id=<id>`; every other action is `POST /api/jobs?_action=<name>` with a JSON body (the seam's addressing; the rewrite map is retired per the skeleton — nothing here touches `vercel.json`).
+ONE file, 14 actions, shared prelude. The four money-half branches are reserved stubs Phase 1.3 fills IN PLACE (same prelude, same error mapping — 1.3 adds no second dispatcher). The read is `GET /api/jobs?_action=get&job_id=<id>`; every other action — including `list` — is `POST /api/jobs?_action=<name>` with a JSON body (the seam's addressing; the rewrite map is retired per the skeleton — nothing here touches `vercel.json`).
 
 ```ts
-// api/jobs.ts — Slice 1: jobs + negotiation. 13 actions.
-// Phase 1.2 authors: get, create, open-to-client, update-fields, mark-reviewed, agree,
+// api/jobs.ts — Slice 1: jobs + negotiation. 14 actions.
+// Phase 1.2 authors: get, list, create, open-to-client, update-fields, review-change, agree,
 //   add-section, update-section, delete-section.
 // Phase 1.3 authors IN THIS FILE: update, upsert-payment, delete-payment, cancel
-//   (cancel = requireAdmin -> rpc('cancel_job_tx') -> { ok, job_id, status:'cancelled' }; no email).
-import { serviceClient, requireAdmin, requireJobAccess } from './_lib/supa.js';
+//   (update = rpc('update_money_tx'); cancel = requireAdmin -> rpc('cancel_job_tx')
+//    -> { ok, job_id, status:'cancelled' }; no email).
+import { serviceClient, requireUser, requireAdmin, requireJobAccess } from './_lib/supa.js';
 import { mintId, mintSectionKey } from './_lib/ids.js';
-import { authorizeFieldWrite, buildFieldSeeds, catalogOrder } from './_lib/contract-fields.js';
+import { writeAuth, seedRows, catalogOrder } from './_lib/contract-fields.js';
 import { appendEvent, lastContentChangeAt } from './_lib/events.js';
 import { computeMoney, computeScheduleSummary } from './_lib/money.js';
-import { sendEmail, ADMIN_NOTIFY_EMAIL } from './_lib/email.js';
-import { SECTION_LIBRARY } from './_lib/contract-sections-library.js';
+import { sendEmail, ADMIN_NOTIFY_EMAIL, requestBaseUrl } from './_lib/email.js';
+import { inviteEmail } from './_lib/emails/invite.js';
+import { contractAgreedEmail } from './_lib/emails/contract-agreed.js';
+import { SECTION_LIBRARY, seedSectionRows } from './_lib/contract-sections-library.js';
 
 // The ENVELOPE pick-lists. Deliberate exclusions: jobs.work_end (orphan column, Sean option (a) —
 // never written, never served) and the two *_last_notified_at digest columns (Phase 1.4 internals).
-// The envelope is identical for both roles except viewer.role — see the phase pin.
+// The envelope is identical for both roles except viewer.role — see the phase pin
+// (list is the ONE role-shaped exception: the admin's rows carry client_id — §1.2.3b).
 const JOB_KEYS = ['id', 'client_id', 'title', 'status', 'total_cents', 'discount_cents',
   'work_start', 'legal_jurisdiction', 'contractor_legal_name', 'created_at', 'updated_at'];
 const CLIENT_KEYS = ['id', 'name', 'business', 'title', 'email', 'phone', 'address'];
@@ -2464,7 +3062,7 @@ const PAYMENT_SELECT = 'id, job_id, position, amount_cents, kind, milestone, tri
   'due_date, status, stripe_checkout_session_id, stripe_payment_intent_id, receipt_url, ' +
   'requested_at, paid_at, last_reminded_at, created_at, updated_at';
 const FIELD_SELECT = 'field_key, value, updated_by, pending_review_by, updated_at';
-const SECTION_SELECT = 'section_key, position, title, body, is_edited, updated_by, ' +
+const SECTION_SELECT = 'section_key, parent_key, position, title, body, is_edited, updated_by, ' +
   'pending_review_by, updated_at';
 const EVENT_SELECT = 'id, actor, type, payload, created_at';
 
@@ -2483,10 +3081,15 @@ function throwIfError(error: any): void {
   if (error) { const e: any = new Error(error.message ?? 'db error'); e.code = error.code; throw e; }
 }
 // The RPC->HTTP seam: custom SQLSTATEs raised inside the migration's functions.
+// (P422R carries no structured detail — the TS pre-checks return the friendly
+// {kind,key}/{field_key} 422 first; the in-tx raise is the race-closer.)
 function mapDbError(e: any): { status: number; body: any } | null {
   if (e?.code === 'P0423') return { status: 423, body: { error: 'edit_locked' } };
   if (e?.code === 'P0404') return { status: 404, body: { error: 'not_found' } };
   if (e?.code === 'P0409') return { status: 409, body: { error: 'not_cancellable' } };
+  if (e?.code === 'P0422') return { status: 422, body: { error: 'invalid_parent' } };
+  if (e?.code === 'P422R') return { status: 422, body: { error: 'reasoning_required' } };
+  if (e?.code === 'P409R') return { status: 409, body: { error: 'no_rejectable_change' } };
   return null;
 }
 const other = (role: 'admin' | 'client') => (role === 'admin' ? 'client' : 'admin');
@@ -2500,10 +3103,11 @@ export default async function handler(req: any, res: any) {
     }
     if (req.method !== 'POST') return bad(res, 'actions are POST requests');
     switch (action) {
+      case 'list':            return await list(req, res);
       case 'create':          return await create(req, res);
       case 'open-to-client':  return await openToClient(req, res);
       case 'update-fields':   return await updateFields(req, res);
-      case 'mark-reviewed':   return await markReviewed(req, res);
+      case 'review-change':   return await reviewChange(req, res);
       case 'agree':           return await agree(req, res);
       case 'add-section':     return await addSection(req, res);
       case 'update-section':  return await updateSection(req, res);
@@ -2521,24 +3125,24 @@ export default async function handler(req: any, res: any) {
     const mapped = mapDbError(e);
     if (mapped) return res.status(mapped.status).json(mapped.body);
     console.error('jobs handler error', action, e);
-    return res.status(500).json({ error: 'internal' });   // FLAGGED: 500 body needs a canonical-
-  }                                                       // table row — see Decisions surfaced
+    return res.status(500).json({ error: 'internal' });   // the canonical table's ONE 5xx row
+  }
 }
 ```
 
 #### 1.2.3 `get` — the whole envelope, one call
 
-`GET /api/jobs?_action=get&job_id=<id>`. Admin any job; client own non-`draft` (404 existence-hiding — `requireJobAccess` owns both). The envelope matches `packet/data-flow.md`'s example key-for-key: `job` (pick-list WITHOUT `work_end`), `client`, computed `money`, `contract_fields` (catalog order), `contract_sections` (position order, `section_key` tie-break for determinism — position is non-unique), `payments` (`(kind='deposit') DESC, position ASC` — display order == fire order; the deposit test is a TS sort because PostgREST can't order by an expression), `schedule_summary`, `events` (newest-first, cap 50, `id DESC` tie-break), `viewer`.
+`GET /api/jobs?_action=get&job_id=<id>`. Admin any job; client own non-`draft` (404 existence-hiding — `requireJobAccess` owns both). The envelope matches `packet/data-flow.md`'s example key-for-key (post-§D-batch): `job` (pick-list WITHOUT `work_end`), `client`, computed `money`, `contract_fields` (catalog order), `contract_sections` (rows now carry `parent_key`; served `(position asc, section_key asc)` — the PINNED tie-break; sibling order is tier-scoped, and the surface groups by `parent_key` to render the tree/computed numbering), `payments` (`(kind='deposit') DESC, position ASC` — display order == fire order; the deposit test is a TS sort because PostgREST can't order by an expression), `schedule_summary`, `events` (newest-first, cap 50, `id DESC` tie-break), **`agreement`** (pass-2 §3.4 — a computed projection like `money`, never stored: `{ last_content_change_at, admin_agreed_at, client_agreed_at, agreed }` — drives the done-making-edits / "are you still done?" surface states without scraping the capped events feed), `viewer`.
 
 ```ts
 async function get(req: any, res: any) {
   const jobId = (req.query.job_id as string) ?? '';
   if (!jobId) return bad(res, 'job_id required');
   const access = await requireJobAccess(req, jobId);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   const sb = serviceClient();
   const job = access.job;                      // full row; pick() strips to the envelope below
-  const [clientQ, fieldsQ, sectionsQ, paymentsQ, eventsQ] = await Promise.all([
+  const [clientQ, fieldsQ, sectionsQ, paymentsQ, eventsQ, agreement] = await Promise.all([
     sb.from('clients').select(CLIENT_KEYS.join(', ')).eq('id', job.client_id).single(),
     sb.from('contract_fields').select(FIELD_SELECT).eq('job_id', jobId),
     sb.from('contract_sections').select(SECTION_SELECT).eq('job_id', jobId)
@@ -2546,7 +3150,8 @@ async function get(req: any, res: any) {
     sb.from('payment_requests').select(PAYMENT_SELECT).eq('job_id', jobId)
       .order('position', { ascending: true }),
     sb.from('events').select(EVENT_SELECT).eq('job_id', jobId)
-      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50)
+      .order('created_at', { ascending: false }).order('id', { ascending: false }).limit(50),
+    evaluateAgreed(jobId, job.created_at)      // §1.2.6 — the same code that gates agree
   ]);
   for (const q of [clientQ, fieldsQ, sectionsQ, paymentsQ, eventsQ]) throwIfError(q.error);
   const fields = (fieldsQ.data ?? [])
@@ -2562,7 +3167,13 @@ async function get(req: any, res: any) {
     payments,
     schedule_summary: computeScheduleSummary(job, payments),
     events: eventsQ.data ?? [],
-    viewer: { role: access.role }              // the ONLY per-role difference in the envelope
+    agreement: {                               // pass-2 §3.4 — computed, never stored
+      last_content_change_at: agreement.last_content_change_at,
+      admin_agreed_at: agreement.admin_agreed_at,
+      client_agreed_at: agreement.client_agreed_at,
+      agreed: agreement.agreed
+    },
+    viewer: { role: access.viewer.role }       // the ONLY per-role difference in the envelope
   });
 }
 ```
@@ -2577,29 +3188,98 @@ Gate/error table — `get`:
 | nonexistent job · other-tenant job · client on `draft` | 404 `not_found` (existence-hiding) |
 | ok | 200, the envelope above |
 
+#### 1.2.3b `list` — the jobs index (NEW action, ledger C1 — the client portal's home surface had NO way to list its own jobs; a true shared-omission gap found by the testing peer)
+
+`POST /api/jobs?_action=list`, either party, req `{}` (an empty JSON body; no params — the JWT is the scope). **PINNED envelope:** `{ jobs: [ { id, title, status, total_cents, updated_at } ] }`, newest-updated first.
+
+- **Client**: OWN jobs only, **non-`draft` only** — tenant-scoped through the same `auth_user_id → clients` resolution the gates use (`requireClient` semantics); `draft` jobs simply don't appear (the list-shaped face of existence-hiding — no 404 games on an index).
+- **Admin**: ALL jobs. **The one role-shaped envelope difference in Slice 1 (stated explicitly):** the admin's rows EACH carry an additive **`client_id`** key (the console's list needs the owner; a client's own rows would only repeat their own id, so the key is omitted on the client shape). Everything else is byte-identical.
+- No money/schedule/fields in the envelope — the index is a navigation surface; `get` is one click away and stays the single full read.
+
+```ts
+// list — the jobs index (C1). Client: own non-draft; admin: all + client_id per row.
+async function list(req: any, res: any) {
+  const gate = await requireAdmin(req);
+  if (gate.ok) {
+    const q = await serviceClient().from('jobs')
+      .select('id, client_id, title, status, total_cents, updated_at')
+      .order('updated_at', { ascending: false });
+    throwIfError(q.error);
+    return res.status(200).json({ jobs: q.data ?? [] });   // admin shape: + client_id
+  }
+  if (gate.error === 'admin_only') {
+    // A client caller: resolve their clients row (requireClient semantics — a valid JWT
+    // with no clients row is 401, and the flag gate already fired inside requireAdmin).
+    const user = await requireUser(req);
+    if (!user) return res.status(401).json({ error: 'unauthorized' });
+    const clientQ = await serviceClient().from('clients')
+      .select('id').eq('auth_user_id', user.userId).maybeSingle();
+    throwIfError(clientQ.error);
+    if (!clientQ.data) return res.status(401).json({ error: 'unauthorized' });
+    const q = await serviceClient().from('jobs')
+      .select('id, title, status, total_cents, updated_at')
+      .eq('client_id', clientQ.data.id).neq('status', 'draft')
+      .order('updated_at', { ascending: false });
+    throwIfError(q.error);
+    return res.status(200).json({ jobs: q.data ?? [] });   // client shape: own, non-draft
+  }
+  return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
+}
+// (adds `requireUser` to the supa.js import line — the client branch resolves identity itself)
+```
+
+Gate/error table — `list`:
+
+| condition | response |
+|---|---|
+| no/invalid JWT · valid JWT with no `clients` row (client path) | 401 `unauthorized` |
+| `must_change_password` (either role) | 403 `password_change_required` |
+| ok (admin) | 200 `{ jobs: [ { id, client_id, title, status, total_cents, updated_at } ] }` |
+| ok (client) | 200 `{ jobs: [ { id, title, status, total_cents, updated_at } ] }` — own, non-`draft` |
+
+Surface bind: **the client portal's home/jobs surface (Surface 7) binds here** — its jobs index was previously mock-only; the §D packet batch adds this envelope to `data-flow.md` + the brief's Surface-7 binds (ledger D2). Verification (landmine-25 style — one chained command; run after V1's actors exist; asserts BOTH role shapes + draft invisibility):
+
+```bash
+AJWT=$(grep -m1 '^TEST_AJWT=' .env.reference | cut -d= -f2-); \
+CJWT=$(grep -m1 '^TEST_CJWT=' .env.reference | cut -d= -f2-); \
+JOB=$(grep -m1 '^TEST_JOB=' .env.reference | cut -d= -f2-); \
+[ -n "$AJWT" ] && [ -n "$CJWT" ] && [ -n "$JOB" ] || { echo "missing TEST_* values — run V1/V2 first"; exit 1; }; \
+echo "— admin list (EXPECT the probe job present WITH client_id):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=list" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" -d '{}' \
+  | jq --arg j "$JOB" '.jobs[] | select(.id == $j) | {id, has_client_id: (has("client_id"))}'; \
+echo "— client list while the job is DRAFT (EXPECT []; draft never appears):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=list" \
+  -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" -d '{}' \
+  | jq --arg j "$JOB" '[.jobs[] | select(.id == $j)]'; \
+echo "— tokenless (EXPECT 401):"; \
+curl -s -o /dev/null -w '%{http_code}\n' -X POST \
+  "https://dev.contract.august.style/api/jobs?_action=list" -H "Content-Type: application/json" -d '{}'
+# EXPECT: {"id":"job_…","has_client_id":true} · [] · 401. Re-run the client list AFTER V3's
+# open-to-client: the job appears, WITHOUT a client_id key (the role-shaped difference).
+```
+
 #### 1.2.4 `create` — mint + atomic seed
 
-`POST /api/jobs?_action=create`, admin-only. Req `{ client_id, title }` → `{ job: {…, status:"draft"} }`. Seeds: the 14 catalog rows (identity FROM the clients row; stored as null; **NO projection rows**) + all 21 library sections + the `job_created` event — one RPC, atomic. A `job_` PK collision (astronomically rare at 32^14) re-mints and retries, bounded.
+`POST /api/jobs?_action=create`, admin-only. Req `{ client_id, title }` → `{ job: {…, status:"draft"} }`. Seeds: the 23 catalog rows (identity FROM the clients row; terms WITH their legacy starters; `contractor_legal_name` filled in-tx from the job row, A7; **NO projection rows**) + all 24 library sections (the tree, `parent_key` per row) + the `job_created` event — one RPC, atomic. A `job_` PK collision (astronomically rare at 32^14) re-mints and retries, bounded.
 
 ```ts
 async function create(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if (!gate.ok) return res.status(gate.status).json({ error: gate.error });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const { client_id, title } = req.body ?? {};
   if (typeof client_id !== 'string' || !client_id || typeof title !== 'string' || !title.trim())
     return bad(res, 'client_id and a non-empty title are required');
   const sb = serviceClient();
   const clientQ = await sb.from('clients').select('*').eq('id', client_id).single();
   if (clientQ.error || !clientQ.data) return res.status(404).json({ error: 'not_found' });
-  const fieldSeeds = buildFieldSeeds(clientQ.data);          // 14 rows; projection skip is inside
-  const sectionSeeds = SECTION_LIBRARY.map(s => ({ section_key: s.section_key,
-    position: s.position, title: s.title, body: s.body }));  // all 21, library-verbatim
   let jobRow: any = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const jobId = mintId('job');
     const { data, error } = await sb.rpc('create_job_with_seed', {
       p_job_id: jobId, p_client_id: client_id, p_title: title.trim(),
-      p_fields: fieldSeeds, p_sections: sectionSeeds
+      p_fields: seedRows(jobId, clientQ.data),     // 23 rows; projection skip + terms starters inside
+      p_sections: seedSectionRows(jobId)           // 24 rows, library-verbatim tree (parents first)
     });
     if (!error) { jobRow = data; break; }
     if (error.code === '23505' && attempt < 2) continue;     // pk collision: re-mint
@@ -2626,23 +3306,28 @@ Gate/error table — `create`:
 ```ts
 async function openToClient(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if (!gate.ok) return res.status(gate.status).json({ error: gate.error });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const { job_id } = req.body ?? {};
   if (typeof job_id !== 'string' || !job_id) return bad(res, 'job_id required');
   const sb = serviceClient();
-  const jobQ = await sb.from('jobs').select('id, status, client_id').eq('id', job_id).single();
+  const jobQ = await sb.from('jobs').select('id, status, client_id, title').eq('id', job_id).single();
   if (jobQ.error || !jobQ.data) return res.status(404).json({ error: 'not_found' });
   const flip = await sb.from('jobs').update({ status: 'negotiating' })
     .eq('id', job_id).eq('status', 'draft').select('id');    // atomic guard+write
   throwIfError(flip.error);
   if (!flip.data?.length) return res.status(409).json({ error: 'must_be_draft' });
-  await appendEvent(job_id, 'admin', 'opened_to_client', {});
-  await appendEvent(job_id, 'admin', 'status_changed', { from: 'draft', to: 'negotiating' });
+  await appendEvent(sb, { job_id, actor: 'admin', type: 'opened_to_client', payload: {} });
+  await appendEvent(sb, { job_id, actor: 'admin', type: 'status_changed',
+    payload: { from: 'draft', to: 'negotiating' } });
   const clientQ = await sb.from('clients').select('id, email, name')
     .eq('id', jobQ.data.client_id).single();
   throwIfError(clientQ.error);
-  const send = await sendEmail({ to: clientQ.data.email, template_key: 'invite',
-    job_id, client_id: clientQ.data.id, data: { client_name: clientQ.data.name } });
+  // The caller composes the message (A4 — templates are pure builders; the transport sends).
+  const msg = inviteEmail({ client_name: clientQ.data.name, job_title: jobQ.data.title,
+    login_url: `${requestBaseUrl(req)}/` });
+  const send = await sendEmail({ to: clientQ.data.email, subject: msg.subject,
+    html: msg.html, text: msg.text, template_key: 'invite',
+    job_id, client_id: clientQ.data.id });
   return res.status(200).json({ ok: true, job_id, status: 'negotiating',
     email: { to: clientQ.data.email, template_key: 'invite', message_id: send.message_id } });
 }
@@ -2661,17 +3346,26 @@ Gate/error table — `open-to-client`:
 | status ≠ `draft` (incl. replay) | 409 `must_be_draft` |
 | ok | 200 `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id } }` |
 
-#### 1.2.6 `update-fields` · `mark-reviewed` · `agree`
+#### 1.2.6 `update-fields` · `review-change` · `agree`
 
-**`update-fields`** — `POST /api/jobs?_action=update-fields`, either party. Req `{ job_id, fields:[{ field_key, value }] }`. The batch is ATOMIC in both directions: validation is all-or-nothing BEFORE the RPC (one bad entry rejects the whole request, nothing written — the three-check write auth: status gate, tenant gate via `requireJobAccess`, field-class gate via the catalog), and the writes+events+revert land in one transaction (`update_fields_tx`). Old values are read INSIDE the transaction (no read-then-write race on `old_value`). Duplicate `field_key` entries in one batch are rejected (400) — two writes to one key in one call has no coherent single event. **This action sends NO email** — notification is the session digest (Phase 1.4's mechanism); the code contains no send and must never grow one.
+**Surface-language pin (pass-2 §3.1, for CD — the wire vocabulary does NOT rename):** the party-facing affordance for `agree` is **"I'm done making edits"**; `agreed:false, awaiting:"other_party"` renders as "You're done — waiting on <other party>"; status `agreed` renders as "Both parties are done — ready to finalize". The directed review list (approve / edit / reject per change, pass-2 §3.2) is a VIEW over `pending_review_by` + the events feed — no new endpoint; the `agreement` block (§1.2.3) drives the "Are you still done making edits?" re-confirm (pass-2 §3.4: shown when the viewer holds zero flags AND has a prior `agreed` event that is stale; default-YES; confirming just calls `agree`).
+
+**`update-fields`** — `POST /api/jobs?_action=update-fields`, either party. Req `{ job_id, fields:[{ field_key, value, reasoning? }] }`. The batch is ATOMIC in both directions: validation is all-or-nothing BEFORE the RPC (one bad entry rejects the whole request, nothing written — the checks: status gate, tenant gate via `requireJobAccess`, field-class gate via the catalog, value-shape gate for `number`/`money` types, and the pass-2 REASONING gate), and the writes+events+revert land in one transaction (`update_fields_tx`). **Reasoning rule (pass-2 §3.3):** `reasoning` is REQUIRED per entry when that entry is a COUNTER-EDIT — the target row's `pending_review_by` = caller at write time; a fresh edit of a settled row needs none. Missing-when-required → `422 reasoning_required` `{field_key}`, whole batch rejected (the TS pre-check reads the flags for the friendly detail; the tx re-checks under lock, `P422R`). Validation of reasoning: non-empty after trim, ≤ 2000 chars, plain text (stored verbatim in the event payload; surfaces escape on render). Old values are read INSIDE the transaction (no read-then-write race on `old_value`). Duplicate `field_key` entries in one batch are rejected (400). **This action sends NO email** — notification is the session digest (Phase 1.4's mechanism); the code contains no send and must never grow one.
 
 ```ts
+const REASONING_MAX = 2000;   // shared validation bound (pass-2 §3.3)
+function cleanReasoning(v: unknown): string | null | 'bad' {
+  if (v === undefined || v === null) return null;
+  if (typeof v !== 'string' || v.trim() === '' || v.length > REASONING_MAX) return 'bad';
+  return v.trim();
+}
+
 async function updateFields(req: any, res: any) {
   const { job_id, fields } = req.body ?? {};
   if (typeof job_id !== 'string' || !job_id || !Array.isArray(fields) || fields.length === 0)
     return bad(res, 'job_id and a non-empty fields array are required');
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   if (!WRITABLE.has(access.job.status))                 // fast path; the RPC re-checks under lock
     return res.status(423).json({ error: 'edit_locked' });
   const seen = new Set<string>();
@@ -2681,16 +3375,30 @@ async function updateFields(req: any, res: any) {
       return bad(res, 'each fields entry needs field_key (string) and value (string|null)');
     if (seen.has(f.field_key)) return bad(res, `duplicate field_key in batch: ${f.field_key}`);
     seen.add(f.field_key);
-    const auth = authorizeFieldWrite(f.field_key, access.role);
-    if (auth === 'unknown_field') return bad(res, `unknown field_key: ${f.field_key}`);
-    if (auth === 'projection_field')
-      return res.status(400).json({ error: 'projection_field', field_key: f.field_key });
-    if (auth === 'forbidden_field')
-      return res.status(403).json({ error: 'forbidden_field', field_key: f.field_key });
+    const auth = writeAuth(f.field_key, access.viewer.role);
+    if (!auth.ok) return res.status(auth.status).json({ error: auth.error, ...auth.detail });
+    // Value-shape gate (pass-2 §7): 'number' = decimal string; 'money' = integer-cent string.
+    if (f.value !== null && auth.entry.type === 'number' && !/^\d+(\.\d+)?$/.test(f.value))
+      return bad(res, `${f.field_key} must be a decimal number string`);
+    if (f.value !== null && auth.entry.type === 'money' && !/^\d+$/.test(f.value))
+      return bad(res, `${f.field_key} must be an integer-cents string`);
+    if (cleanReasoning(f.reasoning) === 'bad')
+      return bad(res, `reasoning must be a non-empty string of at most ${REASONING_MAX} chars`);
+  }
+  // Reasoning pre-check (friendly detail; the tx's P422R is the authoritative race-closer):
+  const flagsQ = await serviceClient().from('contract_fields')
+    .select('field_key, pending_review_by').eq('job_id', job_id)
+    .in('field_key', [...seen]);
+  throwIfError(flagsQ.error);
+  for (const row of flagsQ.data ?? []) {
+    const entry = fields.find((f: any) => f.field_key === row.field_key);
+    if (row.pending_review_by === access.viewer.role && cleanReasoning(entry.reasoning) === null)
+      return res.status(422).json({ error: 'reasoning_required', field_key: row.field_key });
   }
   const { data, error } = await serviceClient().rpc('update_fields_tx', {
-    p_job_id: job_id, p_actor: access.role,
-    p_fields: fields.map((f: any) => ({ field_key: f.field_key, value: f.value }))
+    p_job_id: job_id, p_actor: access.viewer.role,
+    p_fields: fields.map((f: any) => ({ field_key: f.field_key, value: f.value,
+      ...(cleanReasoning(f.reasoning) ? { reasoning: cleanReasoning(f.reasoning) } : {}) }))
   });
   throwIfError(error);
   // NO email here — change-review notification is the SESSION DIGEST (Phase 1.4).
@@ -2706,58 +3414,101 @@ Gate/error table — `update-fields`:
 | no/invalid JWT | 401 `unauthorized` |
 | client with `must_change_password` | 403 `password_change_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
-| malformed body · empty/duplicate/unknown keys | 400 `invalid_input` |
+| malformed body · empty/duplicate/unknown keys · bad value shape · malformed reasoning | 400 `invalid_input` |
 | projection key (`client_email`, `project_title`, `subtotal`, `discount`, `total_due`) | 400 `projection_field` `{field_key}` |
 | admin-only key (`contractor_legal_name`) from client | 403 `forbidden_field` `{field_key}` |
+| counter-edit entry without reasoning | 422 `reasoning_required` `{field_key}` (whole batch rejected) |
 | status `signing`+ (pre-check or in-tx) | 423 `edit_locked` |
 | ok at `draft`/`negotiating` | 200, `status` unchanged |
 | ok at `agreed` | 200, `status:"negotiating"` (the ninth transition, in-tx) |
 
-**`mark-reviewed`** — `POST /api/jobs?_action=mark-reviewed`, either party. Req `{ job_id, fields:[field_key], sections:[section_key] }` (either list may be empty; both empty = a valid no-op). Clears `pending_review_by` ONLY where it equals the caller — enforced atomically per row by the conditional UPDATE (`.eq('pending_review_by', role)`), so other-party flags, already-clear rows, and unknown keys are all silently skipped, never errors. One `field_reviewed` event per row ACTUALLY cleared; the response's `reviewed` lists are the actually-cleared keys (not the requested ones — the UI needs truth, not an echo). **No status gate**: clearing a flag pointed at you is harmless at any status the caller can access, and it is not a content change. **Section-review symmetry (decided + flagged)**: cleared sections emit `section_reviewed` (payload `{ section_key, reviewed_change_by, title }`) — the exact analogue the negotiation pass §6 already defines. `section_reviewed` is MISSING from `data-flow.md`'s event vocabulary (the seam is thin there); the packet addition is drafted in §1.2.9. It is NOT in the content-change set — no predicate impact. Not a transaction: each clear+event pair is sequential and idempotent (a re-run skips already-cleared rows), so a midway failure leaves a benign, re-runnable state.
+**`review-change`** — `POST /api/jobs?_action=review-change`, either party — **replaces `mark-reviewed` on the wire** (pass-2 §3.3 / D-7: one review action, two verbs; the old name survives only in historical records).
+
+**Verb `approve`** — semantics BYTE-IDENTICAL to the retired mark-reviewed: req `{ job_id, verb:"approve", fields:[field_key], sections:[section_key] }` (either list may be empty; both empty = a valid no-op). Clears `pending_review_by` ONLY where it equals the caller — enforced atomically per row by the conditional UPDATE (`.eq('pending_review_by', role)`), so other-party flags, already-clear rows, and unknown keys are all silently skipped, never errors. One `field_reviewed`/`section_reviewed` event per row ACTUALLY cleared; the response's `reviewed` lists are the actually-cleared keys (not the requested ones — the UI needs truth, not an echo). **No status gate**: clearing a flag pointed at you is harmless at any status the caller can access, and it is NOT a content change. Not a transaction: each clear+event pair is sequential and idempotent (a re-run skips already-cleared rows), so a midway failure leaves a benign, re-runnable state.
+
+**Verb `reject`** — the NEW first-class response (pass-2 §3.3): "I refuse this change; put it back." Req `{ job_id, verb:"reject", target:{ kind:"field"|"section", key }, reasoning }` — exactly ONE target per call (reasoning is per-change; batch rejects with one shared reasoning would be incoherent); reasoning REQUIRED (`422 reasoning_required`). The whole semantic lives in `review_reject_tx` (§1.2.0): restore from the OLDEST event of the author's pending run (D-5 — the last state the rejecter stood on), flag the row BACK to the author, `field_rejected`/`section_rejected` event (CONTENT changes — see `events.ts`), ninth-transition revert at `agreed`; a run bottoming at `section_added` DELETES the row (a rejected added-section is removed, snapshotted in the event). Guard: the target must exist with `pending_review_by` = caller, else `409 no_rejectable_change` — unlike approve's silent skip, a reject that cannot apply must not pretend it did. A reject IS a content write: `signing`+ rejects it `423`; at `agreed` it applies and reverts (status shows it). **The loop is legal**: the author may approve the rejection, counter-edit (reasoning required), or reject the rejection (reasoning required) — that is negotiation, and the stale-agree predicate keeps it honest.
 
 ```ts
-async function markReviewed(req: any, res: any) {
-  const { job_id } = req.body ?? {};
-  const fields = req.body?.fields ?? [];
-  const sections = req.body?.sections ?? [];
-  if (typeof job_id !== 'string' || !job_id || !Array.isArray(fields) || !Array.isArray(sections)
-      || ![...fields, ...sections].every((k: any) => typeof k === 'string' && k))
-    return bad(res, 'job_id plus fields[] and/or sections[] of string keys required');
+async function reviewChange(req: any, res: any) {
+  const { job_id, verb } = req.body ?? {};
+  if (typeof job_id !== 'string' || !job_id) return bad(res, 'job_id required');
+  if (verb !== 'approve' && verb !== 'reject') return bad(res, "verb must be 'approve' or 'reject'");
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
+  const role = access.viewer.role;
   const sb = serviceClient();
-  const clearedFields: string[] = []; const clearedSections: string[] = [];
-  const events: any[] = [];
-  for (const key of fields) {
-    const upd = await sb.from('contract_fields').update({ pending_review_by: null })
-      .eq('job_id', job_id).eq('field_key', key).eq('pending_review_by', access.role)
-      .select('field_key, value, updated_by');
-    throwIfError(upd.error);
-    if (!upd.data?.length) continue;                       // not flagged for caller: silent skip
-    const row = upd.data[0];
-    events.push(await appendEvent(job_id, access.role, 'field_reviewed',
-      { field_key: key, reviewed_change_by: row.updated_by, value: row.value }));
-    clearedFields.push(key);
+
+  if (verb === 'approve') {
+    const fields = req.body?.fields ?? [];
+    const sections = req.body?.sections ?? [];
+    if (!Array.isArray(fields) || !Array.isArray(sections)
+        || ![...fields, ...sections].every((k: any) => typeof k === 'string' && k))
+      return bad(res, 'fields[] and/or sections[] of string keys required');
+    const clearedFields: string[] = []; const clearedSections: string[] = [];
+    const events: any[] = [];
+    for (const key of fields) {
+      const upd = await sb.from('contract_fields').update({ pending_review_by: null })
+        .eq('job_id', job_id).eq('field_key', key).eq('pending_review_by', role)
+        .select('field_key, value, updated_by');
+      throwIfError(upd.error);
+      if (!upd.data?.length) continue;                     // not flagged for caller: silent skip
+      const row = upd.data[0];
+      events.push(await appendEvent(sb, { job_id, actor: role, type: 'field_reviewed',
+        payload: { field_key: key, reviewed_change_by: row.updated_by, value: row.value } }));
+      clearedFields.push(key);
+    }
+    for (const key of sections) {
+      const upd = await sb.from('contract_sections').update({ pending_review_by: null })
+        .eq('job_id', job_id).eq('section_key', key).eq('pending_review_by', role)
+        .select('section_key, title, updated_by');
+      throwIfError(upd.error);
+      if (!upd.data?.length) continue;
+      const row = upd.data[0];
+      events.push(await appendEvent(sb, { job_id, actor: role, type: 'section_reviewed',
+        payload: { section_key: key, reviewed_change_by: row.updated_by, title: row.title } }));
+      clearedSections.push(key);
+    }
+    return res.status(200).json({ ok: true, job_id,
+      reviewed: { fields: clearedFields, sections: clearedSections }, events });
   }
-  for (const key of sections) {
-    const upd = await sb.from('contract_sections').update({ pending_review_by: null })
-      .eq('job_id', job_id).eq('section_key', key).eq('pending_review_by', access.role)
-      .select('section_key, title, updated_by');
-    throwIfError(upd.error);
-    if (!upd.data?.length) continue;
-    const row = upd.data[0];
-    events.push(await appendEvent(job_id, access.role, 'section_reviewed',
-      { section_key: key, reviewed_change_by: row.updated_by, title: row.title }));
-    clearedSections.push(key);
-  }
-  return res.status(200).json({ ok: true, job_id,
-    reviewed: { fields: clearedFields, sections: clearedSections }, events });
+
+  // verb === 'reject' — one target, reasoning required; the tx owns the semantics.
+  const target = req.body?.target;
+  if (!target || (target.kind !== 'field' && target.kind !== 'section')
+      || typeof target.key !== 'string' || !target.key)
+    return bad(res, "target { kind: 'field'|'section', key } required");
+  const reasoning = cleanReasoning(req.body?.reasoning);
+  if (reasoning === 'bad' || reasoning === null)
+    return res.status(422).json({ error: 'reasoning_required',
+      kind: target.kind, key: target.key });
+  const { data, error } = await sb.rpc('review_reject_tx', {
+    p_job_id: job_id, p_actor: role, p_kind: target.kind,
+    p_key: target.key, p_reasoning: reasoning
+  });
+  throwIfError(error);   // P409R → 409 no_rejectable_change · P0423 → 423 · P0404 → 404 (mapDbError)
+  return res.status(200).json({ ok: true, job_id, status: data.status,
+    target: data.target, restored: data.restored,
+    ...(data.deleted_section_key ? { deleted_section_key: data.deleted_section_key } : {}),
+    events: data.events });
 }
 ```
 
-(Known wrinkle, accepted: the flag-clear UPDATE bumps the row's `updated_at` via `moddatetime` even though the value didn't change — the events feed carries the true change history, and nothing binds "value last changed" to `updated_at`.)
+(Known wrinkle, accepted: the approve flag-clear UPDATE bumps the row's `updated_at` via `moddatetime` even though the value didn't change — the events feed carries the true change history, and nothing binds "value last changed" to `updated_at`.)
 
-Gate/error table — `mark-reviewed`: 401/403-password/404 as `update-fields`; malformed body → 400 `invalid_input`; otherwise ALWAYS 200 (skips are silent by design; `reviewed` lists may be empty).
+Gate/error table — `review-change`:
+
+| condition | response |
+|---|---|
+| no/invalid JWT | 401 `unauthorized` |
+| client with `must_change_password` | 403 `password_change_required` |
+| nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
+| malformed body (bad verb, bad target, bad lists) | 400 `invalid_input` |
+| approve | ALWAYS 200 (skips are silent by design; `reviewed` lists may be empty) |
+| reject without/with malformed reasoning | 422 `reasoning_required` `{kind, key}` |
+| reject on a row not flagged for the caller / no pending run | 409 `no_rejectable_change` (in-tx `P409R`) |
+| reject at `signing`+ | 423 `edit_locked` (a reject IS a content write) |
+| reject ok at `agreed` | 200 with `status:"negotiating"` (the revert) |
+| reject ok | 200 `{ ok, job_id, status, target, restored \| null, deleted_section_key?, events }` |
 
 **`agree`** — `POST /api/jobs?_action=agree`, either party. Req `{ job_id }`. The settled predicate, exactly: **`agreed` ⟺ both parties' latest `agreed` events postdate `LC` (the last content change: `max(created_at)` over this job's events with `type ∈ CONTENT_CHANGE`, falling back to the job's `created_at`) AND zero live pending flags across BOTH tables.** The caller-held-flags 409 comes first (you cannot assent to a state you have not reviewed). `agree` is the SOLE owner of transition 3; the flip is a conditional-UPDATE CAS plus a **post-flip stale re-check** — the one race the CAS alone cannot close is a content write landing between predicate evaluation and the flip (at 2-party scale it is a real "A agrees while B edits" interleaving, and an undeserved `agreed` would flow into Slice-2 `activate-signing`, i.e. a signed contract nobody assented to). The re-check re-runs the predicate after winning the CAS and reverts if it no longer holds. Idempotent: `agree` on an already-`agreed` job is a success no-op.
 
@@ -2765,11 +3516,17 @@ Gate/error table — `mark-reviewed`: 401/403-password/404 as `update-fields`; m
 // The predicate, recomputed from events on every call (deliberately uncached — pass §9).
 // Timestamp comparison is Date.parse (numeric): string compare would break on precision
 // differences, and a same-millisecond tie fails CLOSED (not-yet-agreed -> re-agree), the safe side.
-async function evaluateAgreed(jobId: string, jobCreatedAt: string):
-    Promise<{ agreed: boolean; agreed_at: string | null }> {
+// ALSO the source of jobs.get's `agreement` block (pass-2 §3.4) — the same code answers
+// "may this agree flip?" and "should the surface show the still-done re-confirm?".
+async function evaluateAgreed(jobId: string, jobCreatedAt: string): Promise<{
+  agreed: boolean; agreed_at: string | null;
+  admin_agreed_at: string | null; client_agreed_at: string | null;
+  last_content_change_at: string;
+}> {
   const sb = serviceClient();
-  const [lc, agreesQ, pendF, pendS] = await Promise.all([
-    lastContentChangeAt(jobId, jobCreatedAt),
+  const [lcRaw, agreesQ, pendF, pendS] = await Promise.all([
+    lastContentChangeAt(sb, jobId),          // Phase 1.0's authored signature (A4): db first,
+                                             // null when no content change yet
     sb.from('events').select('actor, created_at').eq('job_id', jobId).eq('type', 'agreed')
       .order('created_at', { ascending: false }).order('id', { ascending: false }),
     sb.from('contract_fields').select('field_key', { count: 'exact', head: true })
@@ -2778,6 +3535,7 @@ async function evaluateAgreed(jobId: string, jobCreatedAt: string):
       .eq('job_id', jobId).not('pending_review_by', 'is', null)
   ]);
   throwIfError(agreesQ.error); throwIfError(pendF.error); throwIfError(pendS.error);
+  const lc = lcRaw ?? jobCreatedAt;          // null fallback = the job's creation time (pass §3)
   const latest: any = { admin: null, client: null };
   for (const ev of agreesQ.data ?? []) if (!latest[ev.actor]) latest[ev.actor] = ev.created_at;
   const lcMs = Date.parse(lc);
@@ -2787,35 +3545,42 @@ async function evaluateAgreed(jobId: string, jobCreatedAt: string):
   const agreed_at = agreed
     ? (Date.parse(latest.admin) > Date.parse(latest.client) ? latest.admin : latest.client)
     : null;                                  // the completing (later) assent's timestamp
-  return { agreed, agreed_at };
+  return { agreed, agreed_at, admin_agreed_at: latest.admin, client_agreed_at: latest.client,
+           last_content_change_at: lc };
 }
 
 async function agree(req: any, res: any) {
   const { job_id } = req.body ?? {};
   if (typeof job_id !== 'string' || !job_id) return bad(res, 'job_id required');
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   const job = access.job;
+  const role = access.viewer.role;
   if (job.status === 'agreed') {                          // idempotent success no-op
     const v = await evaluateAgreed(job_id, job.created_at);
     return res.status(200).json({ ok: true, job_id, status: 'agreed', agreed: true,
       agreed_at: v.agreed_at });
   }
-  if (job.status !== 'negotiating')
-    return bad(res, `agree requires status negotiating or agreed (job is ${job.status})`);
+  if (job.status !== 'negotiating') {
+    // PINNED (ledger B3 / the canonical-table note): agree at signing+ = the job is
+    // write-frozen -> 423 edit_locked; agree at draft = a malformed ask -> 400.
+    if (job.status === 'draft')
+      return bad(res, 'agree requires status negotiating or agreed (job is draft)');
+    return res.status(423).json({ error: 'edit_locked' });
+  }
   const sb = serviceClient();
   const [pf, ps] = await Promise.all([                    // caller-held flags -> 409, names them
     sb.from('contract_fields').select('field_key')
-      .eq('job_id', job_id).eq('pending_review_by', access.role),
+      .eq('job_id', job_id).eq('pending_review_by', role),
     sb.from('contract_sections').select('section_key')
-      .eq('job_id', job_id).eq('pending_review_by', access.role)
+      .eq('job_id', job_id).eq('pending_review_by', role)
   ]);
   throwIfError(pf.error); throwIfError(ps.error);
   if ((pf.data?.length ?? 0) > 0 || (ps.data?.length ?? 0) > 0)
     return res.status(409).json({ ok: false, error: 'must_review_first',
       pending: { fields: (pf.data ?? []).map((r: any) => r.field_key),
                  sections: (ps.data ?? []).map((r: any) => r.section_key) } });
-  await appendEvent(job_id, access.role, 'agreed', {});   // the per-party assent record
+  await appendEvent(sb, { job_id, actor: role, type: 'agreed', payload: {} });  // per-party assent
   const verdict = await evaluateAgreed(job_id, job.created_at);
   if (!verdict.agreed)
     return res.status(200).json({ ok: true, job_id, status: 'negotiating',
@@ -2842,14 +3607,20 @@ async function agree(req: any, res: any) {
   if (!recheck.agreed) {
     await sb.from('jobs').update({ status: 'negotiating' })
       .eq('id', job_id).eq('status', 'agreed');
-    await appendEvent(job_id, 'system', 'status_changed',
-      { from: 'agreed', to: 'negotiating', reason: 'stale_agree_guard' });
+    await appendEvent(sb, { job_id, actor: 'system', type: 'status_changed',
+      payload: { from: 'agreed', to: 'negotiating', reason: 'stale_agree_guard' } });
     return res.status(200).json({ ok: true, job_id, status: 'negotiating',
       agreed: false, awaiting: 'other_party' });
   }
-  await appendEvent(job_id, access.role, 'status_changed', { from: 'negotiating', to: 'agreed' });
-  await sendEmail({ to: ADMIN_NOTIFY_EMAIL, template_key: 'contract_agreed',
-    job_id, client_id: job.client_id, data: { job_title: job.title } });
+  await appendEvent(sb, { job_id, actor: role, type: 'status_changed',
+    payload: { from: 'negotiating', to: 'agreed' } });
+  // Copy reframe (pass-2 §3.5): "Both parties are done making edits — ready to finalize."
+  const clientQ = await sb.from('clients').select('name').eq('id', job.client_id).single();
+  throwIfError(clientQ.error);
+  const msg = contractAgreedEmail({ job_title: job.title, client_name: clientQ.data.name,
+    job_url: `${requestBaseUrl(req)}/` });   // console deep-link literal reconciled at the 1.5 audit
+  await sendEmail({ to: ADMIN_NOTIFY_EMAIL, subject: msg.subject, html: msg.html, text: msg.text,
+    template_key: 'contract_agreed', job_id, client_id: job.client_id });
   return res.status(200).json({ ok: true, job_id, status: 'agreed', agreed: true,
     agreed_at: verdict.agreed_at });
 }
@@ -2862,7 +3633,8 @@ Gate/error table — `agree`:
 | no/invalid JWT | 401 `unauthorized` |
 | client with `must_change_password` | 403 `password_change_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
-| status ∉ {`negotiating`, `agreed`} | 400 `invalid_input` (see Decisions surfaced re: a dedicated code) |
+| status = `draft` | 400 `invalid_input` (ledger B3 — a malformed ask) |
+| status `signing`+ | 423 `edit_locked` (ledger B3 — the job is write-frozen) |
 | caller holds any pending flag | 409 `must_review_first` `{ pending: { fields, sections } }` |
 | assent recorded, other party outstanding/stale | 200 `{ ok, status:"negotiating", agreed:false, awaiting:"other_party" }` |
 | completing assent | 200 `{ ok, status:"agreed", agreed:true, agreed_at }` + `contract_agreed` email to admin |
@@ -2871,42 +3643,41 @@ Gate/error table — `agree`:
 #### 1.2.7 `add-section` · `update-section` · `delete-section` — the mechanic + GAP 1.4 CLOSED
 
 **Key-minting (closes gap 1.4 — deferred past its slice, now pinned):**
-- **Format**: party-added sections get `section_key = 'custom_' + <8-char Crockford body>` (alphabet `0123456789abcdefghjkmnpqrstvwxyz`, CSPRNG — the mintId algorithm at body length 8), minted server-side by `mintSectionKey()` in `api/_lib/ids.ts` (an ADDITION to the Phase-1.0 ids contract; same module so the alphabet/CSPRNG live once). 8 chars because the key is scoped per-job by the `(job_id, section_key)` PK (a job holds tens of sections, not millions — 32⁸ ≈ 1.1 × 10¹² is ample) and short keys keep DOM/data attributes and event payloads readable. The `custom_` prefix is disjoint from all 21 library keys BY CONSTRUCTION (no library key starts with `custom_`), so a party-added key can never shadow a library section, and the Slice-2 generator can distinguish library slots from appendix sections by prefix.
+- **Format**: party-added sections get `section_key = 'custom_' + <8-char Crockford body>` (alphabet `0123456789abcdefghjkmnpqrstvwxyz`, CSPRNG — the mintId algorithm at body length 8), minted server-side by `mintSectionKey()` in `api/_lib/ids.ts` (an ADDITION to the Phase-1.0 ids contract; same module so the alphabet/CSPRNG live once). 8 chars because the key is scoped per-job by the `(job_id, section_key)` PK (a job holds tens of sections, not millions — 32⁸ ≈ 1.1 × 10¹² is ample) and short keys keep DOM/data attributes and event payloads readable. The `custom_` prefix is disjoint from all 24 library keys BY CONSTRUCTION (no library key starts with `custom_`), so a party-added key can never shadow a library section. (The old library-slot/appendix distinction is gone — the Slice-2 builder walks the live tree and prints party-added sections IN PLACE, pass-2 §5; the prefix remains useful provenance.)
 - **Uniqueness**: enforced by the PK; a collision surfaces as SQLSTATE `23505` from `section_write_tx`'s insert, and the action re-mints + retries (bounded, 3 attempts total) — same pattern as `create`'s job-id mint.
-- **Insert `position` rule (data-flow is silent — pinned)**: the request MAY carry an explicit integer `position ≥ 0`; when absent the server assigns `MAX(position) + 10` over the job's live sections (append-at-end, 10-spaced like the library, so a later insert can take a gap value without renumbering; an empty section list — every row deleted — starts back at 10). `position` is non-unique (schema), so an explicit value colliding with an existing row is harmless (tie-broken by `section_key` in `get`'s ordering).
+- **Placement is INTENT, never raw positions (pass-2 §1.3 — supersedes the old optional `position` param; RETIRED from the wire):** `add-section` carries `parent_key?` (absent/null = top level) and `after_key?` (`null` = FIRST among siblings; ABSENT = append at end of the tier); `update-section` carries `parent_key?` (present = reparent) and `after_key?` (present = reposition). Rationale: "click-between-to-insert" and drag-drop both know their NEIGHBORS, not integer encodings; server-side placement (`section_place`, §1.2.0 — midpoint or an order-preserving tier re-space that is deliberately NOT a content change) removes every client-side gap-math race. Positions are never shown to users — numbering (`1.` / `1.1`) is computed from the tree at render. **Tie-break PINNED**: sibling order = `(position asc, section_key asc)` within a tier, so collisions (the schema allows them) stay deterministic.
 - **Starting `title`/`body`**: BOTH come from the caller — `title` required non-empty; `body` required, a string, empty `''` allowed (a party may open a clause and negotiate its text through subsequent edits; nothing downstream requires non-empty bodies in Slice 1, and the fresh section is born flagged for the other party anyway). There is no server-side template body — the library is the only prefab source, and party-added sections are freehand by design.
 
-**Mechanic (all three, per the pass)**: either party; three-check write auth (status gate `draft`-admin/`negotiating`-both/`agreed`-both-with-revert, `signing`+ → 423; tenant gate; no field-class gate — sections have no classes). `add`/`update` set `is_edited := true`, `updated_by := caller`, `pending_review_by := other` (counter-edit supersedes a pending review exactly as fields). **`delete` is the no-flag exception**: a real row delete, no `pending_review_by` anywhere; review rides the `section_deleted` event (with `body_snapshot` — reviewable + re-addable) and the agree-invalidation (`section_deleted` IS in the content-change set, so a deletion still blocks `agreed` until both re-assent). All three run through `section_write_tx` (atomic: row op + event + revert). A no-change `update` writes nothing and flips nothing (the phantom-change guard in the SQL). **Position-only updates COUNT as content changes** (decided + flagged): clause numbering renders from live position order in the Slice-2 Doc (`v8_3_1_ADDENDUM_TEMPLATES.md` §2a), so reorder changes the document both parties assent to — the pass's "presentational" aside described the non-unique constraint, not the review semantics, which it left open. The `section_changed` payload gains additive `old_position`/`new_position` keys for that case. **No emails** (session digest — the phase pin).
+**Mechanic (all three, per the passes)**: either party; three-check write auth (status gate `draft`-admin/`negotiating`-both/`agreed`-both-with-revert, `signing`+ → 423; tenant gate; no field-class gate — sections have no classes). `add`/`update` set `is_edited := true`, `updated_by := caller`, `pending_review_by := other` (counter-edit supersedes a pending review exactly as fields — and a counter-edit REQUIRES `reasoning`, pass-2 §3.3: `422 reasoning_required`, enforced in-tx `P422R`). **Reparent legality (pass-2 §1.3)**: a subsection may be PROMOTED to top level; a CHILDLESS top-level section may be DEMOTED under a parent; a top-level section WITH children cannot be demoted (depth-2) → `422 invalid_parent`. **`delete` is the no-flag exception AND cascades (pass-2 §1.4)**: a parent delete takes its children in the same transaction — an orphaned subsection under a deleted article is structurally meaningless, and silently promoting children would rewrite the contract's structure unasked (a party who wants to keep a child moves it out first, then deletes); the whole cascade is ONE `section_deleted` event (with `body_snapshot` + `children` snapshots — reviewable + re-addable) and ONE agree-invalidation; children's pending flags vanish with their rows. All three run through `section_write_tx` (atomic: placement + row op(s) + event + revert). A no-change `update` writes nothing and flips nothing (the phantom-change guard in the SQL). **Real reorders/reparents COUNT as content changes** (the standing pin — numbering renders from the tree, so order IS the document); the `section_changed` payload carries additive `old_position`/`new_position` and `old_parent_key`/`new_parent_key`; the silent re-space alone never emits anything. **No emails** (session digest — the phase pin).
 
 ```ts
 async function addSection(req: any, res: any) {
-  const { job_id, title, body, position } = req.body ?? {};
+  const { job_id, title, body, parent_key } = req.body ?? {};
   if (typeof job_id !== 'string' || !job_id) return bad(res, 'job_id required');
   if (typeof title !== 'string' || !title.trim()) return bad(res, 'non-empty title required');
   if (typeof body !== 'string') return bad(res, 'body (string, may be empty) required');
-  if (position !== undefined && (!Number.isInteger(position) || position < 0))
-    return bad(res, 'position must be a non-negative integer when given');
+  if (parent_key !== undefined && parent_key !== null && typeof parent_key !== 'string')
+    return bad(res, 'parent_key must be a string or null when given');
+  const hasAfter = 'after_key' in (req.body ?? {});
+  const after_key = req.body?.after_key;
+  if (hasAfter && after_key !== null && typeof after_key !== 'string')
+    return bad(res, 'after_key must be a string or null when given');
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   if (!WRITABLE.has(access.job.status)) return res.status(423).json({ error: 'edit_locked' });
   const sb = serviceClient();
-  let pos = position;
-  if (pos === undefined) {
-    const maxQ = await sb.from('contract_sections').select('position').eq('job_id', job_id)
-      .order('position', { ascending: false }).limit(1);
-    throwIfError(maxQ.error);
-    pos = (maxQ.data?.[0]?.position ?? 0) + 10;    // append-at-end, 10-spaced like the library
-  }
   let out: any = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const key = mintSectionKey();                  // custom_<8-char Crockford body>
+    const payload: any = { section_key: key, title: title.trim(), body,
+      parent_key: parent_key ?? null };
+    if (hasAfter) payload.after_key = after_key;   // presence vs absence is meaningful (§1.2.0)
     const { data, error } = await sb.rpc('section_write_tx', {
-      p_job_id: job_id, p_actor: access.role, p_op: 'add',
-      p_payload: { section_key: key, position: pos, title: title.trim(), body }
+      p_job_id: job_id, p_actor: access.viewer.role, p_op: 'add', p_payload: payload
     });
     if (!error) { out = data; break; }
     if (error.code === '23505' && attempt < 2) continue;   // key collision: re-mint
-    throwIfError(error);
+    throwIfError(error);                           // P0422 → 422 invalid_parent upstream
   }
   // NO email — session digest (Phase 1.4).
   return res.status(200).json({ ok: true, job_id, status: out.status,
@@ -2914,27 +3685,41 @@ async function addSection(req: any, res: any) {
 }
 
 async function updateSection(req: any, res: any) {
-  const { job_id, section_key, title, body, position } = req.body ?? {};
+  const b = req.body ?? {};
+  const { job_id, section_key, title, body } = b;
   if (typeof job_id !== 'string' || !job_id || typeof section_key !== 'string' || !section_key)
     return bad(res, 'job_id and section_key required');
-  if (title === undefined && body === undefined && position === undefined)
-    return bad(res, 'at least one of title, body, position required');
+  if (title === undefined && body === undefined && !('parent_key' in b) && !('after_key' in b))
+    return bad(res, 'at least one of title, body, parent_key, after_key required');
   if (title !== undefined && (typeof title !== 'string' || !title.trim()))
     return bad(res, 'title must be a non-empty string when given');
   if (body !== undefined && typeof body !== 'string')
     return bad(res, 'body must be a string when given');
-  if (position !== undefined && (!Number.isInteger(position) || position < 0))
-    return bad(res, 'position must be a non-negative integer when given');
+  if ('parent_key' in b && b.parent_key !== null && typeof b.parent_key !== 'string')
+    return bad(res, 'parent_key must be a string or null when given');
+  if ('after_key' in b && b.after_key !== null && typeof b.after_key !== 'string')
+    return bad(res, 'after_key must be a string or null when given');
+  const reasoning = cleanReasoning(b.reasoning);
+  if (reasoning === 'bad')
+    return bad(res, `reasoning must be a non-empty string of at most ${REASONING_MAX} chars`);
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   if (!WRITABLE.has(access.job.status)) return res.status(423).json({ error: 'edit_locked' });
+  // Reasoning pre-check (friendly detail; the tx's P422R closes the race):
+  const rowQ = await serviceClient().from('contract_sections')
+    .select('pending_review_by').eq('job_id', job_id).eq('section_key', section_key).maybeSingle();
+  throwIfError(rowQ.error);
+  if (rowQ.data?.pending_review_by === access.viewer.role && reasoning === null)
+    return res.status(422).json({ error: 'reasoning_required', kind: 'section', key: section_key });
   const payload: any = { section_key };
   if (title !== undefined) payload.title = title.trim();
   if (body !== undefined) payload.body = body;
-  if (position !== undefined) payload.position = position;
+  if ('parent_key' in b) payload.parent_key = b.parent_key;
+  if ('after_key' in b) payload.after_key = b.after_key;
+  if (reasoning) payload.reasoning = reasoning;
   const { data, error } = await serviceClient().rpc('section_write_tx', {
-    p_job_id: job_id, p_actor: access.role, p_op: 'update', p_payload: payload });
-  throwIfError(error);                             // P0404 (missing section) maps to 404 upstream
+    p_job_id: job_id, p_actor: access.viewer.role, p_op: 'update', p_payload: payload });
+  throwIfError(error);   // P0404 → 404 · P0422 → 422 invalid_parent · P422R → 422 (mapDbError)
   // NO email — session digest (Phase 1.4).
   return res.status(200).json({ ok: true, job_id, status: data.status,
     section: data.section, events: data.events }); // no-op change: events [], section unchanged
@@ -2945,15 +3730,17 @@ async function deleteSection(req: any, res: any) {
   if (typeof job_id !== 'string' || !job_id || typeof section_key !== 'string' || !section_key)
     return bad(res, 'job_id and section_key required');
   const access = await requireJobAccess(req, job_id);
-  if (!access.ok) return res.status(access.status).json({ error: access.error });
+  if (!access.ok) return res.status(access.status).json({ error: access.error, ...(access.detail ?? {}) });
   if (!WRITABLE.has(access.job.status)) return res.status(423).json({ error: 'edit_locked' });
   const { data, error } = await serviceClient().rpc('section_write_tx', {
-    p_job_id: job_id, p_actor: access.role, p_op: 'delete', p_payload: { section_key } });
+    p_job_id: job_id, p_actor: access.viewer.role, p_op: 'delete', p_payload: { section_key } });
   throwIfError(error);
   // NO email — session digest (Phase 1.4). Delete carries NO pending flag (the exception);
-  // section_deleted is a content change, so it still invalidates prior agrees.
+  // section_deleted is a content change, so it still invalidates prior agrees. A parent
+  // delete cascades — the response names the children it took (pass-2 §1.4).
   return res.status(200).json({ ok: true, job_id, status: data.status,
-    deleted_section_key: data.deleted_section_key, events: data.events });
+    deleted_section_key: data.deleted_section_key,
+    deleted_child_keys: data.deleted_child_keys, events: data.events });
 }
 ```
 
@@ -2964,46 +3751,24 @@ Gate/error table — all three section actions:
 | no/invalid JWT | 401 `unauthorized` |
 | client with `must_change_password` | 403 `password_change_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
-| `section_key` matches no row (update/delete) | 404 `not_found` (in-tx `P0404`) |
+| `section_key` matches no row (update/delete) · unknown `after_key` anchor | 404 `not_found` (in-tx `P0404`) |
 | malformed body (per the validations above) | 400 `invalid_input` |
+| nonexistent parent · depth-2 violation · self-parent · demoting a parent with children | 422 `invalid_parent` (in-tx `P0422`) |
+| counter-edit (`update-section` on a row flagged for the caller) without reasoning | 422 `reasoning_required` `{kind, key}` |
 | status `signing`+ | 423 `edit_locked` |
 | ok at `agreed` | 200 with `status:"negotiating"` (the revert; delete included) |
-| ok otherwise | 200, envelopes as §1.2.9's drafted seam addition |
+| ok otherwise | 200, envelopes per pass-2 §3.7 (the §D packet batch carries them into `data-flow.md`) |
 
 #### 1.2.8 What this phase deliberately does NOT do
 
-- **No `vercel.json` change** — the rewrite map is retired (skeleton decision); Phase 1.4 owns the file's final shape (cron block only).
-- **No money writes, no `payment_requests` writes** — Phase 1.3, whose `update` (money) MUST emit `money_changed` + perform the same ninth-transition revert (its status-write leg is transition 4's shared ownership, per the owner table; `cancel_job_tx` §1.2.0 is its DB half of `cancel`). If the fold wants money's compound write (2 columns + event + revert) atomic like the rest, an `update_money_tx` belongs in THIS migration file — surfaced, not decided (1.3's action design owns it).
+- **No `vercel.json` change** — the rewrite map is retired (skeleton decision); Phase 1.4 owns the file's final shape (cron block + the one E8 callback rewrite).
+- **No money writes, no `payment_requests` writes** — Phase 1.3, whose `update` (money) calls THIS migration's `update_money_tx` (ledger A6 RULING — adopted; the revert's event treatment is A5-identical to the sibling functions) and whose `cancel` calls `cancel_job_tx` (§1.2.0).
 - **No digest sends, no `*_last_notified_at` reads/writes** — Phase 1.4's mechanism; this phase only provides the columns and guarantees content events carry everything a digest needs (actor + type + payload + created_at).
-- **No section-body subset enforcement** — bodies are opaque `text` in Slice 1 (the markdown-subset pin is pending CD's weigh-in per SETUP; token-preservation validation is Slice-2 ROUND WORK). The editor designs to "formatted prose with protected tokens"; the server stores what it is given.
+- **Section-body stored form is SETTLED** (pass-2 / §I-3): a markdown-subset text column — structure lives in the `parent_key` rows. **Token-preservation validation** (syntax + known-token + required-set, per `v8_3_1_ADDENDUM_TEMPLATES.md` §2g) rides `update-section`/`add-section` when the §2g fold lands — its three `422` codes (`token_syntax` · `unknown_token` · `required_token_missing`) are already in the canonical table; the §2g spec owns the validator's exact contents.
 
-#### 1.2.9 PROPOSED PACKET EDIT — `packet/data-flow.md` additions (paste-ready; the ORCHESTRATOR folds — this phase does not touch `packet/`)
+#### 1.2.9 PACKET EDIT — SUPERSEDED by the pass-2 §8 drafts (rides the ledger §D batch; this phase does not touch `packet/`)
 
-Three deltas. (1) The section-CRUD line currently gives the three actions ONE sentence and no envelopes; the drafted block below replaces it. (2) `section_reviewed` joins the event vocabulary line (after `field_reviewed`; NOT in the content-change set). (3) The per-change "email" wording in the section-CRUD line is superseded by the session digest.
-
-```markdown
-### Section CRUD (negotiation-time mechanic — Slice 1)
-
-Same flag/review/events mechanic as fields (either party; `pending_review_by` flips to the other;
-counter-edit supersedes a pending review). Party-added keys are server-minted
-`custom_<8-char body>`; library keys are the seeded 21. Change-review notification is the
-per-session digest (no per-action email). At `agreed`, each accepted write reverts the job to
-`negotiating` (the response's `status` shows it); at `signing`+ all three reject `423`.
-
-- **add-section** (either party) — req `{ job_id, title, body, position? }` (`title` non-empty;
-  `body` string, may be `""`; `position` optional int ≥ 0, default = append-at-end MAX+10) →
-  `{ ok, job_id, status, section:{ section_key, position, title, body, is_edited, updated_by,
-  pending_review_by, updated_at }, events:[…section_added…] }`. Server mints the `custom_` key.
-- **update-section** (either party) — req `{ job_id, section_key, title?, body?, position? }`
-  (≥1 present) → `{ ok, job_id, status, section:{…updated row…}, events:[…section_changed…] }`.
-  A no-change write returns the row untouched with `events: []` (no flag flip, no revert).
-  Position changes count as content changes (clause numbering renders from position order).
-- **delete-section** (either party) — req `{ job_id, section_key }` → `{ ok, job_id, status,
-  deleted_section_key, events:[…section_deleted…] }`. A REAL row delete → no blocking flag; the
-  deletion rides its `section_deleted` event (with `body_snapshot`) + the agree-invalidation.
-```
-
-Vocabulary line edit (the `events` entity bullet): `field_reviewed` → `field_reviewed`, `section_reviewed` (the section analogue; clears a live section's flag; not a content change).
+This phase's earlier drafted section-CRUD block is **superseded**: `v8_3_1_DESIGN_PASS_NEGOTIATION_2.md` §8 carries the paste-ready `data-flow.md` replacements (the nested-tree section-CRUD block with intent params + cascade, the `review-change` entry, the `update-fields` reasoning sentence, the `jobs.get` `parent_key`/`agreement` sample, the CONTENT_CHANGE line, and the event-vocabulary additions incl. `section_reviewed` + the two reject types) plus the brief's Surface 5/7 rewrites. The orchestrator applies them as ONE batch (ledger §D, D1–D8) — and tells Sean the packet updated (he may be mid-CD).
 
 #### 1.2.10 Verification (run after Phases 1.0/1.1 are deployed to the dev preview + the migration is pushed; every step one chained command per landmine 25 — inline re-sourcing, no cross-tool-call state; all URLs = `dev.contract.august.style`, landmine 16)
 
@@ -3069,7 +3834,7 @@ CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "api
   > .env.reference.tmp && mv .env.reference.tmp .env.reference
 ```
 
-**V2 — create + seed proof.** Create; assert exactly 14 field rows (NO projection keys), 21 sections, `job_created` event, status `draft`:
+**V2 — create + seed proof.** Create; assert exactly 23 field rows (NO projection keys; terms starters present; contractor filled in-tx), 24 sections (9 top-tier), `job_created` event, status `draft`:
 
 ```bash
 AJWT=$(grep -m1 '^TEST_AJWT=' .env.reference | cut -d= -f2-); \
@@ -3088,7 +3853,11 @@ curl -s "https://dev.contract.august.style/api/jobs?_action=get&job_id=$JOB" \
                  or . == "discount" or . == "total_due")),
     sections: (.contract_sections | length),
     first_event: .events[-1].type, work_end_absent: (.job | has("work_end") | not)}'
-# EXPECT: status "draft" · fields 14 · projection_leak [] · sections 21 ·
+# EXPECT: status "draft" · fields 23 (incl. the 9 terms rows WITH starter values — spot-check:
+#         jq '.contract_fields[] | select(.field_key=="adjustment_window_days") | .value' == "30",
+#         and contractor_legal_name == "Sean August Horvath" — the A7 in-tx fill) ·
+#         projection_leak [] · sections 24 (spot-check: jq '[.contract_sections[]
+#         | select(.parent_key == null)] | length' == 9 — the top tier) ·
 #         first_event "job_created" · work_end_absent true
 ```
 
@@ -3132,17 +3901,57 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-field
   -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"client_email\",\"value\":\"x@y.z\"}]}" | jq .
 AJWT=$(grep -m1 '^TEST_AJWT=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^TEST_JOB=' .env.reference | cut -d= -f2-); \
-echo "— admin reviews BOTH keys; only the flagged one clears — then counter-edits:"; \
-curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=mark-reviewed" \
+echo "— admin REJECT without reasoning (EXPECT 422 reasoning_required):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
-  -d "{\"job_id\":\"$JOB\",\"fields\":[\"client_business\",\"client_name\"]}" \
+  -d "{\"job_id\":\"$JOB\",\"verb\":\"reject\",\"target\":{\"kind\":\"field\",\"key\":\"client_business\"}}" \
+  -w '\nHTTP:%{http_code}\n'; \
+echo "— admin approves BOTH keys (verb approve — the old mark-reviewed semantics); only the flagged one clears — then counter-edits:"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"verb\":\"approve\",\"fields\":[\"client_business\",\"client_name\"]}" \
   | jq '{cleared: .reviewed.fields}'; \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
   -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"client_business\",\"value\":\"Probe A Studio LLC\"}]}" \
   | jq '{flag_now_client: .fields[0].pending_review_by}'
-# EXPECT: cleared ["client_business"] ONLY (client_name was never flagged -> silently skipped);
-#         counter-edit flips the flag to "client" (pending_review_by "client")
+# EXPECT: the reject probe 422 {"error":"reasoning_required",...} (nothing restored — reasoning
+#         is REQUIRED); cleared ["client_business"] ONLY (client_name was never flagged ->
+#         silently skipped); the follow-up edit flips the flag to "client" (pending_review_by
+#         "client" — a fresh edit of a just-settled row, so NO reasoning needed)
+```
+
+**V4b — the REJECT restore (pass-2 §3.3; probes reasoning_required-in-batch + the restore + the flag-back).** Client counter-edits WITH reasoning (the row is flagged for them after V4), then admin REJECTS with reasoning; assert the value restored to the pre-run state and the flag points back at the client:
+
+```bash
+CJWT=$(grep -m1 '^TEST_CJWT=' .env.reference | cut -d= -f2-); \
+AJWT=$(grep -m1 '^TEST_AJWT=' .env.reference | cut -d= -f2-); \
+JOB=$(grep -m1 '^TEST_JOB=' .env.reference | cut -d= -f2-); \
+echo "— client counter-edit WITHOUT reasoning (EXPECT 422 reasoning_required {field_key}):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" \
+  -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"client_business\",\"value\":\"Probe A Group\"}]}" \
+  -w '\nHTTP:%{http_code}\n'; \
+echo "— client counter-edit WITH reasoning (EXPECT 200, flag back to admin):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" \
+  -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"client_business\",\"value\":\"Probe A Group\",\"reasoning\":\"Group is the registered name.\"}]}" \
+  | jq '{flag: .fields[0].pending_review_by, reasoning_in_event: .events[0].payload.reasoning}'; \
+echo "— admin REJECTS the run (EXPECT restored_value = the pre-run state, flag back to client):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"verb\":\"reject\",\"target\":{\"kind\":\"field\",\"key\":\"client_business\"},\"reasoning\":\"The LLC name is what the bank knows.\"}" \
+  | jq '{status, restored_value: .restored.value, flag: .restored.pending_review_by, ev: .events[0].type}'; \
+echo "— reject again on the now-author-flagged row (EXPECT 409 no_rejectable_change):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"verb\":\"reject\",\"target\":{\"kind\":\"field\",\"key\":\"client_business\"},\"reasoning\":\"again\"}" \
+  -w '\nHTTP:%{http_code}\n'
+# EXPECT: 422 {"error":"reasoning_required","field_key":"client_business"} · flag "admin" +
+#   reasoning echoed in the field_changed payload · restored_value "Probe A Studio LLC" (the
+#   state the admin last stood on — run-OLDEST restore, D-5) + flag "client" + ev
+#   "field_rejected" · 409 {"error":"no_rejectable_change",...} (the flag now points at the
+#   CLIENT, so the admin holds nothing rejectable — reject fails loud, never silent)
 ```
 
 **V5 — the agree dance (409 naming flags · awaiting · flip + email · ninth transition · lone re-agree).**
@@ -3159,10 +3968,10 @@ echo "— client agrees while holding the counter-edit flag (EXPECT 409 must_rev
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=agree" \
   -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" \
   -d "{\"job_id\":\"$JOB\"}" | jq .; \
-echo "— client reviews then agrees (EXPECT agreed true + agreed_at):"; \
-curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=mark-reviewed" \
+echo "— client approves then agrees (EXPECT agreed true + agreed_at):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" \
   -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" \
-  -d "{\"job_id\":\"$JOB\",\"fields\":[\"client_business\"]}" >/dev/null; \
+  -d "{\"job_id\":\"$JOB\",\"verb\":\"approve\",\"fields\":[\"client_business\"]}" >/dev/null; \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=agree" \
   -H "Authorization: Bearer $CJWT" -H "Content-Type: application/json" \
   -d "{\"job_id\":\"$JOB\"}" | jq '{status, agreed, agreed_at}'; \
@@ -3193,20 +4002,46 @@ echo "$KEY" | grep -Eq '^custom_[0-9abcdefghjkmnpqrstvwxyz]{8}$' \
   && echo "key shape OK" || { echo "KEY SHAPE WRONG: $KEY"; exit 1; }; \
 { grep -v '^TEST_SECTION=' .env.reference 2>/dev/null || true; printf 'TEST_SECTION=%s\n' "$KEY"; } \
   > .env.reference.tmp && mv .env.reference.tmp .env.reference
-# EXPECT: position 220 (library max 210 + 10) · flag "admin" · ev "section_added"
+# EXPECT: position 100 (top-tier append: library top tier ends at general=90; prev 90, next
+#         prev+20=110 -> floor midpoint 100) · flag "admin" · ev "section_added"
 AJWT=$(grep -m1 '^TEST_AJWT=' .env.reference | cut -d= -f2-); \
 JOB=$(grep -m1 '^TEST_JOB=' .env.reference | cut -d= -f2-); \
 KEY=$(grep -m1 '^TEST_SECTION=' .env.reference | cut -d= -f2-); \
-echo "— no-op update (EXPECT changed nothing: events [] + flag STILL admin):"; \
+echo "— add under a SUBSECTION (EXPECT 422 invalid_parent — depth-2):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=add-section" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"title\":\"Too Deep\",\"body\":\"x\",\"parent_key\":\"scope\"}" \
+  -w '\nHTTP:%{http_code}\n'; \
+echo "— demote a parent WITH children (EXPECT 422 invalid_parent):"; \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
-  -d "{\"job_id\":\"$JOB\",\"section_key\":\"$KEY\",\"body\":\"Probe body text.\"}" \
+  -d "{\"job_id\":\"$JOB\",\"section_key\":\"ownership_authorship\",\"parent_key\":\"general\"}" \
+  -w '\nHTTP:%{http_code}\n'; \
+echo "— insert-between INSIDE a tier (EXPECT parent services_compensation, position 15 = floor((10+20)/2)):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=add-section" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"title\":\"Probe Sub\",\"body\":\"probe\",\"parent_key\":\"services_compensation\",\"after_key\":\"scope\"}" \
+  | jq '{parent: .section.parent_key, position: .section.position}'; \
+echo "— parent CASCADE delete (EXPECT deleted_child_keys = the 3 ownership children, ONE event):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-section" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"section_key\":\"ownership_authorship\"}" \
+  | jq '{deleted_section_key, deleted_child_keys, children_in_event: (.events[0].payload.children | length)}'; \
+echo "— no-op update (row is FLAGGED for admin -> reasoning required at submit; EXPECT changed nothing: events [] + flag STILL admin — the reasoning is accepted-and-discarded on a no-change write):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"section_key\":\"$KEY\",\"body\":\"Probe body text.\",\"reasoning\":\"no-op probe\"}" \
   | jq '{events: (.events | length), flag: .section.pending_review_by}'; \
-echo "— real edit by admin (EXPECT flag flips to client):"; \
+echo "— counter-edit by admin WITHOUT reasoning (EXPECT 422 reasoning_required):"; \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
   -d "{\"job_id\":\"$JOB\",\"section_key\":\"$KEY\",\"body\":\"Probe body, revised.\"}" \
-  | jq '{flag: .section.pending_review_by, ev: .events[0].type}'; \
+  -w '\nHTTP:%{http_code}\n'; \
+echo "— counter-edit by admin WITH reasoning (EXPECT flag flips to client + reasoning in the event):"; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" \
+  -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"section_key\":\"$KEY\",\"body\":\"Probe body, revised.\",\"reasoning\":\"Tightened the wording.\"}" \
+  | jq '{flag: .section.pending_review_by, ev: .events[0].type, reasoning: .events[0].payload.reasoning}'; \
 echo "— delete a LIBRARY section (EXPECT deleted + section_deleted with body_snapshot):"; \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-section" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
@@ -3285,7 +4120,7 @@ curl -s -X PATCH "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB" -H "apikey: $SEC" \
 # rule: the run records its ids under TEST_* in .env.reference; nothing depends on them).
 ```
 
-Commit after green: `git add api/jobs.ts && git commit -m "feat(api): jobs negotiation half — get/create/open-to-client/update-fields/mark-reviewed/agree + section CRUD [v8.3.1 Phase 1.2]"` (push `dev` freely; deploy = the push's preview build).
+Commit after green: `git add api/jobs.ts && git commit -m "feat(api): jobs negotiation half — get/list/create/open-to-client/update-fields/review-change/agree + nested-section CRUD [v8.3.1 Phase 1.2]"` (push `dev` freely; deploy = the push's preview build).
 
 **Rollback notes.** Code: `git revert` the jobs.ts commit(s) and push (the preview redeploys; no other file is touched by this phase). DB: the §1.2.0 rollback migration (functions + columns are additive — dropping them cannot orphan data; the digest columns are only read by Phase 1.4, which must not have shipped if this phase is rolling back). Data: probe rows are cancelled/inert per V8; `events` is append-only by design — probe events stay, harmless. NEVER hand-delete `events` rows to "clean up" — the agree predicate reads them, and a doctored history is worse than a noisy one.
 
@@ -3293,28 +4128,31 @@ Commit after green: `git add api/jobs.ts && git commit -m "feat(api): jobs negot
 
 #### Decisions surfaced (for the orchestrator/Sean — NOT decided here)
 
-1. **`update_money_tx` slot.** Money's compound write (`update`: 2 columns + `money_changed` + possible revert) is Phase 1.3's design; if the fold wants it atomic like its siblings, the function belongs in THIS migration file (add before push). Surfaced because the migration is single and mine; the call is 1.3's.
+1. ✅ **RESOLVED (ledger A6 RULING): `update_money_tx` ADOPTED** — authored in §1.2.0; Phase 1.3's `update` calls it (consistency with the skeleton's own atomicity principle).
 2. **Failed invite send has no in-band retry** — `open-to-client` 409s on replay (correctly), so a transport-failed invite (`message_id: null`) leaves only out-of-band recovery. If that's not acceptable, a `resend-invite` admin action needs a home (new action = skeleton/file-inventory change).
-3. **`agree` outside {negotiating, agreed}** returns 400 `invalid_input` (message-only) — the canonical table has no matching 409 code and codes must land in the table first. If a dedicated code is wanted (e.g. `not_negotiable`), it's a table addition.
-4. **500 responses** use `{ error: "internal" }` — also not in the canonical table; proposing it as the table's one 5xx row.
-5. **`contract_agreed` To-address** pinned as `ADMIN_NOTIFY_EMAIL = 'sean@august.style'` (a constant in `api/_lib/email.ts`); overlaps the standing BCC — the transport may dedupe or double-deliver, both harmless. Reconcile with Phase 1.0's email.ts spec.
-6. **Shipped `api/auth.ts` returns `{ error: "unknown action: X" }`** — predates the canonical envelope; Phase 1.1 should align it to `invalid_input` when extending the file.
+3. ✅ **RESOLVED (ledger B3): `agree` at `draft` → 400 `invalid_input`; at `signing`+ → 423 `edit_locked`** — pinned in the canonical table's notes; §1.2.6 implements it.
+4. ✅ **RESOLVED (ledger B1): `500 internal` is the canonical table's one 5xx row.**
+5. ✅ **RESOLVED (ledger A8 RULING): `ADMIN_NOTIFY_EMAIL = 'sean@august.style'` lives in Phase 1.0's `email.ts`** (this phase imports it); the duplicate BCC is suppressed transport-side when To == BCC.
+6. ✅ **RESOLVED: Phase 1.1's rewrite serializes unknown actions as canonical `400 invalid_input`** (ledger A11).
 
-#### Decisions MADE here and flagged (reversible, skeleton-consistent — ratify at fold)
+#### Decisions MADE here and flagged (reversible, skeleton-consistent — RATIFIED at the 2026-07-28 fold)
 
-- `section_write_tx` as a fourth RPC (§1.2.0 preamble) — the skeleton's own atomicity principle applied to sections.
-- Position-only section updates count as content changes (numbering renders from position order); `section_changed` payload gains `old_position`/`new_position`.
-- `section_reviewed` event emitted by `mark-reviewed` (§1.2.6) — needs the §1.2.9 vocabulary fold.
+- `section_write_tx` as an RPC (§1.2.0) — RATIFIED; now carries the pass-2 intent-placement/re-space/cascade/depth-guard mechanic (+ `section_place` as its internal helper).
+- REAL reorders/reparents count as content changes (numbering renders from the tree); `section_changed` payload carries `old_position`/`new_position` + `old_parent_key`/`new_parent_key`. The order-preserving tier re-space is NOT a content change (pass-2 pin).
+- `section_reviewed` event emitted by `review-change` approve (§1.2.6) — vocabulary fold rides the §D packet batch.
 - `cancel` appends ONE `status_changed` event with additive `voided_payment_ids` (no new event type, no per-row events).
-- Client envelope identical to admin's except `viewer.role` (the phase pin).
-- `mark-reviewed` has no status gate; `reviewed` lists = actually-cleared keys only.
+- Client envelope identical to admin's except `viewer.role` (the phase pin; `list`'s admin-only `client_id` key is the one stated exception, §1.2.3b).
+- `review-change` approve has no status gate; `reviewed` lists = actually-cleared keys only. Reject IS status-gated (a content write).
 - Duplicate `field_key`s in one `update-fields` batch → 400; batch validation is all-or-nothing.
-- Section-key format `custom_<8-char Crockford>` + `MAX+10` default insert position + caller-supplied starting title/body (empty body allowed).
+- Section-key format `custom_<8-char Crockford>` + caller-supplied starting title/body (empty body allowed); placement is server-side intent resolution (§1.2.7).
+- Reasoning is required AT SUBMIT on any write against a row flagged for the caller — a no-op counter-edit submit still demands it (the reasoning is then discarded on the no-change return); simpler than no-op-exempting, and the editor knows the flag state anyway.
 - The `agree` post-flip stale re-check (system `status_changed` with `reason: 'stale_agree_guard'` — additive payload key).
 
 #### Needs-verify at execution (flag-don't-assert)
 
-- PostgREST passes a custom `errcode` through as the RPC error's `code` (`P0423`/`P0404`/`P0409`) — V0's service probe proves it before anything relies on the mapping.
+- PostgREST passes a custom `errcode` through as the RPC error's `code` (`P0423`/`P0404`/`P0409`/`P0422`/`P422R`/`P409R`) — V0's service probe proves it before anything relies on the mapping.
+- **NV-3 (pass-2)**: the composite self-referential FK `(job_id, parent_key) → (job_id, section_key)` on a table whose PK is `(job_id, section_key)` — accepted by Postgres as written (standard, but probe at the V0 push) and plays well with the tx's delete-children-then-parent order.
+- **NV-5 (pass-2)**: one live probe that `review_reject_tx`'s in-tx event-run read (`payload->>'…_key'` filtered, `order by id desc`) matches the TS-side ordering assumptions (id-ordered, same-transaction visibility) — V4b exercises the path.
 - supabase-js v2 serializes JS arrays/objects to `jsonb` RPC args as expected (V2's seed counts prove it).
 - `moddatetime` fires on `insert … on conflict do update` (V4's flag flip shows a moving `updated_at`).
 - Chained `.order().order()` tie-breaks on supabase-js v2 (events `created_at desc, id desc`) — confirm against current docs at execution.
@@ -3328,28 +4166,28 @@ Commit after green: `git add api/jobs.ts && git commit -m "feat(api): jobs negot
 **Ground truth**: `packet/data-flow.md` (the seam envelopes, line-for-line) · `v8_3_0_DESIGN_PASS_PAYMENTS.md` dispositions 1–7 · the PINNED SKELETON above (canonical error table, owner table, transaction story, helper contracts) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (`jobs` + `payment_requests` CHECKs).
 **Gates**: all four actions are **admin-only** (`requireAdmin`); the client authors neither money nor schedule (payments pass, § authoring model).
 
-**Why these are NOT RPCs (the transaction-story line, applied):** the skeleton routes *multi-row* compound writes through Postgres functions (`create_job_with_seed`, `update_fields_tx`, `cancel_job_tx`). The three authoring actions here are each ONE truth-row write plus ONE append-only history event — the pinned ordering is **truth row first, event second**: a crash between them leaves valid state with a missing history line, never corrupt state. `cancel` is the exception (bulk-void + status + event across N rows) and is exactly why `cancel_job_tx` exists — it is called, never reimplemented inline. An event-append failure after a successful truth write is **logged and swallowed** (returning 500 after the write landed would push the admin into a retry; the no-op guards below make a lost-event retry harmless, but a create retry would double-insert — so success is reported when the truth row landed).
+**The RPC split, post-fold (ledger A6):** `update` (money) now CALLS Phase 1.2's **`update_money_tx`** — money is a compound write (jobs row + event + possible revert) and rides the skeleton's atomicity principle like its siblings. `upsert-payment`/`delete-payment` stay TS-side: each is ONE truth-row write plus ONE append-only history event plus (post-E1) a conditional status CAS — the pinned ordering is **truth row first, revert second, event third**: a crash between them leaves valid state with a missing history line (or a revert the next content write would re-assert), never corrupt state. `cancel` calls `cancel_job_tx` — it is called, never reimplemented inline. An event-append failure after a successful truth write is **logged and swallowed** (returning 500 after the write landed would push the admin into a retry; the no-op guards below make a lost-event retry harmless, but a create retry would double-insert — so success is reported when the truth row landed).
 
-**Two settled asymmetries the builder must not "fix" in passing:**
-- **Money writes revert `agreed`; payment-row writes do not.** `money_changed` is in the pinned content-change set; `payment_upserted`/`payment_deleted` are NOT — so `upsert-payment`/`delete-payment` at `agreed` save WITHOUT reverting and without review flags. Implemented exactly as pinned. ⚠ **Surfaced to the round (not decided here):** Slice 2's contract renders the whole schedule as `{{payment_schedule}}`, so under this pin a client could sign a contract whose schedule rows changed after their agree. The content-change set belongs to the negotiation pass/skeleton — an owner ruling is needed before the gate (see Decisions surfaced).
+**Two settled pins the builder must not "fix" in passing:**
+- **ALL money-and-schedule writes revert `agreed` (E1 — Sean approved 2026-07-28; REVERSES the earlier asymmetry).** `money_changed`, `payment_upserted`, and `payment_deleted` are ALL in the content-change set (pass-2 §3.6): a schedule re-split/re-date after both parties are done is a change to the contract they'll sign (the schedule prints in it), so `upsert-payment`/`delete-payment` at `agreed` perform the ninth-transition revert exactly like `update` — the owner table's transition-4 row names them. They still carry no review flags (schedule rows have no `pending_review_by`; the revert + digest + agree-invalidation are the review).
 - **`kind` on the wire is `deposit` | `scheduled` ONLY.** Payments-pass disposition 3's mechanism line ("upsert-payment writes deposit or scheduled only") wins over the same pass's looser "`kind ∈ enum`" validation line; `final`/`completion` are Slice-3 invoice labels, never authored here → 400 `invalid_input`. The seam/pass looser lines update when this folds (flagged).
 
 #### Action: `update` (money)
 
-Request `{ job_id, total_cents?, discount_cents? }` → `{ job: <full row>, schedule_summary }` (seam line 85). At least one of the two values present; each independent, any order; integer `≥ 0`; **NO** `discount ≤ total` check (schema comment: enforced at activation only). Emits `money_changed`; at `agreed` performs the revert (`agreed → negotiating`, owner-table transition 4) **in the same single row-UPDATE as the money write** (atomic by construction). A same-values save is a no-op: no event, no revert, current state returned [decide-and-flag].
+Request `{ job_id, total_cents?, discount_cents? }` → `{ job: <full row>, schedule_summary }` (seam line 85). At least one of the two values present; each independent, any order; integer `≥ 0`; **NO** `discount ≤ total` check (schema comment: enforced at activation only). The write goes through **`update_money_tx`** (§1.2.0 — ledger A6): money + `money_changed` + the revert (`agreed → negotiating`, owner-table transition 4) in ONE transaction, revert event treatment A5-identical to the sibling functions (`money_changed` + a separate `status_changed {from, to}`). A same-values save is a no-op inside the tx: no event, no revert, current state returned.
 
 | condition | response |
 |---|---|
 | missing/invalid JWT | 401 `unauthorized` |
 | client role | 403 `admin_only` (`password_change_required` where the flag gate fires first) |
-| job absent | 404 `not_found` |
+| job absent | 404 `not_found` (in-tx `P0404`) |
 | both values absent · non-integer · negative | 400 `invalid_input` (detail `{message}`) |
-| `status ∉ {draft, negotiating, agreed}` | 423 `edit_locked` (detail `{status}`) |
-| DB failure | 500 `internal` ⚠ (not in the canonical table — surfaced) |
+| `status ∉ {draft, negotiating, agreed}` | 423 `edit_locked` (in-tx `P0423`) |
+| DB failure | 500 `internal` (the canonical table's one 5xx row) |
 
 #### Action: `upsert-payment`
 
-Request `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` → `{ payment: <full 17-column row>, schedule_summary }`. `id` absent = CREATE (server mints a fresh unique `pay_` via `mintId('pay')`; `position = MAX(position)+1` server-assigned append — never client-supplied, disposition 4c); `id` present = EDIT (only a `pending` row; `position`/`status` never touched). Deposit rules (dispositions 3/5): ≤1 `deposit` per job; a deposit is **forced** `trigger_type='manual'` + `due_date=null` regardless of wire values (its trigger IS the signing event). `trigger_type='date'` ⇒ `due_date` required (`YYYY-MM-DD`); `'manual'` ⇒ `due_date` coerced null. `amount_cents` integer `> 0` (schema CHECK mirrored). A create retries bounded (×3) on `23505` — covers both a `pay_` PK collision (re-mint) and a concurrent `unique(job_id, position)` collision (re-read MAX). Event `payment_upserted` payload = `{ payment_id, created, before, after }` (before `null` on create). An EDIT whose effective values are all unchanged is a no-op (no event).
+Request `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` → `{ payment: <full 17-column row>, schedule_summary, status }` — **`status` is an additive envelope key (made-and-flagged with E1)**: a REAL create/edit at `agreed` now performs the ninth-transition revert (`payment_upserted` is a content change, pass-2 §3.6), and the surface must see the revert without a re-read; the §D packet batch carries the key into the seam. `id` absent = CREATE (server mints a fresh unique `pay_` via `mintId('pay')`; `position = MAX(position)+1` server-assigned append — never client-supplied, disposition 4c); `id` present = EDIT (only a `pending` row; `position`/`status` never touched). Deposit rules (dispositions 3/5): ≤1 `deposit` per job; a deposit is **forced** `trigger_type='manual'` + `due_date=null` regardless of wire values (its trigger IS the signing event). `trigger_type='date'` ⇒ `due_date` required (`YYYY-MM-DD`); `'manual'` ⇒ `due_date` coerced null. `amount_cents` integer `> 0` (schema CHECK mirrored). A create retries bounded (×3) on `23505` — covers both a `pay_` PK collision (re-mint) and a concurrent `unique(job_id, position)` collision (re-read MAX). Event `payment_upserted` payload = `{ payment_id, created, before, after }` (before `null` on create). An EDIT whose effective values are all unchanged is a no-op (no event).
 
 | condition | response |
 |---|---|
@@ -3362,7 +4200,7 @@ Request `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? 
 
 #### Action: `delete-payment`
 
-Request `{ job_id, id }` → `{ ok: true, deleted_id, schedule_summary }` (seam line 87). Hard row DELETE of a `pending` row in the accept-window; history survives in the `payment_deleted` event, whose payload snapshots the ENTIRE row (`{ payment_id, row }`) — that snapshot is what makes hard delete safe (seam § delete-payment). Post-signing single-row removal is Slice 3's `void-payment`, never this. Errors: same 401/403/404/423 ladder as upsert; non-`pending` target → 409 `row_not_pending`.
+Request `{ job_id, id }` → `{ ok: true, deleted_id, schedule_summary, status }` (seam line 87 + the additive E1 `status` key, as upsert). Hard row DELETE of a `pending` row in the accept-window; history survives in the `payment_deleted` event, whose payload snapshots the ENTIRE row (`{ payment_id, row }`) — that snapshot is what makes hard delete safe (seam § delete-payment). **At `agreed` the delete performs the ninth-transition revert (E1 — `payment_deleted` is a content change).** Post-signing single-row removal is Slice 3's `void-payment`, never this. Errors: same 401/403/404/423 ladder as upsert; non-`pending` target → 409 `row_not_pending`.
 
 #### Action: `cancel`
 
@@ -3380,20 +4218,23 @@ Phase 1.2 authors the file's head (imports, the default handler, the `_action` s
 //   case 'delete-payment':  return deletePayment(req, res);
 //   case 'cancel':          return cancelJob(req, res);
 //
-// Imports consumed (file-head; Phase 1.2 likely already has most — .js extensions MANDATORY,
+// Imports consumed (file-head; Phase 1.2 already has all of these — .js extensions MANDATORY,
 // landmine 7):
 //   import { serviceClient, requireAdmin } from './_lib/supa.js';
 //   import { mintId } from './_lib/ids.js';
 //   import { appendEvent } from './_lib/events.js';
 //   import { computeScheduleSummary } from './_lib/money.js';
 //
-// ⚠ ASSUMED Phase-1.0 signatures (reconcile at fold):
-//   requireAdmin(req) → { user: { userId } }
-//                     | { error: { status: 401|403,
-//                         code: 'unauthorized'|'admin_only'|'password_change_required' } }
-//   appendEvent(supa, { job_id, actor, type, payload }) → Promise<void>   (throws on DB error)
+// RECONCILED Phase-1.0 signatures (ledger A4 — these are the AUTHORED forms; §1.2.1 is law):
+//   requireAdmin(req) → { ok: true; user: AuthedUser } | GateFail{ ok:false, status, error, detail? }
+//     (serialize a GateFail verbatim; internal ordering per the A2 pin)
+//   appendEvent(db, { job_id, actor, type, payload? }) → Promise<EventRow>   (throws on DB error)
 //   computeScheduleSummary({ total_cents, discount_cents }, payments) → the data-flow shape
 //   mintId('pay') → 'pay_' + 14-char Crockford body (pure mint; insert-retry is caller-side)
+//   rpc('update_money_tx', { p_job_id, p_actor, p_total_cents, p_discount_cents })
+//     → { status, changed, job, events }        (§1.2.0; null param = keep that value)
+//   rpc('cancel_job_tx', { p_job_id })          (§1.2.0 — ONE arg; the tx stamps actor 'admin'
+//     itself, matching this admin-only action; A3 reconciled against 1.2's authored spec)
 
 const MONEY_WINDOW = ['draft', 'negotiating', 'agreed'];   // accept-window (payments pass, disp. 1)
 const AUTHORING_KINDS = ['deposit', 'scheduled'];          // disp. 3 — final/completion are Slice-3
@@ -3421,16 +4262,33 @@ async function loadPayments(supa: any, job_id: string) {
   return rows;
 }
 
+// E1 (pass-2 §3.6): schedule-row writes are CONTENT changes — at 'agreed' they perform the
+// ninth-transition revert (owner table row 4 names upsert-payment/delete-payment). Conditional
+// CAS + the A5-identical status_changed { from, to } event; returns the post-write status.
+// A lost CAS means another content write reverted first — same outcome, report 'negotiating'.
+async function revertIfAgreed(supa: any, job: any): Promise<string> {
+  if (job.status !== 'agreed') return job.status;
+  await supa.from('jobs').update({ status: 'negotiating' })
+    .eq('id', job.id).eq('status', 'agreed');
+  try {
+    await appendEvent(supa, { job_id: job.id, actor: 'admin', type: 'status_changed',
+      payload: { from: 'agreed', to: 'negotiating' } });
+  } catch (e) { console.error('event append failed (revert status_changed)', e); }
+  return 'negotiating';
+}
+
 // ---- update (money) ------------------------------------------------------------------
+// A6 RULING: the compound write lives in update_money_tx (§1.2.0) — money + money_changed
+// + the A5-identical revert (status_changed {from,to}) in ONE transaction. TS validates,
+// the tx guards (P0404/P0423) and no-ops on same values.
 async function moneyUpdate(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if ('error' in gate) return res.status(gate.error.status).json({ error: gate.error.code });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const supa = serviceClient();
   const { job_id, total_cents, discount_cents } = req.body ?? {};
-
-  const job = await loadJob(supa, job_id);
-  if (!job) return res.status(404).json({ error: 'not_found' });
-
+  if (typeof job_id !== 'string' || !job_id) {
+    return res.status(400).json({ error: 'invalid_input', message: 'job_id required' });
+  }
   if (total_cents === undefined && discount_cents === undefined) {
     return res.status(400).json({ error: 'invalid_input',
       message: 'at least one of total_cents, discount_cents is required' });
@@ -3441,56 +4299,22 @@ async function moneyUpdate(req: any, res: any) {
     }
   }
   // NO discount<=total check — by design (schema comment; enforced at Slice-2 activation).
-  if (!MONEY_WINDOW.includes(job.status)) {
-    return res.status(423).json({ error: 'edit_locked', status: job.status });
-  }
-
-  const next = {
-    total_cents: total_cents === undefined ? job.total_cents : total_cents,
-    discount_cents: discount_cents === undefined ? job.discount_cents : discount_cents
-  };
-  // A same-values save is NOT a content change: no event, no revert [decide-and-flag].
-  if (next.total_cents === job.total_cents && next.discount_cents === job.discount_cents) {
-    const payments = await loadPayments(supa, job.id);
-    return res.status(200).json({ job, schedule_summary: computeScheduleSummary(job, payments) });
-  }
-
-  const reverting = job.status === 'agreed';       // owner-table transition 4: this write owns it
-  const patch: any = { ...next };
-  if (reverting) patch.status = 'negotiating';     // money + revert in ONE row-update = atomic
-
-  const { data: updated, error } =
-    await supa.from('jobs').update(patch).eq('id', job.id).select('*').single();
-  if (error || !updated) return res.status(500).json({ error: 'internal' });
-
-  // Truth row first, history second (phase preamble): append failures log, never unwind.
-  try {
-    await appendEvent(supa, {
-      job_id: job.id, actor: 'admin', type: 'money_changed',
-      payload: {
-        old: { total_cents: job.total_cents, discount_cents: job.discount_cents },
-        new: next,
-        reverted: reverting
-      }
-    });
-    if (reverting) {
-      // ⚠ Mirror Phase 1.2's revert treatment in update_fields_tx (status_changed alongside
-      // the content event) — reconcile at fold; drop THIS append if 1.2 folds it into the tx.
-      await appendEvent(supa, {
-        job_id: job.id, actor: 'admin', type: 'status_changed',
-        payload: { from: 'agreed', to: 'negotiating', cause: 'money_changed' }
-      });
-    }
-  } catch (e) { console.error('event append failed (money_changed)', e); }
-
-  const payments = await loadPayments(supa, job.id);
-  return res.status(200).json({ job: updated, schedule_summary: computeScheduleSummary(updated, payments) });
+  const { data, error } = await supa.rpc('update_money_tx', {
+    p_job_id: job_id, p_actor: 'admin',
+    p_total_cents: total_cents ?? null, p_discount_cents: discount_cents ?? null
+  });
+  if (error) {
+    const e: any = new Error(error.message ?? 'db error'); e.code = error.code; throw e;
+  }                                                // P0404/P0423 map upstream (mapDbError)
+  const payments = await loadPayments(supa, job_id);
+  return res.status(200).json({ job: data.job,
+    schedule_summary: computeScheduleSummary(data.job, payments) });
 }
 
 // ---- upsert-payment ------------------------------------------------------------------
 async function upsertPayment(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if ('error' in gate) return res.status(gate.error.status).json({ error: gate.error.code });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const supa = serviceClient();
   const b = req.body ?? {};
 
@@ -3552,12 +4376,14 @@ async function upsertPayment(req: any, res: any) {
       const { data: created, error } =
         await supa.from('payment_requests').insert(row).select(PAYMENT_COLS).single();
       if (!error && created) {
+        const status = await revertIfAgreed(supa, job);   // E1: truth row -> revert -> event
         try {
           await appendEvent(supa, { job_id: job.id, actor: 'admin', type: 'payment_upserted',
             payload: { payment_id: created.id, created: true, before: null, after: created } });
         } catch (e) { console.error('event append failed (payment_upserted)', e); }
         const payments = await loadPayments(supa, job.id);
-        return res.status(200).json({ payment: created, schedule_summary: computeScheduleSummary(job, payments) });
+        return res.status(200).json({ payment: created,
+          schedule_summary: computeScheduleSummary(job, payments), status });
       }
       if (error?.code !== '23505') return res.status(500).json({ error: 'internal' });
     }
@@ -3577,26 +4403,29 @@ async function upsertPayment(req: any, res: any) {
   }
 
   const changed = (Object.keys(fields) as (keyof typeof fields)[]).some(k => fields[k] !== (existing as any)[k]);
-  if (!changed) {   // no-op edit: no event
+  if (!changed) {   // no-op edit: no event, no revert (NOT a content change)
     const payments = await loadPayments(supa, job.id);
-    return res.status(200).json({ payment: existing, schedule_summary: computeScheduleSummary(job, payments) });
+    return res.status(200).json({ payment: existing,
+      schedule_summary: computeScheduleSummary(job, payments), status: job.status });
   }
   const { data: updated, error } = await supa.from('payment_requests').update(fields)
     .eq('id', existing.id).eq('status', 'pending')   // status re-guarded in the WHERE
     .select(PAYMENT_COLS).single();
   if (error || !updated) return res.status(500).json({ error: 'internal' });
+  const status = await revertIfAgreed(supa, job);    // E1: truth row -> revert -> event
   try {
     await appendEvent(supa, { job_id: job.id, actor: 'admin', type: 'payment_upserted',
       payload: { payment_id: updated.id, created: false, before: existing, after: updated } });
   } catch (e) { console.error('event append failed (payment_upserted)', e); }
   const payments = await loadPayments(supa, job.id);
-  return res.status(200).json({ payment: updated, schedule_summary: computeScheduleSummary(job, payments) });
+  return res.status(200).json({ payment: updated,
+    schedule_summary: computeScheduleSummary(job, payments), status });
 }
 
 // ---- delete-payment ------------------------------------------------------------------
 async function deletePayment(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if ('error' in gate) return res.status(gate.error.status).json({ error: gate.error.code });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const supa = serviceClient();
   const { job_id, id } = req.body ?? {};
 
@@ -3618,6 +4447,7 @@ async function deletePayment(req: any, res: any) {
   const { error } = await supa.from('payment_requests').delete()
     .eq('id', existing.id).eq('status', 'pending');
   if (error) return res.status(500).json({ error: 'internal' });
+  const status = await revertIfAgreed(supa, job);    // E1: truth row -> revert -> event
   try {
     // The hard delete is history-safe BECAUSE this event snapshots the entire row (seam).
     await appendEvent(supa, { job_id: job.id, actor: 'admin', type: 'payment_deleted',
@@ -3625,13 +4455,13 @@ async function deletePayment(req: any, res: any) {
   } catch (e) { console.error('event append failed (payment_deleted)', e); }
   const payments = await loadPayments(supa, job.id);
   return res.status(200).json({ ok: true, deleted_id: existing.id,
-    schedule_summary: computeScheduleSummary(job, payments) });
+    schedule_summary: computeScheduleSummary(job, payments), status });
 }
 
 // ---- cancel --------------------------------------------------------------------------
 async function cancelJob(req: any, res: any) {
   const gate = await requireAdmin(req);
-  if ('error' in gate) return res.status(gate.error.status).json({ error: gate.error.code });
+  if (!gate.ok) return res.status(gate.status).json({ error: gate.error, ...(gate.detail ?? {}) });
   const supa = serviceClient();
   const { job_id } = req.body ?? {};
 
@@ -3645,12 +4475,15 @@ async function cancelJob(req: any, res: any) {
   }
 
   // Atomic bulk-void + status + event — Phase 1.2's migration AUTHORS cancel_job_tx; we CALL it.
-  // ⚠ ASSUMED RPC contract (reconcile at fold): cancel_job_tx(p_job_id text, p_actor text) —
-  // flips every pending/requested row to void (never paid), sets status='cancelled', appends
-  // the status_changed event, and re-guards status<>'complete' INSIDE the tx (the pre-check
-  // above is a courtesy read; the tx guard is the real one).
-  const { error } = await supa.rpc('cancel_job_tx', { p_job_id: job.id, p_actor: 'admin' });
-  if (error) return res.status(500).json({ error: 'internal' });
+  // RECONCILED contract (ledger A3 — 1.2's migration is authoritative): cancel_job_tx(p_job_id)
+  // — ONE arg; the tx stamps actor 'admin' itself (this action is admin-only). It flips every
+  // pending/requested row to void (never paid), sets status='cancelled', appends ONE
+  // status_changed { from, to, voided_payment_ids } event, re-guards complete (P0409) and
+  // idempotent re-cancel INSIDE the tx (the pre-check above is a courtesy read).
+  const { error } = await supa.rpc('cancel_job_tx', { p_job_id: job.id });
+  if (error) {
+    const e: any = new Error(error.message ?? 'db error'); e.code = error.code; throw e;
+  }                                                // P0404/P0409 map upstream (mapDbError)
 
   // Deliberately NO email (locked decision 13 — cancellation is out-of-band).
   // SLICE-3 HOOK (session-expiry rides here): checkout.sessions.expire on any open Stripe
@@ -3838,7 +4671,7 @@ curl -s -X POST "$B?_action=upsert-payment" -H "$A" -H "$H" \
   -d '{"status":"pending"}' -o /dev/null && echo "V9 PASS"
 ```
 
-**V10 — the `agreed` revert + `money_changed` event + the no-op guard (DB-poke to `agreed`; the full both-agree dance rides the exit gate §A11).** Asserts: a REAL money write at `agreed` returns `status:"negotiating"` and lands a `money_changed` event with `reverted:true`; a SAME-VALUES write at `agreed` stays `agreed` and appends nothing:
+**V10 — the `agreed` revert (money AND schedule rows, E1) + the no-op guard (DB-poke to `agreed`; the full both-agree dance rides the exit gate §A11).** Asserts: a REAL money write at `agreed` returns `status:"negotiating"` and lands `money_changed` + the A5-identical `status_changed {from:"agreed",to:"negotiating"}`; a SAME-VALUES write at `agreed` stays `agreed` and appends nothing; an `upsert-payment` at `agreed` ALSO reverts (E1):
 ```bash
 SUPABASE_URL=$(grep -m1 '^SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 SK=$(grep -m1 '^SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
@@ -3862,10 +4695,25 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update" \
   || { echo "V10 FAIL (revert)"; exit 1; }; \
 curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.money_changed&order=created_at.desc&limit=1" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" \
-  | jq -e '.[0].payload.reverted == true and .[0].payload.new.discount_cents == 60000' \
-  && curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update" \
+  | jq -e '.[0].payload.new.discount_cents == 60000' \
+  || { echo "V10 FAIL (money_changed payload)"; exit 1; }; \
+curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.status_changed&order=id.desc&limit=1" \
+  -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e '.[0].payload.from == "agreed" and .[0].payload.to == "negotiating"' \
+  || { echo "V10 FAIL (A5 status_changed missing)"; exit 1; }; \
+curl -s -X PATCH "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB" -H "apikey: $SK" \
+  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" -d '{"status":"agreed"}' -o /dev/null; \
+E1R=$(curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=upsert-payment" \
   -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
-  -d "{\"job_id\":\"$JOB\",\"discount_cents\":50000}" -o /dev/null && echo "V10 PASS"
+  -d "{\"job_id\":\"$JOB\",\"amount_cents\":1000,\"kind\":\"scheduled\",\"trigger_type\":\"manual\"}"); \
+echo "$E1R" | jq -e '.status == "negotiating"' || { echo "V10 FAIL (E1 schedule revert)"; exit 1; }; \
+E1ID=$(echo "$E1R" | jq -r '.payment.id'); \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=delete-payment" \
+  -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"id\":\"$E1ID\"}" -o /dev/null; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update" \
+  -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
+  -d "{\"job_id\":\"$JOB\",\"discount_cents\":50000}" -o /dev/null && echo "V10 PASS (E1 probe row removed)"
 ```
 
 **V11 — delete-payment + its snapshot event:**
@@ -3929,7 +4777,7 @@ curl -s -X POST "$B?_action=cancel" -H "$A" -H "$H" -d "{\"job_id\":\"$JOB\"}" \
 
 ### Phase 1.4 — `api/email.ts` + the Email Worker + routing + the session-digest mechanism + `vercel.json`
 
-**Files touched**: NEW `api/email.ts` · NEW `cloudflare/email-worker.js` + `cloudflare/wrangler.toml` (deployed via `wrangler`, NOT a Vercel function) · NEW `api/_lib/digest.ts` ⚠ (file-inventory addition — flagged) · REWRITTEN `api/health.ts` · REWRITTEN `vercel.json` · ONE flagged action added to `api/auth.ts` (`end-session` — inventory addition, flagged) · ONE flagged one-line edit to `assets/js/auth.js` (rides the `vercel.json` commit — see § vercel.json).
+**Files touched**: NEW `api/email.ts` · NEW `cloudflare/email-worker.js` + `cloudflare/wrangler.toml` (deployed via `wrangler`, NOT a Vercel function) · NEW `api/_lib/digest.ts` (RATIFIED into the skeleton's file inventory, ledger C2) · REWRITTEN `api/health.ts` (also in the inventory) · REWRITTEN `vercel.json` · the `end-session` action on `api/auth.ts` (RATIFIED home — the skeleton's auth action list carries it; Phase 1.1's dispatcher has the case) · ONE one-line edit to `assets/js/auth.js` (rides the `vercel.json` commit — see § vercel.json; ledger C5: it is IN the phase text, §1.4.f).
 **Ground truth**: the PINNED SKELETON (session-digest direction; error table), Slice-0 email as-built (`CONTRACT_PAYMENTS.md` § Email + `../v8_2/v8_2_0_IMPLEMENT.md` Phase 0.5 — zone facts, the plain-forward rule's exact shape), landmine ledger 13/16/22/25, Phase 1.2's migration (adds `jobs.admin_last_notified_at` + `jobs.client_last_notified_at`, timestamptz null — this phase CONSUMES them).
 **Docs verified live 2026-07-24** (developers.cloudflare.com): Email Workers runtime API — `export default { async email(message, env, ctx) }`, `message.from`/`to` (envelope addresses), `message.headers` (Headers), `message.rawSize`, `message.forward(rcptTo)`, `ctx.waitUntil` — current. Wrangler: `wrangler.toml` still fully supported (`wrangler.jsonc` merely recommended — TOML chosen: boring + known); minimal config = `name`/`main`/`compatibility_date`; `wrangler deploy --config <path>`; `wrangler secret put KEY` accepts piped stdin. Email Routing Rules API: `POST/PUT/DELETE /zones/{zone_id}/email/routing/rules[/{rule_identifier}]`; action `type` enum is `drop|forward|worker`. ⚠ needs-verify markers remain where flagged below.
 
@@ -4113,43 +4961,78 @@ dig +short MX august.style; dig +short TXT august.style; dig +short MX contract.
 
 **The pinned model (skeleton § session-digest):** change-review notifications send **once per editing session per party per job**. Session close = (a) explicit exit — the `end-session` beacon, (b) frontend inactivity timeout — auto-logout fires the SAME beacon, (c) the daily cron sweep — belt-and-braces for sessions that died beaconless. Tracking = `jobs.admin_last_notified_at` / `jobs.client_last_notified_at` (Phase 1.2's migration): `<party>_last_notified_at` = the newest of PARTY's-counterpart… precisely: when a digest is sent TO party X for job J, `J.X_last_notified_at` is stamped. The digest for X covers the OTHER party's content events (`CONTENT_CHANGE` set, `events.ts`) newer than that stamp.
 
-**Beacon home ⚠ FLAGGED INVENTORY ADDITION:** `end-session` lands on **`/api/auth`** (its 7th action) — NOT on `/api/jobs`. Rationale: the beacon is session-scoped, not job-scoped (the caller names no job; the server scans), `/api/auth` already owns session lifecycle (login gate, password change), and the 13-action `jobs` inventory is pinned. **The orchestrator must add `end-session` to the skeleton's `api/auth.ts` action list when this folds** (and to `packet/data-flow.md`'s auth section if CD ever renders a logout affordance against it).
+**Beacon home — RATIFIED (ledger C2):** `end-session` lands on **`/api/auth`** (its 7th action) — NOT on `/api/jobs`. Rationale: the beacon is session-scoped, not job-scoped (the caller names no job; the server scans), `/api/auth` already owns session lifecycle (login gate, password change), and the `jobs` inventory is action-complete. The skeleton's auth action list and Phase 1.1's dispatcher both carry it; `packet/data-flow.md`'s auth section gains it with the §D batch (CD renders the logout affordance against it).
 
 **Three engineering pins inside the mechanism (each load-bearing):**
 - **Stamp to the newest COVERED event, not `now()`** — an event landing between the query and the stamp stays newer than the stamp and rides the next sweep; no lost-notification window.
 - **Send-then-stamp = at-least-once** — a stamp failure re-sends next sweep (benign duplicate); the reverse order (stamp-then-send) could silently lose a digest. A concurrent beacon+cron double-send is possible in a tiny window; accepted (solo-operator scale), noted.
 - **The cron sweep only fires for DEAD sessions**: it skips any job whose newest unnotified change is younger than `SESSION_IDLE_MINUTES` — otherwise the 9am cron would mid-session-fire a digest the closing beacon then can't cover. The beacon path has no age gate (the session just closed by definition).
 
-**Admin's digest address = `sean@august.style` directly** [decide-and-flag] — NOT `sean@contract.august.style`: mail to the contract subdomain routes through our OWN Email Worker → would log our own notification as inbound mail (a self-loop). The standing BCC rule still applies transport-side to every send.
+**Admin's digest address — RATIFIED (ledger A8):** admin-facing digests go To **`ADMIN_NOTIFY_EMAIL` imported from `api/_lib/email.ts`** (`sean@august.style` — NOT `sean@contract.august.style`: mail to the contract subdomain routes through our OWN Email Worker → would log our own notification as inbound mail, a self-loop). The transport suppresses the duplicate BCC when To == the standing BCC (A8).
 
-**`api/_lib/digest.ts` (complete file)** ⚠ file-inventory addition (flagged — not in the skeleton's pinned `api/_lib` list; shared by `auth.ts` + `health.ts`, which is exactly why it can't live inline in either):
+**The E9 invariant, restated as LAW (Sean 2026-07-28 — load-bearing UX):** **no changes → NO email.** A party who authored nothing generates no digest; the sweep NEVER produces a daily email for its own sake (the `changes.length === 0 → continue` below IS the invariant — W4 asserts it). And because the sweep queries `in CONTENT_CHANGE`, the pass-2 set expansion (payment events, rejects) is absorbed with **zero digest-code change beyond the constant** — schedule edits and rejects now ride the same digest automatically.
+
+**`api/_lib/digest.ts` (complete file)** — in the skeleton's file inventory (ledger C2); shared by `auth.ts` + `health.ts`, which is exactly why it can't live inline in either:
 ```ts
 import { serviceClient } from './supa.js';
 import { CONTENT_CHANGE } from './events.js';
-import { sendEmail } from './email.js';
+import { sendEmail, ADMIN_NOTIFY_EMAIL } from './email.js';
 import { changeReviewEmail } from './emails/change-review.js';
+import { catalogEntry } from './contract-fields.js';
 
-// ⚠ ASSUMED Phase-1.0 signatures (reconcile at fold):
-//   CONTENT_CHANGE: string[] — {field_changed, section_added, section_changed,
-//     section_deleted, money_changed} (the ONE definition, events.ts)
-//   sendEmail({ to, subject, html, text, template_key, job_id, client_id })
-//     → Promise<{ message_id }> — always BCCs sean@august.style + logs email_log (transport rule)
-//   changeReviewEmail({ job, changes, recipient }) → { subject, html, text }
-//     (renders a variable-length change list — design addendum § templates)
+// RECONCILED Phase-1.0 signatures (ledger A4 — the authored forms; §1.2.1 is law):
+//   CONTENT_CHANGE — the NINE-member pass-2 §3.6 set (ONE definition, events.ts): the digest
+//     absorbs payment events + rejects automatically by querying it.
+//   sendEmail({ to, subject, html, text, template_key, job_id, client_id }) → { message_id }
+//     — standing BCC + email_log live inside; BCC suppressed when to == ADMIN_NOTIFY_EMAIL.
+//   changeReviewEmail({ recipient_name, counterparty_name, job_title, portal_url,
+//     changes: [{ label, detail?, reasoning? }] }) → { subject, html, text }.
 
 export const SESSION_IDLE_MINUTES = 30;  // starter default (Sean/CD may tune; the frontend
                                          // inactivity timer MUST be >= this — see the CD note)
-const ADMIN_NOTIFY_EMAIL = 'sean@august.style';  // NEVER the contract subdomain (self-loop
-                                                 // through our own inbound Worker)
+const ADMIN_NAME = 'Sean';               // display name for digest salutations
 
 type Party = 'admin' | 'client';
 const other = (p: Party): Party => (p === 'admin' ? 'client' : 'admin');
 
+const trunc = (v: unknown, n = 60) => {
+  const s = v == null ? '' : String(v);
+  return s.length > n ? s.slice(0, n - 1) + '…' : s;
+};
+
+// Event → digest line (the 1.0.7 label conventions; reasoning rides pass-2 §3.2).
+function toDigestChange(ev: any): { label: string; detail?: string; reasoning?: string } {
+  const p = ev.payload ?? {};
+  const reasoning = typeof p.reasoning === 'string' ? p.reasoning : undefined;
+  switch (ev.type) {
+    case 'field_changed':
+      return { label: catalogEntry(p.field_key)?.label ?? p.field_key,
+               detail: `${trunc(p.old_value) || '—'} → ${trunc(p.new_value) || '—'}`, reasoning };
+    case 'field_rejected':
+      return { label: `"${catalogEntry(p.field_key)?.label ?? p.field_key}" change rejected`,
+               detail: `restored ${trunc(p.restored_value) || '—'}`, reasoning: p.reasoning };
+    case 'section_added':    return { label: `Section "${trunc(p.title)}" added`, reasoning };
+    case 'section_changed':  return { label: `Section "${trunc(p.new_title ?? p.old_title ?? p.section_key)}" edited`, reasoning };
+    case 'section_deleted':  return { label: `Section "${trunc(p.title)}" removed`, reasoning };
+    case 'section_rejected':
+      return { label: `Section "${trunc(p.section_key)}" change rejected`,
+               detail: p.deleted ? 'the added section was removed' : 'previous text restored',
+               reasoning: p.reasoning };
+    case 'money_changed':    return { label: 'Payment terms updated' };
+    case 'payment_upserted':
+    case 'payment_deleted':  return { label: 'Payment schedule updated' };   // E1: now content changes
+    default:                 return { label: ev.type };
+  }
+}
+
 // One digest per (job, closing party) covering that party's content events since the
 // recipient's last notification. mode 'beacon' = a session just closed (no age gate);
 // mode 'cron' = the daily belt-and-braces sweep (only sessions idle-dead fire).
+// baseUrl: the portal link base — both callers derive it via requestBaseUrl(req)
+// (the beacon's request; health.ts's cron request), landmine-16-correct on preview.
 export async function runDigestSweep(
-  opts: { mode: 'cron' } | { mode: 'beacon'; closer: Party; clientId?: string }
+  opts: { mode: 'cron' } | { mode: 'beacon'; closer: Party; clientId?: string },
+  baseUrl: string
 ): Promise<{ sent: number; errors: number }> {
   const supa = serviceClient();
   const out = { sent: 0, errors: 0 };
@@ -4175,29 +5058,30 @@ export async function runDigestSweep(
         let evQ = supa.from('events')
           .select('id, actor, type, payload, created_at')
           .eq('job_id', job.id).eq('actor', closer)
-          .in('type', CONTENT_CHANGE)
+          .in('type', [...CONTENT_CHANGE])
           .order('created_at', { ascending: true });
         if (since) evQ = evQ.gt('created_at', since);
         const { data: changes, error: evErr } = await evQ;
         if (evErr) { out.errors++; continue; }
-        if (!changes || changes.length === 0) continue;
+        if (!changes || changes.length === 0) continue;   // E9 LAW: no changes -> NO email
 
         const newest = changes[changes.length - 1].created_at;
         // Cron mode: only sessions presumed DEAD fire (compare as Date — PostgREST timestamps
         // come back "+00:00"-suffixed; string-comparing them against a "Z" ISO would be wrong).
         if (opts.mode === 'cron' && new Date(newest).getTime() > idleCutoffMs) continue;
 
-        let to: string;
-        if (recipient === 'admin') {
-          to = ADMIN_NOTIFY_EMAIL;
-        } else {
-          const { data: client } = await supa.from('clients')
-            .select('email').eq('id', job.client_id).single();
-          if (!client) { out.errors++; continue; }
-          to = client.email;
-        }
+        const { data: client } = await supa.from('clients')
+          .select('name, email').eq('id', job.client_id).single();
+        if (!client) { out.errors++; continue; }
+        const to = recipient === 'admin' ? ADMIN_NOTIFY_EMAIL : client.email;
 
-        const msg = changeReviewEmail({ job, changes, recipient });
+        const msg = changeReviewEmail({
+          recipient_name: recipient === 'admin' ? ADMIN_NAME : client.name,
+          counterparty_name: closer === 'admin' ? ADMIN_NAME : client.name,
+          job_title: job.title,
+          portal_url: `${baseUrl}/`,               // deep-link literal reconciled at the 1.5 audit
+          changes: changes.map(toDigestChange)     // labels + reasoning lines (pass-2 §3.2)
+        });
         await sendEmail({
           to, subject: msg.subject, html: msg.html, text: msg.text,
           template_key: 'change_review', job_id: job.id, client_id: job.client_id
@@ -4217,9 +5101,10 @@ export async function runDigestSweep(
 // Dispatch case to add to Phase 1.1's switch:
 //   case 'end-session': return endSession(req, res);
 
-// ⚠ INVENTORY ADDITION (flagged — see Phase 1.4.e): the session-close beacon. Fired by the
-// frontend on explicit logout AND by the inactivity timer's auto-logout, BEFORE signOut()
-// (the call needs the JWT). Either role.
+// RATIFIED home (ledger C2 — the skeleton's auth action list carries it): the session-close
+// beacon. Fired by the frontend on explicit logout AND by the inactivity timer's auto-logout,
+// BEFORE signOut() (the call needs the JWT). Either role — which is why it composes
+// requireUser + the flag gate inline (neither role helper fits a both-roles action).
 async function endSession(req: any, res: any) {
   const user = await requireUser(req);
   if (!user) return res.status(401).json({ error: 'unauthorized' });
@@ -4235,10 +5120,12 @@ async function endSession(req: any, res: any) {
     if (!client) return res.status(401).json({ error: 'unauthorized' });
     clientId = client.id;
   }
-  const result = await runDigestSweep({ mode: 'beacon', closer: user.role, clientId });
+  const result = await runDigestSweep({ mode: 'beacon', closer: user.role, clientId },
+                                      requestBaseUrl(req));
   return res.status(200).json({ ok: true, digests_sent: result.sent });
 }
-// (adds `import { runDigestSweep } from './_lib/digest.js';` to auth.ts's file head)
+// (adds `import { runDigestSweep } from './_lib/digest.js';` and
+//  `import { requestBaseUrl } from './_lib/email.js';` to auth.ts's file head)
 ```
 
 **The inactivity path — ⚠ FLAGGED PACKET NOTE (orchestrator carries this into `packet/brief.md` §9 / the CD channel; CD designs the timeout UX, CC wires the call in Phase 1.5):**
@@ -4248,6 +5135,7 @@ async function endSession(req: any, res: any) {
 ```ts
 import { serviceClient } from './_lib/supa.js';
 import { runDigestSweep } from './_lib/digest.js';
+import { requestBaseUrl } from './_lib/email.js';
 
 export default async function handler(req: any, res: any) {
   const auth = req.headers['authorization'];
@@ -4257,25 +5145,28 @@ export default async function handler(req: any, res: any) {
   const { error } = await serviceClient().from('events').select('id').limit(1);
   // Session-digest belt-and-braces (Phase 1.4): catches editing sessions that died beaconless
   // (closed laptop, crashed tab). Age-gated inside runDigestSweep — a mid-session 9am cron
-  // pass fires nothing for a still-live session.
+  // pass fires nothing for a still-live session; NO changes -> NO email (E9 law).
   let digests = { sent: 0, errors: 0 };
-  try { digests = await runDigestSweep({ mode: 'cron' }); } catch (e) {
+  try { digests = await runDigestSweep({ mode: 'cron' }, requestBaseUrl(req)); } catch (e) {
     console.error('digest sweep failed', e); digests.errors = 1;
   }
   // Slice 3 adds here (same daily invocation): fire due date-trigger payment_requests → requested, + reminder dispatch.
   return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message, digests });
 }
 ```
-⚠ **Cron-reality note (surfaced, not decided):** Vercel crons fire on PRODUCTION only (landmine 8), and production is the `main` keep-alive deploy — frozen at Slice-0 code. So through Slices 1–3 the daily sweep **runs nowhere automatically**: the dev preview has the code but no cron; prod has the cron but not the code. Interim options (Sean/orchestrator's call): refresh the `main` keep-alive deploy to current `dev` (needs the standing-exception sign-off), a manual/CI `curl /api/health` cadence against the preview, or accept beacon-only until Slice-4 promotion (when the sweep goes live automatically). The beacon paths carry the mechanism meanwhile.
+✅ **Cron-reality — SETTLED (E9, Sean 2026-07-28): beacon-only during dev.** Vercel crons fire on PRODUCTION only (landmine 8), and production is the frozen `main` keep-alive deploy — so through Slices 1–3 the daily sweep runs nowhere automatically, BY DESIGN: the beacon paths carry the mechanism, the sweep endpoint is **directly testable during dev** (W5 drives `/api/health` by hand against the preview — the CRON gate is just the header), and **at Slice-4 go-live the sweep rides the EXISTING daily keep-alive cron** (the promoted code lands under the cron that already fires — no new infra, no `main` touch during dev).
 
 #### 1.4.f — `vercel.json` (complete REWRITTEN file) + the one-line frontend companion
 
-Pretty-path rewrites are RETIRED (skeleton rewrite-map decision): the seam and CD both address `POST /api/<file>?_action=<name>` directly; the Slice-0 map was a contradictory second addressing scheme. `cleanUrls`/`trailingSlash` stay (static-page behavior, not API rewrites). The cron block is unchanged.
+Pretty-path rewrites are RETIRED (skeleton rewrite-map decision): the seam and CD both address `POST /api/<file>?_action=<name>` directly; the Slice-0 map was a contradictory second addressing scheme. **ONE sanctioned exception (E8, Sean 2026-07-28): the `/api/google/callback` rewrite stays** — the registered Google OAuth redirect URIs (console + `GOOGLE_REDIRECT_URI` in all three scopes) carry that pretty path, and one zero-risk line beats re-registering console URIs whose query-string tolerance is unverified. `cleanUrls`/`trailingSlash` stay (static-page behavior, not API rewrites). The cron block is unchanged.
 
 ```json
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "rewrites": [
+    { "source": "/api/google/callback", "destination": "/api/google?_action=callback" }
+  ],
   "crons": [
     { "path": "/api/health", "schedule": "0 9 * * *" }
   ]
@@ -4289,7 +5180,7 @@ Pretty-path rewrites are RETIRED (skeleton rewrite-map decision): the seam and C
 ```
 (+ update the stale comment mentions on lines 18/28 in passing). This is the ONLY shipped-frontend consumer of any retired path (repo-grepped this round).
 
-**⚠ Surfaced, NOT decided — the Google OAuth redirect URI:** `GOOGLE_REDIRECT_URI` (all three scopes) and BOTH registered console URIs carry `/api/google/callback` — a retired pretty path. Nothing breaks today (the refresh token is minted; Production app, no 7-day expiry), but the RE-MINT recovery path is stranded. Options for Sean/orchestrator: (a) keep exactly one `/api/google/callback` rewrite (contradicts "crons only"); (b) re-register `?_action=callback`-form URIs in the console + re-seed the env var (⚠ needs-verify: Google's tolerance for query strings in redirect URIs); (c) accept-until-needed and fix at the next re-mint. The file above implements the skeleton as pinned (no rewrites).
+✅ **Google OAuth redirect URI — SETTLED (E8, Sean 2026-07-28): option (a), the single `/api/google/callback` rewrite** (in the file above). The registered console URIs and `GOOGLE_REDIRECT_URI` stay untouched; the token re-mint recovery path stays live; the query-string-URI console question never needs answering.
 
 #### Verification (Phase 1.4 — on `https://dev.contract.august.style`; landmine-25 discipline; run AFTER Phases 1.0–1.3 are deployed)
 
@@ -4374,7 +5265,7 @@ curl -s "https://dev.contract.august.style/api/health" -H "Authorization: Bearer
 ```
 (`date -v-40M` is the macOS form — this runs on Sean's machine like every other verification. The poke ages the event past `SESSION_IDLE_MINUTES=30`.)
 
-**W6 — rewrite retirement.** `curl -s -o /dev/null -w '%{http_code}' https://dev.contract.august.style/api/auth/me` → **404** (pretty path gone); the same GET as `POST /api/auth?_action=me` with the V1 JWT → 200; the login page itself still signs in (the auth.js companion edit proved live).
+**W6 — rewrite retirement (+ the one E8 survivor).** `curl -s -o /dev/null -w '%{http_code}' https://dev.contract.august.style/api/auth/me` → **404** (pretty path gone); the same GET as `POST /api/auth?_action=me` with the V1 JWT → 200; the login page itself still signs in (the auth.js companion edit proved live); `curl -s -o /dev/null -w '%{http_code}' https://dev.contract.august.style/api/google/callback` → NOT 404 (the E8 rewrite resolves — the handler's own auth answers, not the router).
 
 #### Rollback (Phase 1.4)
 
@@ -4413,16 +5304,16 @@ curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type
 - [ ] The inventory is complete when every file in `out/` has a row and no row says TBD.
 
 **Step 2 — the line-by-line trap hunt** (over every PORTABLE + SEAM file — the hunt for backend work the front end silently created). Read every changed line; for each file, check each of these classes and record findings:
-- [ ] **New fields**: any bound name not in `packet/data-flow.md` entities or the 19-key catalog — a binding to a column that doesn't exist (e.g. a `nickname`, a `notes`, a per-row `updated_reason`). Includes new keys inside `address`, new event `type` strings, new `payments[]` columns.
+- [ ] **New fields**: any bound name not in `packet/data-flow.md` entities or the 28-key catalog — a binding to a column that doesn't exist (e.g. a `nickname`, a `notes`, a per-row `updated_reason`). Includes new keys inside `address`, new event `type` strings, new `payments[]` columns.
 - [ ] **Implied states**: a UI state with no API source. Purely-client states are fine (`loading`, `saving`, form validation); a state that implies persisted data is not (`archived`, `starred`, a "last seen" indicator, an unread-count badge, a per-field comment thread). Each is either faked (STOP — it will lie in production) or a reverse gap.
-- [ ] **Implied triggers/endpoints**: an affordance whose verb has no action in the seam — a "remind them" button, a "resend invite", a "save draft" distinct from `update-fields`, an undo, a client-side job LIST call (see Decisions surfaced — the seam has no client job-list action pinned). Any `fetch`/URL literal in CD code that isn't `POST /api/<file>?_action=<name>` per the seam.
-- [ ] **Persistence assumptions**: `localStorage`/`sessionStorage` writes that stand in for server state (a draft buffer, a dismissed-flag memory, a sort order the user sets); any ordering/grouping the UI maintains that the DB doesn't (`position` is server-assigned creation order — a drag-reorder is a REJECT-shaped gap); anything cached across sessions that must survive a different device.
+- [ ] **Implied triggers/endpoints**: an affordance whose verb has no action in the seam — a "remind them" button, a "resend invite", a "save draft" distinct from `update-fields`, an undo. (The client jobs LIST is no longer a gap — `jobs?_action=list` is pinned, §1.2.3b/ledger C1.) Any `fetch`/URL literal in CD code that isn't `POST /api/<file>?_action=<name>` per the seam.
+- [ ] **Persistence assumptions**: `localStorage`/`sessionStorage` writes that stand in for server state (a draft buffer, a dismissed-flag memory, a sort order the user sets); any ordering/grouping the UI maintains that the DB doesn't (PAYMENT `position` is server-assigned creation order — a payment-row drag-reorder is a REJECT-shaped gap; SECTION drag-reorder is SUPPORTED, but only through `update-section`'s `after_key`/`parent_key` intent params — client-side position math is the trap); anything cached across sessions that must survive a different device.
 - [ ] **Computed-vs-stored violations**: a hardcoded or persisted value that the seam computes — money, `schedule_summary`, viewer-relative state, agreement status (brief §8). Also any client-side recomputation that DIVERGES from the mock's formulas.
-- [ ] **String-contract bindings**: error codes bound in UI copy that aren't in the skeleton's canonical table; `template_key` strings invented (the change-review key is unpinned — see Decisions surfaced); status names outside the eight `jobs.status` values.
+- [ ] **String-contract bindings**: error codes bound in UI copy that aren't in the skeleton's canonical table; `template_key` strings invented (the pinned set: `invite` · `change_review` · `contract_agreed`); status names outside the eight `jobs.status` values.
 - [ ] **Token discipline**: hardcoded colors/sizes/fonts below the `:root` layer (packet §2 mandate); a second `:root` block; renamed token variables.
 - [ ] **External requests**: CDN scripts, font imports, analytics, image URLs — each is a named posture decision, not an auto-port (the shipped shell's only external is the supabase-js CDN import; Google's Places loader is added deliberately in 1.5.4).
 - [ ] **Accessibility floor presence**: a real `prefers-reduced-motion` fallback, full keyboard reach, visible focus (packet §2) — absence is a GAPS.md item back to CD, not something CC patches silently.
-- [ ] **Section-editor assumptions**: what stored form the editor implies (markdown subset vs structured blocks) vs the still-pending CD weigh-in (SETUP item); whether `{{placeholders}}` are protected atoms. Mismatch with the eventual pin = reverse gap.
+- [ ] **Section-editor assumptions**: the stored form is SETTLED (pass-2 §I-3: markdown-subset bodies; STRUCTURE lives in the `parent_key` rows — 2-tier tree, computed numbering, intent-param moves) — audit that CD's editor matches it and that `{{placeholders}}` are protected atoms. Mismatch with the pin = reverse gap.
 - Every finding becomes a `REVERSE_GAPS.md` row (surface · what the UX needs · why) BEFORE any port — the trap hunt's output is tracked, never held in the reviewer's head.
 
 **Step 3 — written disposal of every `REVERSE_GAPS.md` entry.** After the trap hunt, the file holds: the four seeded entries (#1 pay_-ids FOLDED-CONFIRMED · #2 section soft-delete DEFER→Slice 2 · #3 create-client profile FOLD + update-client deferred · #4 markdown subset FOLD→Slice-2 pass), CD's self-reported entries, and the trap-hunt findings. The disposal pass:
@@ -4495,9 +5386,10 @@ Posture pins: (a) the two redirects (401, `password_change_required`) are centra
 | 4 open | `api.openToClient(id)` | `call('jobs','open-to-client',{job_id:id})` |
 | 5/7 read | `api.getJob(id, role)` | `get('jobs','get',{job_id:id})` — `viewer.role` comes FROM the server envelope; the mock's role argument is dropped (the JWT is the role; passing it was sandbox-only) |
 | 5/7 write | `api.updateFields(id, fields, role)` | `call('jobs','update-fields',{job_id:id,fields})` — role arg dropped, same reason |
-| 5/7 | `api.markReviewed(id, sets, role)` | `call('jobs','mark-reviewed',{job_id:id,...sets})` |
+| 5/7 | `api.markReviewed(id, sets, role)` | `call('jobs','review-change',{job_id:id,verb:'approve',...sets})` — the wire action renamed (pass-2 D-7); the REJECT verb is new (mock lacks it): `call('jobs','review-change',{job_id:id,verb:'reject',target,reasoning})` |
 | 5/7 | `api.agree(id, role)` | `call('jobs','agree',{job_id:id})` — the mock returns `{ok:false,error:'must_review_first',…}`; the real path THROWS `ApiError(409,'must_review_first',{pending})` — the surface's agree handler catches and renders `pending` (audit checkpoint: CD code written against the mock's non-throwing shape must be adapted at the swap) |
-| 5/7 sections | *(mock lacks them)* | `call('jobs','add-section'/'update-section'/'delete-section', …)` |
+| 5/7 sections | *(mock lacks them)* | `call('jobs','add-section'/'update-section'/'delete-section', …)` — intent params (`parent_key`/`after_key`), reasoning on counter-edits; NEVER client-computed positions |
+| 1/7 jobs index | *(mock lacks it)* | `call('jobs','list',{})` — §1.2.3b; the client portal's home list (Surface 7) + the console's cross-client index |
 | 6 money | `api.updateMoney(id, m)` | `call('jobs','update',{job_id:id,...m})` |
 | 6 rows | `api.upsertPayment(id, row)` | `call('jobs','upsert-payment',{job_id:id,...row})` |
 | 6 rows | `api.deletePayment(id, pid)` | `call('jobs','delete-payment',{job_id:id,id:pid})` |
@@ -4646,8 +5538,8 @@ async function beacon() {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) return;
   try {
-    await fetch('/api/auth?_action=end-session', {     // ⚠ action home NOT in the pinned file
-      method: 'POST', keepalive: true,                 //   inventory — Phase 1.4 must pin it
+    await fetch('/api/auth?_action=end-session', {     // ratified home (ledger C2) — the
+      method: 'POST', keepalive: true,                 //   skeleton's auth action list has it
       headers: { Authorization: `Bearer ${session.access_token}` },
     });
   } catch { /* the cron sweep is the belt-and-braces for a lost beacon */ }
@@ -4687,12 +5579,12 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 #### Slice 1 — Subagent groupings
 
-**1.0 first — everything imports it** (`api/_lib/**` + the ONE Slice-1 migration authored in the same tranche: the SQL functions `create_job_with_seed` / `update_fields_tx` / `cancel_job_tx` + the session-digest tracking columns serve 1.2/1.3/1.4, so the migration rides the foundation tranche and the orchestrator applies it — `supabase db push` is an outward-facing act — before any consumer phase verifies). Then **1.1 (`auth.ts`) ∥ 1.4-code (`email.ts` + the Email Worker source + the `vercel.json` rewrite) ∥ 1.2-authoring (`jobs.ts`, negotiation half)** — three different files, genuinely parallel. **1.3 follows 1.2 SERIALLY and in the same peer's hands: they edit the same `api/jobs.ts`** — logical independence does not make same-file authorship parallel-safe (two peers writing one file is a merge conflict wearing a speed costume). **Verification order is stricter than authoring order**: 1.2's verify needs a real client (1.1 shipped), 1.3's needs a real job (1.2 shipped), 1.4's digest verify needs real content events (1.2 shipped) and its worker deploy needs `/api/email` LIVE — so verifies run 1.1 → 1.2 → 1.3 → 1.4 even where authoring overlapped. **1.5 is gated on CD's `out/` returning** (its swap-verify additionally needs 1.0–1.4 live; its 1.5.3/1.5.4 halves can start on CD-values/Places-key arrival). **1.6 last, orchestrator-run.** The orchestrator does NOT delegate: outward-facing creates (`supabase db push`, `wrangler deploy`, the Cloudflare routing-rule swap, Vercel env adds for `GOOGLE_PLACES_API_KEY`), the Sean checkpoints (batched per § SETUP: the Places key hand-over + GCP quota cap; the CD relay moments; ONE inbox-proof sitting at gate end), branch state, commits, and every `.env.reference` write (peers read freely; concurrent upserts lose lines — IMPLEMENT § Plan of attack).
+**1.0 first — everything imports it** (`api/_lib/**` + the ONE Slice-1 migration authored in the same tranche: the six SQL functions — `create_job_with_seed` / `update_fields_tx` / `section_write_tx`+`section_place` / `review_reject_tx` / `update_money_tx` / `cancel_job_tx` — plus the session-digest tracking columns and the `contract_sections.parent_key` delta serve 1.2/1.3/1.4, so the migration rides the foundation tranche and the orchestrator applies it — `supabase db push` is an outward-facing act — before any consumer phase verifies). Then **1.1 (`auth.ts`) ∥ 1.4-code (`email.ts` + the Email Worker source + the `vercel.json` rewrite) ∥ 1.2-authoring (`jobs.ts`, negotiation half)** — three different files, genuinely parallel. **1.3 follows 1.2 SERIALLY and in the same peer's hands: they edit the same `api/jobs.ts`** — logical independence does not make same-file authorship parallel-safe (two peers writing one file is a merge conflict wearing a speed costume). **Verification order is stricter than authoring order**: 1.2's verify needs a real client (1.1 shipped), 1.3's needs a real job (1.2 shipped), 1.4's digest verify needs real content events (1.2 shipped) and its worker deploy needs `/api/email` LIVE — so verifies run 1.1 → 1.2 → 1.3 → 1.4 even where authoring overlapped. **1.5 is gated on CD's `out/` returning** (its swap-verify additionally needs 1.0–1.4 live; its 1.5.3/1.5.4 halves can start on CD-values/Places-key arrival). **1.6 last, orchestrator-run.** The orchestrator does NOT delegate: outward-facing creates (`supabase db push`, `wrangler deploy`, the Cloudflare routing-rule swap, Vercel env adds for `GOOGLE_PLACES_API_KEY`), the Sean checkpoints (batched per § SETUP: the Places key hand-over + GCP quota cap; the CD relay moments; ONE inbox-proof sitting at gate end), branch state, commits, and every `.env.reference` write (peers read freely; concurrent upserts lose lines — IMPLEMENT § Plan of attack).
 
 #### Slice 1 — Rollback notes (slice-wide)
 
 - **Code**: every phase commits per-file on `dev`; `git revert` restores the Slice-0 surface (Slice 1 is additive: new files + extensions to `auth.ts`/`google.ts`/`supa.ts`; the `vercel.json` rewrite-map replacement reverts to the Slice-0 starting map with its commit). Nothing lands on `main` (the keep-alive deploy stands).
-- **Migration**: additive-only (SQL functions + digest columns; no table-shape changes). Supabase migrations have no auto-down — the migration file's header MUST carry its inverse (`drop function …; alter table … drop column …`) as a comment, and rolling back = applying that inverse via `supabase db push` of a follow-up migration, never hand-psql. Gate-run DATA needs no rollback: runs are self-contained (disposable actors, minted by the run; the run's own cleanup step cancels its job and records its ids — testing addendum § method).
+- **Migration**: additive-only (the six SQL functions + digest columns + the nullable `contract_sections.parent_key` and its two constraints). Supabase migrations have no auto-down — the migration file's header MUST carry its inverse (`drop function …; alter table … drop column …`) as a comment, and rolling back = applying that inverse via `supabase db push` of a follow-up migration, never hand-psql. Gate-run DATA needs no rollback: runs are self-contained (disposable actors, minted by the run; the run's own cleanup step cancels its job and records its ids — testing addendum § method).
 - **Email Worker / routing**: the swap step that replaces Slice-0's plain-forward rule MUST first capture the existing rule's JSON (Cloudflare API read) into the commit message — the Phase-0.4 DNS pattern. Rollback = re-create the plain-forward rule from that record + remove the worker route (`wrangler` / dashboard); the worker itself can stay deployed inert.
 - **Vercel env**: `GOOGLE_PLACES_API_KEY` rows remove per scope (`vercel env rm GOOGLE_PLACES_API_KEY <scope>`); the key itself is revocable in GCP independent of the repo.
 - **Outward residue accepted as harmless**: test-mode Stripe Customers and gate-run auth users/`clients` rows persist unless the optional cleanup commands run (recorded per run); `create-client`'s pinned compensation ordering (skeleton § transaction story) means a failed create leaves NO orphan — the residual-orphan probe is Phase 1.1's verify, not a rollback concern.
@@ -4721,7 +5613,9 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 **Slice 1 detail lives above** (§ Slice 1 — the detailed phases). The superseded direction-blob that previously sat here was cut this round; its load-bearing invariants (tenant scoping, out-of-band credentials, inbound-email scope boundary) live in the phases and the sections above.
 
-**Slice 2 — Finalization, PDFs & signing.** Prefab `contract_sections` are seeded from the library at JOB CREATION (a Slice-1 action) so they're editable through negotiation; the library CONTENT is authored in-repo (**`v8_3_1_ADDENDUM_TEMPLATES.md` §4 carries all 21 section bodies**) so it is a *reviewable artifact* — text living only inside a Google Doc can never be gap-reviewed against the database. It is **reviewed at the gate**, then **inserted into the Docs programmatically via `batchUpdate`** so placeholder spelling is exact (a hand-typed `{{client_adress_city}}` renders as literal text in a signed contract), and **Sean's job is the visual design only** — not transcription. **The library's data home is a code module** — `api/_lib/contract-sections-library.ts` (versioned in-repo, seeds job creation); whether Slice 2 ALSO wants an admin authoring screen over it is a Slice-2 design-pass input. **v8 templates = TWO docs, contract + invoice** (`balance` retired). **✅ DONE 2026-07-22 (early prep):** the two blank docs exist in `GOOGLE_APP_FOLDER_ID`, ids recorded + seeded to all three scopes. **Structural rule — `replaceAllText` CANNOT loop**: the **invoice is per-payment-request** (fixed placeholders: that payment's amount / milestone / due date + totals + running balance) and the **contract renders the entire schedule as ONE app-generated block** (`{{payment_schedule}}`, formatted by the app before the replace). Generation: `files.copy` → one `batchUpdate` (all `replaceAllText` + `replaceImage` — objectId read from the COPY via `documents.get?fields=inlineObjects`, matched by alt text, `imageReplaceMethod:'CENTER_CROP'`, uri=`SIGNATURE_IMAGE_URL`) → `files.export` PDF (10MB cap) → Storage upload → `documents` row → temp doc deleted. Signing: `activate-signing` (status→`signing`, enforces the schedule invariant + `422 zero_net_owed`, review-copy PDF emailed — **the review copy carries a BLANK contractor signature block; the contractor signs LAST, Sean 2026-07-24**); client review + typed-name signature (`signatures` row — populate `ip`/`user_agent`/`document_id`); contractor row auto-seeded AFTER the client's; signed-contract PDF regenerated with both signatures → stored → **emailed to the client TOGETHER WITH the first invoice + first payment request (ONE email — Sean 2026-07-24)** → **status `signed`; `active` arrives when the first payment lands (Slice 3)**. **The signed transition fires the first payment — ✅ SETTLED (payments pass): order by `(kind='deposit') DESC, position ASC` (the booking payment wins over raw position); a future-dated first row is NOT fired early — the cron picks it up.** The payment link targets `/pay?pr=<payment_request_id>` (page is a Slice-3 deliverable; the link shape is fixed here). Helpers ported from `admin_push.py`: `format_currency`, `format_date`, payment-due math (per-request now, not per-price).
+**Slice 2 — Finalization, PDFs & signing (direction REWRITTEN 2026-07-28 per pass-2 §5/§6).** Prefab `contract_sections` are seeded from the library at JOB CREATION (a Slice-1 action) so they're editable through negotiation; the library CONTENT is authored in-repo (**`v8_3_1_ADDENDUM_TEMPLATES.md` §4 carries all 24 tree rows**) so it is a *reviewable artifact* — text living only inside a Google Doc can never be gap-reviewed against the database. **The library's data home is a code module** — `api/_lib/contract-sections-library.ts` (GENERATED, versioned in-repo, seeds job creation). **v8 templates = TWO docs, contract + invoice** (`balance` retired). **✅ DONE 2026-07-22 (early prep):** the two blank docs exist in `GOOGLE_APP_FOLDER_ID`, ids recorded + seeded to all three scopes.
+**The render pipeline — the pass-2 §5 BUILDER model (verified against the live Docs API reference 2026-07-28; supersedes the placeholder-pair body):** the boundary is pinned — **template placeholder-land** keeps Sean's designed static frame (title, preamble — the parenthetical is `("AGREEMENT")`, the "or kon" nickname DROPPED per E6 — "The parties agree as follows:", the closing line, both signature blocks, footer), filled by `replaceAllText`/`replaceImage` with the doc-level tokens (`{{effective_date}}`, `{{client_identity_line}}`, `{{client_address}}`, `{{contract_number}}` = **`CONTRACT-<stem>`** per E6, the signature tokens, the `contractor-signature` inline image); **builder-land** is everything between "The parties agree as follows:" and the closing line — the template carries ONE anchor token there, **`{{contract_body}}`**, and the generator COMPOSES the whole numbered body in TS, walking the live section tree (numbering `1.` / `1.1` computed per the pass-2 §1.6 pure function; body list lines as composed literal `(i)`/`(ii)` prefixes; inner `{{field}}` tokens resolved in TS during composition), landing it with `deleteContentRange` + one `insertText`, then styling recorded ranges via `updateParagraphStyle` `namedStyleType` HEADING_1/HEADING_2/NORMAL_TEXT (Sean styles the named styles in the Docs UI — "style the slot" becomes "style the named styles"; exact enum literals NV-1, roman `bulletPreset` NV-2, UTF-16 offset arithmetic NV-4 — needs-verify at detailing). Two `batchUpdate`s for index hygiene (body, then frame); the export runs only after both. **The Payment Schedule block is BUILDER-EMITTED after `payment`'s body** (the E3-confirmed format), never a row — **the money terms can never be edited or deleted out of the contract**. The no-loop `replaceAllText` limit binds only the frame + the whole **invoice**, which keeps the flat model (nothing repeats on it; `{{invoice_number}}` = **`INVOICE-<stem>-<n>`**, `<n>` = `payment_requests.position`; Sean's expected invoice REDESIGN is Docs-UI work over the same placeholder set). Party-added sections print IN PLACE in tree order; deleted sections leave no residue; clause numbers are never typed. Plumbing unchanged: `files.copy` → the two `batchUpdate`s (`replaceImage` objectId read from the COPY via `documents.get?fields=inlineObjects`, matched by alt text, `imageReplaceMethod:'CENTER_CROP'`, uri=`SIGNATURE_IMAGE_URL`) → `files.export` PDF (10MB cap) → Storage upload → `documents` row → temp doc deleted.
+**The signing flow — the pass-2 §6 VERIFIED sequence (admin verification before the contractor signs):** (1) `activate-signing` (admin, from `agreed`) — freeze, enforce the schedule invariant + `422 zero_net_owed`, review render (BLANK contractor signature block + blank date line — signs-last, Sean 2026-07-24), email to client. (2) **Client signs** — typed name + date → `signatures(party='client')` row (+ `ip`/`user_agent`/`document_id` audit); status STAYS `signing`; the platform emails the ADMIN (`template_key: "signature_review"`, a new Slice-2 template): "<client> signed <job>; verify and approve." A client may RE-SIGN while un-approved (their row upserts; the admin reviews the latest) — also the fix path if the admin finds a problem (no in-band `reject-signature` in the minimal cut, D-6: out-of-band contact + re-sign; a named action is a future option). (3) **Admin verifies** on a Slice-2 admin surface (signature legal_name + date against the frozen contract). (4) **`approve-signature`** (NEW, admin-only, `POST /api/sign?_action=approve-signature`; precondition `status='signing'` AND a client signature row exists, else 409): writes `signatures(party='contractor')` stamping `signed_date` = now — **this moment IS the effective date** under signs-last-with-verification (both `{{effective_date}}` and `{{contractor_signed_date}}` read this single stored value on the signed render; the review copy printed both blank; never re-stamped) — runs the signed render (real signature PNG via `replaceImage`), **flips `signing → signed` (transition-6 owner = `approve-signature`, owner table row 6)**, and sends **the ONE email** to the client: the signed contract PDF + the first invoice PDF as attachments + the log-in-to-pay direction (the first payment request fires with it — the standing one-email pin, Sean 2026-07-24). **First-payment firing — ✅ SETTLED (payments pass): order by `(kind='deposit') DESC, position ASC` (the booking payment wins over raw position); a future-dated first row is NOT fired early — the cron picks it up.** `active` arrives when the first payment lands (Slice 3). The payment link targets `/pay?pr=<payment_request_id>` (page is a Slice-3 deliverable; the link shape is fixed here). Helpers ported from `admin_push.py`: `format_currency`, `format_date` (+ `format_count_legal` for the terms spell-outs), payment-due math (per-request now, not per-price).
 
 **Slice 3 — Payments.** **Probe the live Stripe bundle on the deployed preview FIRST** (which init fn exists — `initCheckoutElementsSdk` per current docs; whether legacy 500-causing params behave under `customer`+elements). `/api/checkout` create-session: `ui_mode:'elements'`, `mode:'payment'`, `customer`, `line_items[0].price_data:{currency:'usd', unit_amount, product_data:{name:'Contracted work — <job.title> — Payment <n> of <N>'}}`, `payment_intent_data.receipt_email`, `metadata:{job_id, payment_request_id}`, `return_url=…?session_id={CHECKOUT_SESSION_ID}` (no `success_url` — disallowed with elements); session-status: retrieve w/ `expand:['payment_intent.latest_charge']` → validate metadata → mark paid + store `receipt_url`. `/api/webhook`: raw body → `constructEvent`; `checkout.session.completed` + `async_payment_succeeded/failed`; idempotent fulfillment (webhook AND return page both call the same guarded mark-paid). Frontend: stripe-js ≥8, `initCheckoutElementsSdk({clientSecret})`, Payment Element mount, zero `update*` over mounted elements; the checkout page lives at `/pay?pr=<payment_request_id>` (**whether that link requires an active client session — post-login redirect back to `/pay` — or is reachable via the `pr` capability on an expired session is a Slice-3 design-pass input**: session-required is the default lean); **the page's display data (amount, remaining balance, discount line) rides `create-session`'s RESPONSE** (no separate read action); **publishable-key selection is a hostname switch** — the static `checkout.js` hardcodes BOTH publishable keys (test + live; safe to expose) and picks by `location.hostname`. **Webhook registration happens IN THIS SLICE, test mode — BY CLI, not a dashboard hunt**: at detailing, write the exact `stripe webhook_endpoints create --url https://dev.contract.august.style/api/webhook --enabled-events …` invocation (verify current flag syntax against live Stripe docs first). The create response carries the signing secret → replaces the `"pending-slice-3"` placeholder in preview/development scopes (+ redeploy). **Write the LIVE-mode equivalent at the same time** (Slice 4 registers `https://contract.august.style/api/webhook` → production scope) so BOTH webhook secrets are settled by CLI, together, once. Firing + reminders: the daily `/api/health` cron **fires** newly-due `date`-trigger rows (`pending → requested` + payment email) AND **reminds** on already-`requested` unpaid rows, deduped via `payment_requests.last_reminded_at` (cadences decided at Slice-3 detailing — never daily-spam). **Manual-trigger milestone rows** have their own admin-gated **`request-payment`** action on `/api/jobs`. A **date-triggered FINAL payment carries the same invoice as `mark-complete`**; `mark-complete` **never writes `status='complete'` itself** — only the final `paid` transition does (one owner per transition; consider renaming `request-completion` at Slice-3 detailing). First `paid` payment flips job `signed → active`; final one → `complete`. **Voiding a single payment request (`void-payment`, Slice-3-detailed)** is admin-only, from `pending`/`requested` only (never `paid` — refunds are a Stripe-side conversation); because the sum-invariant is enforced at signing-activation, a post-signing void must be paired with a matching adjustment; whole-job cancellation bulk-voids and is exempt (a cancelled schedule is frozen ledger). **Void/cancel also EXPIRE open sessions**: a Checkout Session minted for a row that then voids stays payable up to 24h — so `void-payment` and `cancel` call `checkout.sessions.expire` on any open session ref, and the guarded mark-paid defines its completed-but-void branch (log + surface — never a silent `paid`). **All-paid-wins ordering**: if the final `paid` is also the first (a one-row schedule — the go-live migration job's exact shape) `complete` wins directly over `active`; **zero-net-owed schedules are FORBIDDEN at activation (✅ settled — `422 zero_net_owed`), so `complete` keeps its single owner.** stripe-node v22 / API `2026-06-24.dahlia`.
 
@@ -4760,14 +5654,22 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 ---
 
-## Execution-time verifies (consolidated open probes — each is also flagged at its point of use)
+## Execution-time verifies (consolidated open probes — each is ALSO flagged at its point of use; rebuilt at the 2026-07-28 reconcile from the ledger §G roster + pass-2 NV-1..NV-5)
 
-- Platform claims were last verified against live docs 2026-07-20/22 (Slice-0 build re-proved the Supabase/Vercel/Cloudflare provisioning set). Re-verify CLI syntax and API/payload shapes against current docs at execution if months pass.
-- **Resend (bites at Phase 1.0's `email.ts`)**: current API payload/attachment shape + size cap + the `bcc` field shape (resend.com/docs — not yet live-verified; the domain + a plain send ARE proven).
-- **Cloudflare Email Worker (Phase 1.4)**: current `wrangler` deploy syntax for an Email Worker + binding an Email Routing rule to it (replacing the plain-forward rule); verified conceptually, not yet executed.
-- **Stripe (Slice 3, on the live preview)**: whether stripe-js 8 also exposes `initCheckout`/`fetchClientSecret` aliases; the behavior of `customer_creation`/`billing_address_collection`/`phone_number_collection` under elements+customer (landmine 3).
-- **CDN (bites at Slice 2's first `replaceImage`)**: the scope of cdn.august.style's plain-curl block vs Google's Docs image fetcher — read `.agents/CDN_GUIDE.md`'s block rule at execution; definitive proof lands at the first `replaceImage`.
-- **Google Places (Phase 1.5)**: the current Autocomplete (New) session-token + field-mask request shapes against live docs at wiring time (the cost invariants are pinned in the catalog).
+**Verification-style convention (ledger A12):** two JWT idioms are BOTH sanctioned and deliberate — the per-phase verify blocks RE-MINT the admin JWT inside each chained command (it expires; source-re-derivable = UPSERT record), while the testing addendum's gate curls mint once under `GATE_`-prefixed `.env.reference` records (one sequence, one actor set); neither style is a bug to "fix" toward the other.
+
+**Closed by live checks (2026-07-24):** Resend payload/bcc/attachments/response (coded in §1.0.6) · Stripe `customers.create` params + idempotencyKey + `customers.del()` (Phase 1.1) · Cloudflare Email Workers handler API + wrangler.toml + piped `secret put` + Email Routing rules endpoints (Phase 1.4) · Google Places JS `fetchAutocompleteSuggestions`/`fetchFields` shapes + Essentials field mask (Phase 1.5) · `format_date`/`format_currency` byte-verified against legacy `admin_push.py`.
+**Closed 2026-07-28:** the Docs API `batchUpdate` request union for the pass-2 §5 builder (`insertText` · `updateParagraphStyle`+`namedStyleType` · `createParagraphBullets` · `insertPageBreak` · `deleteContentRange` · `replaceAllText` · `replaceImage` — all present as named; the no-loop limit binds `replaceAllText` templating only).
+
+**Open — verify at execution, flagged inline:**
+- **Slice-1 DB/PostgREST**: custom `errcode` passthrough as `error.code` (`P0423`/`P0404`/`P0409`/`P0422`/`P422R`/`P409R` — V0 probes first) + the 23505 passthrough text (`isPkCollision`) · **NV-3**: the composite self-referential FK `(job_id, parent_key) → (job_id, section_key)` against the `(job_id, section_key)` PK, + delete-children-then-parent ordering (probe at the V0 push) · **NV-5**: `review_reject_tx`'s in-tx event-run read (`payload->>'…_key'` filtered, `order by id desc`) matches the TS ordering assumptions (V4b exercises it) · supabase-js jsonb RPC arg serialization · `moddatetime` on `on conflict do update` · chained `.order().order()` tie-breaks · `supabase migration list --linked` flag shape · the security advisor staying clean post-push.
+- **Auth/GoTrue**: duplicate-email signal (`email_exists` + message fallback — V7) · `updateUserById` app_metadata merge-vs-replace (restated-role makes it moot; V6 asserts) · refresh-token revocation on password update (browser lap settles) · default constraint names `clients_pkey`/`clients_email_key`.
+- **Vercel/host**: `x-forwarded-host` = the requested alias domain (`requestBaseUrl` — first deployed send) · `node --experimental-strip-types` on local Node v22 (≥22.6; else §1.0.9 step 4 defers to the curl gate) · `jobs(count)` embed zero-row shape (V4 + exit gate).
+- **Cloudflare (Phase 1.4)**: worker-action `value` semantics (script name) + rules-list `tag` vs `id` + `secret put` versioning/ordering + `wrangler deployments list` subcommand name + `--config`-relative `main` path + the routing-rules API path for the subdomain-scoped address.
+- **Google Places (Phase 1.5)**: Maps JS bootstrap-loader currency + the REST-with-referrer-CORS alternative (probe, don't assume) + `region` param naming + SKU price re-check.
+- **Slice-2 detailing (pass-2)**: **NV-1** exact `NamedStyleType` enum literals (`HEADING_1`/`HEADING_2`/`NORMAL_TEXT`) · **NV-2** whether a lower-roman `bulletPreset` exists (else composed literal `(i)` prefixes stand) · **NV-4** `insertText`+`updateParagraphStyle` range arithmetic in UTF-16 code units (the composer's offset bookkeeping must count the same) · timezone pin (America/New_York proposed) + TS date-split UTC trap + `replaceAllText` across styled runs + U+2212 font support + spell-out helper bound (0–31) + the invoice's Stripe-methods blurb vs the real Slice-3 method set · **CDN**: the scope of cdn.august.style's plain-curl block vs Google's Docs image fetcher (read `.agents/CDN_GUIDE.md`'s block rule; definitive proof at the first `replaceImage`).
+- **Slice 3 (on the live preview)**: whether stripe-js 8 also exposes `initCheckout`/`fetchClientSecret` aliases; the behavior of `customer_creation`/`billing_address_collection`/`phone_number_collection` under elements+customer (landmine 3).
+- Standing: platform claims last verified against live docs 2026-07-20→28; re-verify CLI syntax and API/payload shapes against current docs at execution if months pass. ROUNDWORK NV1–NV6 ride the templates addendum.
 
 ---
 
