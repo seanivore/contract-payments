@@ -258,9 +258,9 @@ If you have any questions regarding this invoice, please contact {{contractor_le
 Thank you for your business.
 ```
 
-Invoice frame notes: the legacy's "Ending" row is retired with `work_end` (§3's mapping table); the Terms copy is the schedule-neutral rewrite of the legacy's two-payment wording ("Late payments…" kept verbatim); the contact line's address changes to `sean@contract.august.style` per §6.4 and the name becomes `{{contractor_legal_name}}`; the Stripe methods blurb is kept — verify its wording against the Slice-3 Elements method set before go-live (Templates NV6, §8). Directive §I-6's expected invoice REDESIGN is Sean's Docs-UI work over this same placeholder set; no pipeline change.
+Invoice frame notes: the legacy's "Ending" row is retired with `work_end` (§3's mapping table); the Terms copy is the schedule-neutral rewrite of the legacy's two-payment wording ("Late payments…" kept verbatim); the contact line's address changes to `sean@contract.august.style` per §6.4 and the name becomes `{{contractor_legal_name}}`; the Stripe methods blurb is kept — verify its wording against the Slice-3 Elements method set before go-live (Templates NV6, §8). The expected invoice REDESIGN (Sean, 2026-07-28) is Sean's Docs-UI work over this same placeholder set; no pipeline change.
 
-### 2f. Two render modes, one template — the VERIFIED signing sequence (v8.3.1, directive §I-2)
+### 2f. Two render modes, one template — the VERIFIED signing sequence (Sean, 2026-07-28)
 
 The same contract template is rendered twice, differing only in the signature values:
 
@@ -536,7 +536,7 @@ This work will be charged at the Freelancer's standard rates. Rates for revision
 For a period of {{adjustment_window_days}} days following final handoff of the Deliverables, the Freelancer will make small adjustments and corrections to the delivered work at no additional charge. Work that expands the project scope, and any request after this window closes, is charged at the revision rates above.
 ```
 
-*(Rates, the hourly threshold, the session window, and the free-adjustment window are negotiable terms variables — v8.3.1 extraction with the legacy values as starters: $435/day, $88/hour, three (3) hours, twenty-four (24) hours. The session-window variable reverses the earlier "it defines a working day" exclusion — directive §I-5 maximalist. The final paragraph is a NEW clause with no legacy source (T8): adopted by Sean with starter thirty (30) days — E5, 2026-07-28.)*
+*(Rates, the hourly threshold, the session window, and the free-adjustment window are negotiable terms variables — v8.3.1 extraction with the legacy values as starters: $435/day, $88/hour, three (3) hours, twenty-four (24) hours. The session-window variable reverses the earlier "it defines a working day" exclusion — Sean's directive maximalist. The final paragraph is a NEW clause with no legacy source (T8): adopted by Sean with starter thirty (30) days — E5, 2026-07-28.)*
 
 ---
 
@@ -811,11 +811,11 @@ Every placeholder in both templates. **Source classes:** `catalog` = a `field_ke
 
 7. ✅ **Deleted-section residue — CLOSED by the builder model (v8.3.1, §2a)**: the builder only emits live rows, so deletion leaves no residue; no index math needed.
 
-8. ✅ **Contractor pre-signed review copy — RESOLVED: the contractor signs LAST, with admin verification (Sean 2026-07-24 + directive §I-2, 2026-07-28).** §2f carries the pinned sequence: blank-PNG review render, client signs (status stays `signing`), admin verifies, `approve-signature` stamps the one signed date (= the effective date) and sends the one combined email.
+8. ✅ **Contractor pre-signed review copy — RESOLVED: the contractor signs LAST, with admin verification (Sean 2026-07-24 + Sean's directive, 2026-07-28).** §2f carries the pinned sequence: blank-PNG review render, client signs (status stays `signing`), admin verifies, `approve-signature` stamps the one signed date (= the effective date) and sends the one combined email.
 
 9. **`documents.kind = 'balance'` is now unreachable.** No migration proposed — the CHECK simply admits a value nothing writes. Flagging so a future reader does not go looking for the code path.
 
-10. ✅ **Section bodies' stored form — CLOSED (Sean 2026-07-28, directive §I-3)**: the **markdown-subset text column stands** — document STRUCTURE lives in ROWS (the 2-tier `parent_key` tree), so bodies stay short formatted-prose-with-protected-tokens strings and the structured-blocks candidate is moot (its payoff — chunks that move as chunks — is delivered by rows). Rendering: the Slice-2 builder composes the body in TS (§2a; headings via `updateParagraphStyle`, list lines as composed `(i)` prefixes or `createParagraphBullets`). Server-side token preservation is §2g (incl. the one subset rule: no formatting marker may split a token). CD's weigh-in is no longer needed — the packet §9 entry and REVERSE_GAPS #4 are both closed.
+10. ✅ **Section bodies' stored form — CLOSED (Sean, 2026-07-28)**: the **markdown-subset text column stands** — document STRUCTURE lives in ROWS (the 2-tier `parent_key` tree), so bodies stay short formatted-prose-with-protected-tokens strings and the structured-blocks candidate is moot (its payoff — chunks that move as chunks — is delivered by rows). Rendering: the Slice-2 builder composes the body in TS (§2a; headings via `updateParagraphStyle`, list lines as composed `(i)` prefixes or `createParagraphBullets`). Server-side token preservation is §2g (incl. the one subset rule: no formatting marker may split a token). CD's weigh-in is no longer needed — the packet §9 entry and REVERSE_GAPS #4 are both closed.
 
 ---
 
