@@ -164,7 +164,7 @@ printf '%s' "$FK" | jq -e '[.[].field_key] | any(.=="client_email" or .=="projec
 printf '%s' "$FK" | jq -e '([.[] | select(.field_key=="net_payment_days")][0].value=="7")
   and ([.[] | select(.field_key=="adjustment_window_days")][0].value=="30")
   and ([.[] | select(.field_key=="late_fee")][0].value=="15000")
-  and ([.[] | select(.field_key=="project_scope")][0].value=="")' >/dev/null \
+  and ([.[] | select(.field_key=="project_scope")][0].value==null)' >/dev/null \
   || { echo "FAIL step 5: terms defaults not seeded (or non-terms not empty)"; exit 1; }; \
 SEC=$(curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&select=section_key,parent_key,position,title,body" -H "apikey: $SK" -H "Authorization: Bearer $SK"); \
 [ "$(printf '%s' "$SEC" | jq 'length')" = 24 ] || { echo "FAIL step 5: section seed count != 24"; exit 1; }; \
@@ -496,7 +496,7 @@ SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-);
 SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&field_key=eq.deliverables&select=value,updated_by,pending_review_by" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" \
-  | jq -e '.[0].value=="" and .[0].updated_by=="admin" and .[0].pending_review_by=="client"' >/dev/null \
+  | jq -e '.[0].value==null and .[0].updated_by=="admin" and .[0].pending_review_by=="client"' >/dev/null \
   && echo "PASS 10b-2/10b-3" || { echo "FAIL 10b-3: restore/flag-back wrong"; exit 1; }
 ```
 ```bash

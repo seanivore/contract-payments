@@ -6,6 +6,8 @@
 
 **`field_key`** is flat `snake_case`.
 
+**Unset means `null`, never `""`.** A seeded row whose value has never been set carries SQL `NULL` — the same convention `updated_by` and `pending_review_by` use. "Never set" and "deliberately set to empty" are genuinely different states: the first is what the required-field check looks for, and the second is a value someone chose. Render an unset field as an empty input; do not write `""` to mean unset.
+
 **Column legend**
 - **class** — `stored` (a normal `contract_fields` row) · `identity` (a `contract_fields` row *seeded from the `clients` row* at job creation, a per-job legal snapshot) · `projection` (read-only, **no row seeded** — rendered from `jobs`).
 - **edit** — `either-party` (part of the two-way negotiation / change-flag cycle) · `admin-only` · `read-only`.

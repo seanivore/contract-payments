@@ -3322,7 +3322,12 @@ async function openToClient(req: any, res: any) {
   const sb = serviceClient();
   const jobQ = await sb.from('jobs').select('id, status, client_id, title').eq('id', job_id).single();
   if (jobQ.error || !jobQ.data) return res.status(404).json({ error: 'not_found' });
-  const flip = await sb.from('jobs').update({ status: 'negotiating' })
+  const flip = await sb.from('jobs')
+    // client_last_notified_at is stamped in the SAME write as the flip: every
+    // pre-invite draft edit (the values-modal wizard writes update-fields while
+    // the job is still draft) is covered BY the invite. Without this the client's
+    // first digest replays edits to a contract they had not been shown yet.
+    .update({ status: 'negotiating', client_last_notified_at: new Date().toISOString() })
     .eq('id', job_id).eq('status', 'draft').select('id');    // atomic guard+write
   throwIfError(flip.error);
   if (!flip.data?.length) return res.status(409).json({ error: 'must_be_draft' });
@@ -5066,7 +5071,13 @@ export async function runDigestSweep(
     const col = `${recipient}_last_notified_at`;   // stamp on the RECIPIENT's column
 
     let jobsQ = supa.from('jobs')
-      .select('id, client_id, title, status, admin_last_notified_at, client_last_notified_at');
+      .select('id, client_id, title, status, admin_last_notified_at, client_last_notified_at')
+      // NEVER digest a draft job: the client cannot open it (jobs.get 404s, jobs.list
+      // excludes it), so a digest about one is an email about a contract that, from
+      // their side, does not exist. The create-job values modal writes real
+      // field_changed events while the job is still draft, so this is the normal
+      // path, not an edge case.
+      .neq('status', 'draft');
     if (opts.mode === 'beacon' && closer === 'client' && opts.clientId) {
       jobsQ = jobsQ.eq('client_id', opts.clientId);  // a client's beacon scans only their jobs
     }
