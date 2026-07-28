@@ -1,5 +1,7 @@
 # brief.md — Claude Design packet, Slice 1 (Clients & structured contract negotiation)
 
+**Packet v8.4.0.** Every file in this packet carries the same stamp — if any two disagree, you are holding a mixed set and should say so.
+
 ## 1. How to use this (for Claude Design)
 
 This packet is your whole world. Design **to** it — do not integrate it, and do not write application/back-end code. There is no repo behind this brief that you should reach for; if something about a surface seems to live "elsewhere," it is a gap in this packet, not a signal to go looking. Everything you need to build every Slice-1 surface — what each screen does, how it should feel, every state it must render, and the exact data it binds — is inside these four files:

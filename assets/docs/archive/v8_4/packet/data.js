@@ -1,4 +1,5 @@
 // data.js — SEAM artifact (Slice 1: Clients & negotiation)
+// Packet v8.4.0 — same stamp on every file in this packet.
 // ---------------------------------------------------------------------------
 // Field names match the real /api responses LINE-FOR-LINE (see data-flow.md), so
 // these arrays can later swap for real responses without touching markup.

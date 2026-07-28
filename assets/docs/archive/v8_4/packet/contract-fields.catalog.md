@@ -1,6 +1,8 @@
 # Contract-Field Catalog — Slice 1 (Sean-revised 2026-07-22, seam artifact)
 
-**What this is.** The authoritative list of every contract `field_key` — the spec that `api/_lib/contract-fields.ts` (mirrored to the frontend) will implement. It is a **seam-pin deliverable**: the `data.js` mock and the negotiation form render from it, job creation seeds `contract_fields` rows from it (stored/identity classes only), and Slice-2's Google-Docs template placeholders are `{{field_key}}` drawn from it — never invented separately. Origin: `v8_3_0_DESIGN_PASS_NEGOTIATION.md` §7, then revised by Sean's calls (see "Sean's calls" at the bottom).
+**Packet v8.4.0** — same stamp on every file in this packet.
+
+**What this is.** The authoritative list of every contract `field_key` — the spec that `api/_lib/contract-fields.ts` (mirrored to the frontend) will implement. It is a **seam-pin deliverable**: the `data.js` mock and the negotiation form render from it, job creation seeds `contract_fields` rows from it (stored/identity classes only), and Slice-2's Google-Docs template placeholders are `{{field_key}}` drawn from it — never invented separately. This list is complete on its own — the closing "Sean's calls" section records what changed and why, so nothing outside this packet needs opening.
 
 **`field_key`** is flat `snake_case`.
 
@@ -31,7 +33,7 @@
 **Cost invariants — pin these at build (they are what keep it $0):**
 - **Restrictive field mask, always.** The field mask decides the billing SKU: request ONLY the address components and you stay in **Places Essentials** (Autocomplete Requests $2.83/1k, Place Details Essentials $5/1k — each with **10,000 free events/month**). Requesting rich place data escalates to Pro/Enterprise SKUs (up to ~$32/1k). Never widen the mask beyond the address fields.
 - **Use session tokens** (Autocomplete → Place Details in one session) so keystroke requests bill as one session, not many.
-- **Hard quota cap** on Autocomplete requests/day in GCP (APIs & Services → Quotas) + a budget alert, so exceeding the free tier is structurally impossible, not merely unlikely.
+- **Hard quota cap — already in place.** Autocomplete requests are capped at 100/day and 30/min in the Google Cloud console (Google Maps Platform → Quotas, not APIs & Services), so exceeding the free tier is structurally impossible rather than merely unlikely. The key is also website-restricted to the two app hosts and API-restricted to Places API (New) + Maps JavaScript API.
 - Expected real volume: each client enters an address once → a few hundred requests/month, ~2% of the free cap.
 - *(Slice 3's Stripe checkout gets address autocomplete free from Stripe's own key — Address Element mounted with the Payment Element — so no key is needed there.)*
 
@@ -101,7 +103,7 @@ These are the values the negotiation surface's VALUES MODAL presents up front (s
 - **Dropped** `work_end` — a completion target is a milestone, not a field.
 - **`project_title`** → read-only projection from `jobs.title` (one detailed, accurate title; no duplicate).
 - **`client_email`** → read-only projection from `clients.email` (one email everywhere: login, notifications, inbound-mail, Stripe receipt, and printed on the contract/invoices).
-- **Address** → structured fields retained, form uses autocomplete/lookup (Sean deferred the address call; this is the best-judgment resolution).
+- **Address** → structured fields retained, and the form uses autocomplete/lookup — **adopted by Sean 2026-07-22**, specifically so validation stays simple and a real legal business address gets captured. Provider is Google Places (New); the key is provisioned build-side. (See the address entry above, which is the authoritative statement of this decision.)
 - **Added (Sean, 2026-07-28)** — the terms group: 9 negotiable clause values (orders 230–310), extracted under the maximalist lens, seeded WITH their legacy-verbatim defaults (the `default` column + `number` type conventions above).
 
 Net: **28 fields** (19 as revised 2026-07-22, + the 9 terms fields 2026-07-28).

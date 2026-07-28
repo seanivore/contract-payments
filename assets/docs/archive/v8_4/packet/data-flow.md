@@ -1,5 +1,7 @@
 # data-flow.md — Slice 1 Contract Seam (Clients & negotiation)
 
+**Packet v8.4.0** — same stamp on every file in this packet.
+
 **For Claude Design: design TO this; do NOT implement it.** This is the entity / field / action contract for the Slice-1 admin console + client portal. The `data.js` mock in this packet realizes it — every field name here matches the real `/api` response line-for-line, so the mock arrays later swap for real responses without touching markup. Handback tags: **PORTABLE** (`*.html`, `*-app.js`, `portal.js/css`) · **SEAM** (`data.js` — port added helpers/fields, never the mock rows) · **SANDBOX-ONLY** (the fake-backend shim + commented `<script>` lines).
 
 **This document is complete on its own** — every entity, field, and action envelope you need to design against the contract is here; you never have to open another file (the field set is also itemized in `contract-fields.catalog.md`, and `data.js` realizes these shapes as a mock). Field names below are the real API's names verbatim; all money is integer cents. *(For the Claude Code side: these shapes trace to the DB schema + the Slice-1 functionality-design passes.)*
@@ -76,7 +78,7 @@ Admin gets any job; a client gets only their OWN non-`draft` jobs.
 
 Every action is `POST /api/<file>?_action=<name>` and (except the reads `get` / `list`) returns the affected object plus any recomputed `money` / `schedule_summary`. Money is integer cents throughout.
 
-### Client accounts — `/api/auth` (admin console; shapes orchestrator-pinned from IMPLEMENT line 1104)
+### Client accounts — `/api/auth` (admin console)
 
 - **create-client** (admin) — req `{ name, email, business?, title?, phone?, address?{line1,city,state,postal_code,country} }` → `{ client: {id: "cus_…", name, email, …}, temp_password: "shown ONCE", must_change_password: true }`. Mints `cus_` id + a Stripe Customer; the temp password is **displayed once** in the admin UI (credential delivery is out-of-band; no email carries it).
 - **list-clients** (admin) — → `{ clients: [ { id, name, business, email, job_count, created_at } ] }`. Feeds the dashboard client list + the create-job picker; a just-created zero-job client must appear.
