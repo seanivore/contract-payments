@@ -70,6 +70,11 @@ rusty-tags.vi
 .env*.local
 .env*
 
+# Verification/gate run scratch. Test runs capture disposable ids, JWTs, and minted
+# actors; those never go into .env.reference, which is a durable key record that is
+# never written to by a run and never deleted from.
+.gate-scratch*
+
 # Personal, per-machine Claude Code permissions. Accumulates absolute local
 # paths, client filenames, and search patterns from real work — never commit it.
 .claude/settings.local.json
