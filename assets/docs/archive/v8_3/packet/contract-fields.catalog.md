@@ -74,6 +74,27 @@
 
 `subtotal ← jobs.total_cents` · `discount ← jobs.discount_cents` · `total_due ← jobs.total_cents − jobs.discount_cents`. Rendered read-only to BOTH parties; the admin changes the underlying numbers via the payment-schedule editor (`jobs?_action=update`). The seeder creates NO rows for projection fields (`project_title` + the three money fields); the Slice-2 generator fills those placeholders from `jobs`.
 
+## Terms — the negotiable numbers of the clauses (Sean, 2026-07-28: maximalist extraction)
+
+Every conceivably negotiable VALUE printed in the contract's clauses is a field, with the legacy contract's values verbatim as starter defaults. Two conventions this group introduces:
+
+- **The `default` column.** Terms rows are the only fields with a seeded starter value: **they seed WITH their default** (`value = default` at job creation) — unlike identity seeds (copied from the `clients` row) and the other stored seeds (which start empty). A default is the stored `value` string exactly: `money` defaults are integer cents; `number` defaults are plain decimal strings.
+- **The `number` type.** A numeric count or duration. The form input is numeric; the rendered CONTRACT prints it via legal spell-out ("seven (7)"), so an untouched default prints byte-identical to the legacy contract. The spell-out is render-side only — the stored value is just the number.
+
+| order | field_key | label | type | class | edit | req | default |
+|---|---|---|---|---|---|---|---|
+| 230 | `net_payment_days` | Net payment window (days) | number | stored | either-party | yes | `7` |
+| 240 | `late_fee` | Late fee, per repeat window | money | stored | either-party | yes | `15000` |
+| 250 | `revision_day_rate` | Revision day rate | money | stored | either-party | yes | `43500` |
+| 260 | `revision_hourly_rate` | Revision hourly rate | money | stored | either-party | yes | `8800` |
+| 270 | `revision_hours_threshold` | Hourly-rate threshold (hours) | number | stored | either-party | yes | `3` |
+| 280 | `exclusivity_months` | Exclusivity period (months) | number | stored | either-party | yes | `3` |
+| 290 | `termination_notice_days` | Termination notice (days) | number | stored | either-party | yes | `7` |
+| 300 | `adjustment_window_days` | Free-adjustment window (days) | number | stored | either-party | yes | `30` |
+| 310 | `revision_window_hours` | Revision session window (hours) | number | stored | either-party | yes | `24` |
+
+These are the values the negotiation surface's VALUES MODAL presents up front (see the brief's Surface 5); inline, each appears as a bound value chip inside the section prose. All are two-way negotiable and required — they always print in the contract, which is why they seed with a value instead of empty.
+
 ## Sean's calls (2026-07-22) — what changed from the pass first-cut
 
 - **Merged** `project_scope_summary` + `project_scope_full` → one `project_scope` (client-readable, not an architecture doc); `deliverables` kept + rendered prominently.
@@ -81,5 +102,6 @@
 - **`project_title`** → read-only projection from `jobs.title` (one detailed, accurate title; no duplicate).
 - **`client_email`** → read-only projection from `clients.email` (one email everywhere: login, notifications, inbound-mail, Stripe receipt, and printed on the contract/invoices).
 - **Address** → structured fields retained, form uses autocomplete/lookup (Sean deferred the address call; this is the best-judgment resolution).
+- **Added (Sean, 2026-07-28)** — the terms group: 9 negotiable clause values (orders 230–310), extracted under the maximalist lens, seeded WITH their legacy-verbatim defaults (the `default` column + `number` type conventions above).
 
-Net: **19 fields** (was 21).
+Net: **28 fields** (19 as revised 2026-07-22, + the 9 terms fields 2026-07-28).

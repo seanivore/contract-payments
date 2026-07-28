@@ -4,8 +4,8 @@
 // these arrays can later swap for real responses without touching markup.
 // The RAW arrays below (clients, jobs, contract_fields, contract_sections,
 // payments, events) are the ONLY stored state. money, schedule_summary, the
-// viewer-relative field state, and agreement status are COMPUTED (helpers below)
-// — never stored. All money is integer cents.
+// viewer-relative field state, and the `agreement` block are COMPUTED (helpers
+// below) — never stored. All money is integer cents.
 //
 // Handback discipline: this file is SEAM. Port the added helpers/field names;
 // NEVER overwrite the real data layer with these mock rows. The mock `api`
@@ -33,6 +33,19 @@ export const CATALOG = [
   { order: 200, field_key: 'subtotal',               label: 'Subtotal (gross)',           type: 'money',    class: 'projection', edit: 'read-only',    req: false },
   { order: 210, field_key: 'discount',               label: 'Discount',                   type: 'money',    class: 'projection', edit: 'read-only',    req: false },
   { order: 220, field_key: 'total_due',              label: 'Total due (net owed)',       type: 'money',    class: 'projection', edit: 'read-only',    req: false },
+  // Terms — the negotiable clause numbers (catalog orders 230–310). The ONLY fields with a seeded
+  // starter: they seed WITH their default (value = default at job creation). Defaults are the
+  // stored value strings: money = integer cents; number = plain decimal strings ('number' renders
+  // as a numeric input; the CONTRACT prints it via legal spell-out, e.g. "seven (7)").
+  { order: 230, field_key: 'net_payment_days',        label: 'Net payment window (days)',      type: 'number', class: 'stored', edit: 'either-party', req: true, default: '7'     },
+  { order: 240, field_key: 'late_fee',                label: 'Late fee, per repeat window',    type: 'money',  class: 'stored', edit: 'either-party', req: true, default: '15000' },
+  { order: 250, field_key: 'revision_day_rate',       label: 'Revision day rate',              type: 'money',  class: 'stored', edit: 'either-party', req: true, default: '43500' },
+  { order: 260, field_key: 'revision_hourly_rate',    label: 'Revision hourly rate',           type: 'money',  class: 'stored', edit: 'either-party', req: true, default: '8800'  },
+  { order: 270, field_key: 'revision_hours_threshold',label: 'Hourly-rate threshold (hours)',  type: 'number', class: 'stored', edit: 'either-party', req: true, default: '3'     },
+  { order: 280, field_key: 'exclusivity_months',      label: 'Exclusivity period (months)',    type: 'number', class: 'stored', edit: 'either-party', req: true, default: '3'     },
+  { order: 290, field_key: 'termination_notice_days', label: 'Termination notice (days)',      type: 'number', class: 'stored', edit: 'either-party', req: true, default: '7'     },
+  { order: 300, field_key: 'adjustment_window_days',  label: 'Free-adjustment window (days)',  type: 'number', class: 'stored', edit: 'either-party', req: true, default: '30'    },
+  { order: 310, field_key: 'revision_window_hours',   label: 'Revision session window (hours)',type: 'number', class: 'stored', edit: 'either-party', req: true, default: '24'    },
 ];
 
 // ---- Raw stored state -------------------------------------------------------
@@ -77,13 +90,30 @@ const contract_fields = [
   f('job_7q4r9t', 'deliverables', '', 'admin', null),
   f('job_7q4r9t', 'work_start', '', 'admin', null),
   f('job_7q4r9t', 'legal_jurisdiction', '', 'admin', null),
+  // Terms rows seed WITH their catalog default (value = default), seed-settled (both flags null).
+  f('job_7q4r9t', 'net_payment_days', '7', null, null),
+  f('job_7q4r9t', 'late_fee', '15000', null, null),
+  f('job_7q4r9t', 'revision_day_rate', '43500', null, null),
+  f('job_7q4r9t', 'revision_hourly_rate', '8800', null, null),
+  f('job_7q4r9t', 'revision_hours_threshold', '3', null, null),
+  f('job_7q4r9t', 'exclusivity_months', '3', null, null),
+  f('job_7q4r9t', 'termination_notice_days', '7', null, null),
+  f('job_7q4r9t', 'adjustment_window_days', '30', null, null),
+  f('job_7q4r9t', 'revision_window_hours', '24', null, null),
 ];
 
 const contract_sections = [
-  { job_id: 'job_7q4r9t', section_key: 'scope', position: 10, title: 'Scope of Work',
-    body: 'The Contractor will deliver {{project_scope}}, with deliverables: {{deliverables}}.', is_edited: true, updated_by: 'admin', pending_review_by: 'client', updated_at: '2026-07-22T06:19:00Z' },
-  { job_id: 'job_7q4r9t', section_key: 'payment', position: 40, title: 'Payment',
-    body: 'Total due {{total_due}}, per the schedule below.', is_edited: false, updated_by: 'admin', pending_review_by: null, updated_at: '2026-07-22T06:15:00Z' },
+  // 2-tier tree stored as rows: parent_key null = top-level section, else the parent's section_key.
+  // position is scoped WITHIN a tier; sibling order = (position asc, section_key asc). Numbering
+  // (1. / 1.1) is COMPUTED from the tree, never stored. (The seeded library is 24 rows; the mock
+  // carries a representative parent + two children.)
+  { job_id: 'job_7q4r9t', section_key: 'services_compensation', parent_key: null, position: 10, title: 'Services and Compensation',
+    body: 'The Company retained the Freelancer. This Agreement ascribes the terms under which the Freelancer will produce the agreed deliverables (the "DELIVERABLES").',
+    is_edited: false, updated_by: null, pending_review_by: null, updated_at: '2026-07-22T06:15:00Z' },
+  { job_id: 'job_7q4r9t', section_key: 'scope', parent_key: 'services_compensation', position: 10, title: 'Scope of Work',
+    body: 'The agreed scope of work is:\n\n{{project_scope}}', is_edited: true, updated_by: 'admin', pending_review_by: 'client', updated_at: '2026-07-22T06:19:00Z' },
+  { job_id: 'job_7q4r9t', section_key: 'payment', parent_key: 'services_compensation', position: 40, title: 'Payment',
+    body: 'Total due {{total_due}}, per the schedule below.', is_edited: false, updated_by: null, pending_review_by: null, updated_at: '2026-07-22T06:15:00Z' },
 ];
 
 const payments = [
@@ -114,8 +144,14 @@ let _seq = 1000;
 const mintId = (prefix) => `${prefix}_${(++_seq).toString(36)}`;
 let _eventSeq = 200;
 
-// The set of event types that count as a "content change" (invalidates prior agrees).
-const CONTENT_CHANGE = new Set(['field_changed', 'section_added', 'section_changed', 'section_deleted', 'money_changed']);
+// The set of event types that count as a "content change" (invalidates prior agrees; drives the
+// session digest). Nine types — schedule edits and rejects change the contract that will be
+// signed, so they revert agreed → negotiating like every other content write.
+const CONTENT_CHANGE = new Set([
+  'field_changed', 'section_added', 'section_changed', 'section_deleted',
+  'money_changed', 'payment_upserted', 'payment_deleted',
+  'field_rejected', 'section_rejected',
+]);
 
 // ---- Computed, never stored -------------------------------------------------
 
@@ -145,7 +181,9 @@ export function fieldViewerState(row, viewerRole) {
   return row.pending_review_by === viewerRole ? 'needs_my_review' : 'awaiting_their_review';
 }
 
-// last content change timestamp + agreement computation
+// last content change timestamp + the `agreement` block (jobs.get envelope shape — a computed
+// projection, never stored: *_agreed_at = each party's LATEST 'agreed' event, null if none;
+// agreed ⟺ both latest agrees postdate the last content change AND zero live pending flags).
 function lastChangeAt(jobId) {
   const ts = events.filter(e => e.job_id === jobId && CONTENT_CHANGE.has(e.type)).map(e => e.created_at);
   return ts.length ? ts.sort().slice(-1)[0] : null;
@@ -155,10 +193,41 @@ function computeAgreement(jobId) {
   const rows = [...contract_fields, ...contract_sections].filter(r => r.job_id === jobId);
   const anyPending = rows.some(r => r.pending_review_by);
   const agrees = events.filter(e => e.job_id === jobId && e.type === 'agreed');
-  const parties = ['admin', 'client'];
-  const bothPostdate = parties.every(p =>
-    agrees.some(a => a.actor === p && (!last || a.created_at > last)));
-  return { agreed: bothPostdate && !anyPending, agreed_at: bothPostdate && !anyPending ? new Date().toISOString() : null };
+  const latestAgreeAt = (party) =>
+    agrees.filter(a => a.actor === party).map(a => a.created_at).sort().slice(-1)[0] || null;
+  const admin_agreed_at = latestAgreeAt('admin');
+  const client_agreed_at = latestAgreeAt('client');
+  const fresh = (t) => !!t && (!last || t > last);
+  return { last_content_change_at: last, admin_agreed_at, client_agreed_at,
+           agreed: fresh(admin_agreed_at) && fresh(client_agreed_at) && !anyPending };
+}
+
+// tree-ordered sections: top tier by (position, section_key), each parent followed by its children.
+function sectionsFor(jobId) {
+  const rows = contract_sections.filter(r => r.job_id === jobId);
+  const tier = (parent) => rows
+    .filter(r => (r.parent_key ?? null) === parent)
+    .sort((a, b) => a.position - b.position || (a.section_key < b.section_key ? -1 : 1));
+  const out = [];
+  for (const top of tier(null)) { out.push(top, ...tier(top.section_key)); }
+  return out;
+}
+
+// simple mock placement within a tier. after_key names the sibling to land after; null = first
+// sibling; absent (undefined) = append at the end of the tier. (The real server halves gaps and
+// silently re-spaces a tier when a gap runs out — re-spacing is order-preserving, so the mock
+// skips it.)
+function _placeSection(job_id, parent_key, after_key, excludeKey) {
+  const sibs = contract_sections
+    .filter(r => r.job_id === job_id && (r.parent_key ?? null) === (parent_key ?? null) && r.section_key !== excludeKey)
+    .sort((a, b) => a.position - b.position || (a.section_key < b.section_key ? -1 : 1));
+  if (after_key === undefined) return sibs.length ? sibs[sibs.length - 1].position + 10 : 10; // append
+  if (after_key === null) return sibs.length ? sibs[0].position - 5 : 10;                     // first sibling
+  const i = sibs.findIndex(r => r.section_key === after_key);
+  if (i < 0) return sibs.length ? sibs[sibs.length - 1].position + 10 : 10;
+  const prev = sibs[i].position;
+  const next = i + 1 < sibs.length ? sibs[i + 1].position : prev + 20;
+  return Math.floor((prev + next) / 2);
 }
 
 // paymentsFor: display order (kind='deposit' first, then position)
@@ -189,6 +258,17 @@ export const api = {
     return { client: { id, name: client.name, email: client.email }, temp_password: 'Tmp-' + id.slice(-4) + '-once', must_change_password: true };
   },
 
+  // jobs?_action=list — a client gets ONLY their own non-draft jobs; the admin gets ALL jobs,
+  // with client_id added per row.
+  listJobs(viewerRole = 'admin', client_id) {
+    if (viewerRole === 'admin') {
+      return { jobs: jobs.map(j => ({ id: j.id, client_id: j.client_id, title: j.title,
+        status: j.status, total_cents: j.total_cents, updated_at: j.updated_at })) };
+    }
+    return { jobs: jobs.filter(j => j.client_id === client_id && j.status !== 'draft')
+      .map(j => ({ id: j.id, title: j.title, status: j.status, total_cents: j.total_cents, updated_at: j.updated_at })) };
+  },
+
   // The negotiation surface — one call returns the whole envelope.
   getJob(job_id, viewerRole = 'admin') {
     const job = jobs.find(j => j.id === job_id);
@@ -199,9 +279,10 @@ export const api = {
         email: client.email, phone: client.phone, address: client.address },
       money: computeMoney(job),
       contract_fields: contract_fields.filter(r => r.job_id === job_id),
-      contract_sections: contract_sections.filter(r => r.job_id === job_id).sort((a, b) => a.position - b.position),
+      contract_sections: sectionsFor(job_id),
       payments: paymentsFor(job_id),
       schedule_summary: computeScheduleSummary(job),
+      agreement: computeAgreement(job_id),
       events: events.filter(e => e.job_id === job_id).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 50),
       viewer: { role: viewerRole },
     };
@@ -232,39 +313,154 @@ export const api = {
         requested_at: null, paid_at: null, last_reminded_at: null, created_at: new Date().toISOString(), updated_at: new Date().toISOString() };
       payments.push(payment);
     }
-    return { payment, schedule_summary: computeScheduleSummary(job) };
+    // Schedule edits ARE content changes (the schedule prints in the contract).
+    _pushEvent(job_id, 'admin', 'payment_upserted', { id: payment.id, amount_cents: payment.amount_cents, kind: payment.kind });
+    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    return { payment, status: job.status, schedule_summary: computeScheduleSummary(job) };
   },
   deletePayment(job_id, id) {
     const job = jobs.find(j => j.id === job_id);
     const i = payments.findIndex(p => p.id === id);
     if (i >= 0) payments.splice(i, 1);
-    return { ok: true, deleted_id: id, schedule_summary: computeScheduleSummary(job) };
+    _pushEvent(job_id, 'admin', 'payment_deleted', { id }); // a content change, like upsert
+    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    return { ok: true, deleted_id: id, status: job.status, schedule_summary: computeScheduleSummary(job) };
   },
 
   updateFields(job_id, fields, callerRole = 'admin') {
     const job = jobs.find(j => j.id === job_id);
     const other = callerRole === 'admin' ? 'client' : 'admin';
     const out = [];
-    for (const { field_key, value } of fields) {
+    const evts = [];
+    // Per-entry `reasoning` is OPTIONAL here but the REAL server REQUIRES it when the entry is a
+    // counter-edit (the row was flagged for the caller at write time) — 422 reasoning_required,
+    // whole batch rejected. The UI must demand the reasoning input inline in that state.
+    for (const { field_key, value, reasoning } of fields) {
       const row = contract_fields.find(r => r.job_id === job_id && r.field_key === field_key);
       const old_value = row ? row.value : null;
       if (row) Object.assign(row, { value, updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString() });
-      _pushEvent(job_id, callerRole, 'field_changed', { field_key, old_value, new_value: value, pending_review_by: other });
+      evts.push(_pushEvent(job_id, callerRole, 'field_changed',
+        { field_key, old_value, new_value: value, pending_review_by: other, ...(reasoning ? { reasoning } : {}) }));
       out.push(row);
     }
     if (job.status === 'agreed') job.status = 'negotiating'; // the revert
-    return { ok: true, job_id, status: job.status, fields: out };
+    return { ok: true, job_id, status: job.status, fields: out, events: evts };
   },
-  markReviewed(job_id, { fields = [], sections = [] }, callerRole = 'admin') {
-    for (const key of fields) {
-      const row = contract_fields.find(r => r.job_id === job_id && r.field_key === key);
-      if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; _pushEvent(job_id, callerRole, 'field_reviewed', { field_key: key }); }
+  // review-change (replaces mark-reviewed): verb 'approve' (batch; silent skips — byte-identical
+  // semantics to the old mark-reviewed) or verb 'reject' (ONE target per call; reasoning REQUIRED;
+  // restores the pre-change state and flags the row back to its author — a CONTENT change).
+  reviewChange(job_id, payload, callerRole = 'admin') {
+    const other = callerRole === 'admin' ? 'client' : 'admin';
+    if (payload.verb === 'approve') {
+      const { fields = [], sections = [] } = payload;
+      const evts = [];
+      for (const key of fields) {
+        const row = contract_fields.find(r => r.job_id === job_id && r.field_key === key);
+        if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; evts.push(_pushEvent(job_id, callerRole, 'field_reviewed', { field_key: key })); }
+      }
+      for (const key of sections) {
+        const row = contract_sections.find(r => r.job_id === job_id && r.section_key === key);
+        if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; evts.push(_pushEvent(job_id, callerRole, 'section_reviewed', { section_key: key })); }
+      }
+      return { ok: true, reviewed: { fields, sections }, events: evts };
     }
-    for (const key of sections) {
-      const row = contract_sections.find(r => r.job_id === job_id && r.section_key === key);
-      if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; }
+    // verb 'reject'. Mock simplification: restore from the NEWEST matching event's old values.
+    // The REAL server (review_reject_tx) restores from the OLDEST event of the author's full
+    // pending run — the last state the rejecter actually stood on.
+    const { target, reasoning } = payload;
+    if (!reasoning || !reasoning.trim()) return { ok: false, error: 'reasoning_required' };
+    const job = jobs.find(j => j.id === job_id);
+    const newestFirst = [...events].sort((a, b) => b.id - a.id);
+    if (target.kind === 'field') {
+      const row = contract_fields.find(r => r.job_id === job_id && r.field_key === target.key);
+      if (!row || row.pending_review_by !== callerRole) return { ok: false, error: 'no_rejectable_change' };
+      const src = newestFirst.find(e => e.job_id === job_id && e.type === 'field_changed' && e.payload.field_key === target.key);
+      const rejected_value = row.value;
+      const restored_value = src && 'old_value' in src.payload ? src.payload.old_value : row.value;
+      Object.assign(row, { value: restored_value, updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString() });
+      const e = _pushEvent(job_id, callerRole, 'field_rejected',
+        { field_key: target.key, rejected_value, restored_value, reasoning, rejected_change_by: other });
+      if (job.status === 'agreed') job.status = 'negotiating'; // rejects are content changes
+      return { ok: true, job_id, status: job.status, target, restored: row, events: [e] };
     }
-    return { ok: true, reviewed: { fields, sections } };
+    const row = contract_sections.find(r => r.job_id === job_id && r.section_key === target.key);
+    if (!row || row.pending_review_by !== callerRole) return { ok: false, error: 'no_rejectable_change' };
+    const src = newestFirst.find(e => e.job_id === job_id
+      && (e.type === 'section_changed' || e.type === 'section_added') && e.payload.section_key === target.key);
+    if (src && src.type === 'section_added') {
+      // Rejecting an ADDED section restores "it didn't exist": the row is deleted (snapshotted in the event).
+      contract_sections.splice(contract_sections.indexOf(row), 1);
+      const e = _pushEvent(job_id, callerRole, 'section_rejected',
+        { section_key: target.key, reasoning, rejected_change_by: other, restored: null, deleted: true, body_snapshot: row.body });
+      if (job.status === 'agreed') job.status = 'negotiating';
+      return { ok: true, job_id, status: job.status, target, restored: null, deleted_section_key: target.key, events: [e] };
+    }
+    const p = src ? src.payload : {};
+    Object.assign(row, {
+      title: p.old_title !== undefined ? p.old_title : row.title,
+      body: p.old_body !== undefined ? p.old_body : row.body,
+      position: p.old_position !== undefined ? p.old_position : row.position,
+      parent_key: p.old_parent_key !== undefined ? p.old_parent_key : row.parent_key,
+      updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString(),
+    });
+    const e = _pushEvent(job_id, callerRole, 'section_rejected', { section_key: target.key, reasoning, rejected_change_by: other,
+      restored: { title: row.title, body: row.body, position: row.position, parent_key: row.parent_key }, deleted: false });
+    if (job.status === 'agreed') job.status = 'negotiating';
+    return { ok: true, job_id, status: job.status, target, restored: row, events: [e] };
+  },
+
+  // Section CRUD — nested tree. Requests carry INTENT (parent_key / after_key), never raw
+  // positions: after_key names the sibling to land after; null = first sibling; absent = append.
+  addSection(job_id, { title, body, parent_key = null, after_key }, callerRole = 'admin') {
+    const job = jobs.find(j => j.id === job_id);
+    const other = callerRole === 'admin' ? 'client' : 'admin';
+    const section = { job_id, section_key: mintId('sec'), parent_key,
+      position: _placeSection(job_id, parent_key, after_key), title, body,
+      is_edited: true, updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString() };
+    contract_sections.push(section);
+    const e = _pushEvent(job_id, callerRole, 'section_added',
+      { section_key: section.section_key, parent_key, position: section.position, title, pending_review_by: other });
+    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    return { ok: true, job_id, status: job.status, section, events: [e] };
+  },
+  updateSection(job_id, section_key, { title, body, parent_key, after_key, reasoning } = {}, callerRole = 'admin') {
+    const job = jobs.find(j => j.id === job_id);
+    const other = callerRole === 'admin' ? 'client' : 'admin';
+    const row = contract_sections.find(r => r.job_id === job_id && r.section_key === section_key);
+    // Counter-edit rule: reasoning REQUIRED when the row is flagged for the caller.
+    if (row.pending_review_by === callerRole && !(reasoning && reasoning.trim())) return { ok: false, error: 'reasoning_required' };
+    const old = { title: row.title, body: row.body, position: row.position, parent_key: row.parent_key };
+    if (parent_key !== undefined || after_key !== undefined) {
+      const nextParent = parent_key !== undefined ? parent_key : row.parent_key;
+      row.parent_key = nextParent;
+      row.position = _placeSection(job_id, nextParent, after_key, section_key);
+    }
+    if (title !== undefined) row.title = title;
+    if (body !== undefined) row.body = body;
+    const changed = old.title !== row.title || old.body !== row.body
+      || old.position !== row.position || old.parent_key !== row.parent_key;
+    if (!changed) return { ok: true, job_id, status: job.status, section: row, events: [] }; // no-change write
+    Object.assign(row, { is_edited: true, updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString() });
+    const e = _pushEvent(job_id, callerRole, 'section_changed', { section_key,
+      old_title: old.title, new_title: row.title, old_body: old.body, new_body: row.body,
+      old_position: old.position, new_position: row.position,
+      old_parent_key: old.parent_key, new_parent_key: row.parent_key,
+      pending_review_by: other, ...(reasoning ? { reasoning } : {}) });
+    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    return { ok: true, job_id, status: job.status, section: row, events: [e] };
+  },
+  deleteSection(job_id, section_key, callerRole = 'admin') {
+    const job = jobs.find(j => j.id === job_id);
+    const row = contract_sections.find(r => r.job_id === job_id && r.section_key === section_key);
+    const children = contract_sections.filter(r => r.job_id === job_id && r.parent_key === section_key);
+    const deleted_child_keys = children.map(c => c.section_key);
+    for (const gone of [...children, row]) contract_sections.splice(contract_sections.indexOf(gone), 1);
+    // A parent delete cascades — ONE event for the whole cascade, children snapshotted inside it.
+    const e = _pushEvent(job_id, callerRole, 'section_deleted', { section_key, parent_key: row.parent_key,
+      title: row.title, position: row.position, body_snapshot: row.body,
+      children: children.map(c => ({ section_key: c.section_key, position: c.position, title: c.title, body: c.body })) });
+    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    return { ok: true, job_id, status: job.status, deleted_section_key: section_key, deleted_child_keys, events: [e] };
   },
   agree(job_id, callerRole = 'admin') {
     const job = jobs.find(j => j.id === job_id);
@@ -275,9 +471,9 @@ export const api = {
         pending: { fields: pendingForCaller.filter(r => r.field_key).map(r => r.field_key),
                    sections: pendingForCaller.filter(r => r.section_key).map(r => r.section_key) } };
     }
-    _pushEvent(job_id, callerRole, 'agreed', {});
+    const e = _pushEvent(job_id, callerRole, 'agreed', {});
     const a = computeAgreement(job_id);
-    if (a.agreed) { job.status = 'agreed'; return { ok: true, job_id, status: 'agreed', agreed: true, agreed_at: a.agreed_at }; }
+    if (a.agreed) { job.status = 'agreed'; return { ok: true, job_id, status: 'agreed', agreed: true, agreed_at: e.created_at }; }
     return { ok: true, job_id, status: 'negotiating', agreed: false, awaiting: 'other_party' };
   },
   openToClient(job_id) {
@@ -297,5 +493,7 @@ export const api = {
 };
 
 function _pushEvent(job_id, actor, type, payload) {
-  events.push(ev(++_eventSeq, job_id, actor, type, payload, new Date().toISOString()));
+  const e = ev(++_eventSeq, job_id, actor, type, payload, new Date().toISOString());
+  events.push(e);
+  return e;
 }

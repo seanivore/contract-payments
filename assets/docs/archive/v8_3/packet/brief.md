@@ -6,7 +6,7 @@ This packet is your whole world. Design **to** it — do not integrate it, and d
 
 - **`brief.md` (this file)** — the thesis, what NOT to build, the complete surface list, and a full functionality + UX + states description per surface. Behavior is decided here; the visual treatment is yours.
 - **`data-flow.md`** — the data contract: every entity, every field name, every action (the request/response envelopes). This is the seam. Field names here match the real `/api` line-for-line.
-- **`contract-fields.catalog.md`** — the field set: the 19 contract fields the negotiation form renders, each with its label, type, class, editability, and required flag.
+- **`contract-fields.catalog.md`** — the field set: the 28 contract fields the negotiation form renders, each with its label, type, class, editability, required flag, and (for the terms group) its seeded default.
 - **`data.js`** — the mock. Realizes the contract as importable arrays + helpers, so your static screens are interactive in your sandbox and later swap to real responses without touching markup.
 
 **Handback tags** — mark every file you return so we both know what is safe to copy into the real project:
@@ -27,6 +27,7 @@ Some things MUST match the real project so your work integrates cleanly. Everyth
 - **Design tokens as CSS custom properties in a `:root` block** — color, type, space, radius. You choose the *values* (that is the aesthetic call — carried by the aesthetic anchor, the `tokens.css` + `controls.html` system converged in the human-led design session; it travels alongside this packet, not inside it). But the **token names / structure are the integration contract**: the real project already ships a `:root` token block, and Slice 1's system replaces those *values* through the same block rather than scattering hardcoded values below it. Keep hardcoded colors/sizes out of the rules below `:root`; drive them from tokens.
 - **The seam file `data.js` — field names untouched.** Read from it, compute with it, add helpers if you need them, but never rename a field. A renamed field is a silent break at integration time. This is the one place "exact, no guessing" applies.
 - **The accessibility floor** — a real `prefers-reduced-motion` fallback (not a no-op — motion actually reduces), full keyboard reach (every action operable without a mouse; visible focus), and legible contrast in whatever palette you choose.
+- **Inactivity auto-logout + end-session beacon.** Both the console and the portal are required to end idle sessions: after a period of inactivity the session logs out, and leaving or ending a session fires a small "session ended" signal (a beacon — its JS arrives at integration; treat it as a stub you call). The timeout UX is yours to design — the idle warning, the logged-out state, and a clean return to login. This is load-bearing behavior (it closes editing sessions, which is what triggers the one-per-session digest email — Surface 8), not a nice-to-have.
 
 **Yours (CD-free), as long as it integrates and the PORTABLE files port clean:**
 
@@ -52,7 +53,7 @@ Two audiences, **one polished component system.** The admin console and the clie
 - **No rigid turn-taking UI.** Do not build a "your turn / their turn," locked-until-they-respond, ping-pong flow. Either party may edit any either-party field or section at any negotiable time, regardless of who touched it last. The review flags and the notification emails are the *entire* coordination mechanism — there is no enforced ordering to visualize as a baton pass.
 - **The admin console is NOT a second-class internal tool.** Do not give it "dashboard-y admin panel" defaults while lavishing the portal. Same system, same polish, both.
 - **No per-job Stripe-catalog / e-commerce feel** for the payment schedule. It is a bespoke schedule of milestone collections for one contract — an amount, a discount, a booking payment, and any number of milestone rows — not a product listing, a cart, or a pricing table of SKUs.
-- **Do not invent fields or surfaces.** The field set is exactly the 19 in the catalog; the surface set is exactly the list in § 5. If the UX seems to want more, that is a § 9 reverse-gap entry, not a new field you add.
+- **Do not invent fields or surfaces.** The field set is exactly the 28 in the catalog; the surface set is exactly the list in § 5. If the UX seems to want more, that is a § 9 reverse-gap entry, not a new field you add.
 - **Do not hardcode-and-persist computed values.** Money, the schedule balance, the viewer-relative field states, and the agreement status are all COMPUTED from raw state, never stored (see § 8). Compute them; don't fake a stored number.
 - **Never put a password or credential in an email.** (See Surface 8.) Credential delivery is out-of-band, by hand.
 
@@ -75,7 +76,7 @@ Every Slice-1 surface, flat. Nothing is discovered later; this is the whole set.
 
 Conventions that hold across every surface below:
 
-- Field names are the `data-flow.md` / `data.js` names, verbatim. Every action is `POST /api/<file>?_action=<name>` except the two reads (`jobs.get`, and `auth me`). All money is integer **cents**.
+- Field names are the `data-flow.md` / `data.js` names, verbatim. Every action is `POST /api/<file>?_action=<name>` except the reads (`jobs.get`, `jobs.list`, and `auth me`). All money is integer **cents**.
 - **Viewer-relative field/section state is computed, never stored.** It is a pure function of the row's `pending_review_by` against the current `viewer.role`: `pending_review_by = null` → **settled**; `pending_review_by = viewer` → **needs-my-review** (the *other* party changed it, it's flagged for me); `pending_review_by = other` → **awaiting-their-review** (I changed it, it's flagged for them). Admin and client read opposite states from the SAME row. (`data.js` exposes this as `fieldViewerState(row, viewerRole)`.)
 - The admin console and client portal are one component system; the two role views of the negotiation form (Surfaces 5 and 7) are the SAME surface, role-filtered.
 
@@ -131,10 +132,13 @@ Conventions that hold across every surface below:
 
 **What the user experiences.** The admin picks a client (the same roster the dashboard shows) and types a job title. A `draft` job is created and lands in that client's job list marked `draft`. The client sees nothing until open-to-client (Surface 4).
 
+**The values-modal wizard step.** Creating the job flows straight into the VALUES MODAL (specified in Surface 5) as the second step of a short wizard: create → the modal opens seeded with the terms group's starter defaults (net-payment days, late fee, revision rates/thresholds, exclusivity months, termination notice, free-adjustment window, revision session window — plus work start and jurisdiction, and the money shown read-only pointing at the payment editor) → the admin adjusts the presets for THIS job → proceed. The job stays `draft`; open-to-client (Surface 4) is still its own explicit move. Confirming submits only the CHANGED values through the normal `update-fields` action — zero changes means zero writes — and the modal stays re-openable any time from the job view.
+
 **States it must render:**
 - Client picker populated (the just-created client is present).
 - Title entry (required).
 - Created → the new `draft` row appears in the job list.
+- The wizard's values-modal step — seeded defaults · adjusted values · the confirm-diff summary · zero-change dismiss (all detailed in Surface 5).
 - Validation error (no client selected, or no title).
 
 **Data it binds:**
@@ -164,55 +168,106 @@ Conventions that hold across every surface below:
 
 This is the heart of the product. Build it with the most care.
 
-**What it does.** Renders the whole contract as an editable form — every field from the catalog, in `order`, plus the section list. It is the Google-Docs-suggestion negotiation surface: either party edits a field or section → the other party is flagged to review it → the other reviews (accepts) or counter-edits → when both parties have reviewed everything and re-assented, the job goes `agreed`. Money fields render read-only here (they change only in the payment editor, Surface 6). This surface also hosts the `agree` action and the change/event feed.
+**What it does.** Renders the whole contract as an editable 2-tier outline — every field from the catalog, in `order`, woven through the section tree — plus the VALUES MODAL, a second door to the same fields. It is the Google-Docs-suggestion negotiation surface: either party edits a field or section → the other party is flagged to review it → the other **approves, counter-edits (with reasoning), or rejects (with reasoning)** → when both parties are done making edits with nothing unreviewed, the job goes `agreed`. Money fields render read-only here (they change only in the payment editor, Surface 6). This surface also hosts the `agree` ("I'm done making edits") action and the change/event feed.
 
-**The 19 fields it renders** (full detail in `contract-fields.catalog.md`; grouped here so you can lay them out):
+**The 28 fields it renders** (full detail in `contract-fields.catalog.md`; grouped here so you can lay them out):
 
 - **Counterparty identity** (seeded from the client's account record; two-way editable unless noted): `client_name` (text, required) · `client_business` (text) · `client_title` (text) · `client_email` (email — **read-only projection**, see below; required) · `client_phone` (tel) · `client_address_line1` · `client_address_city` · `client_address_state` · `client_address_postal` · `client_address_country` (all text). The five address keys are structured on purpose (clean contract tokens + a validated legal address). **Design for an address-autocomplete input** — the client types once and the five fields fill. This is a committed decision (it validates that a real legal business address is given), and the provider is being set up separately, so design to the pattern: one lookup input up front, the structured fields populated (and editable) beneath it.
 - **Contractor identity**: `contractor_legal_name` (text, **admin-only** — the admin edits it; the client sees it read-only; required).
 - **Project**: `project_title` (text — **read-only projection** from the job title; required) · `project_scope` (textarea, two-way, required — a client-readable scope of work, not an internal architecture doc) · `deliverables` (textarea, two-way, required — **render this prominently**; it's the concrete "what you get").
 - **Dates & legal**: `work_start` (date input, two-way, required) · `legal_jurisdiction` (text, two-way, required). (There is no work-end field — a completion target is expressed as a milestone payment in Surface 6, not a contract field.)
+- **Terms** (the negotiable numbers of the contract's clauses; all two-way, required, and — unlike every other editable field — seeded WITH a starter default): `net_payment_days` (number) · `late_fee` (money) · `revision_day_rate` (money) · `revision_hourly_rate` (money) · `revision_hours_threshold` (number) · `exclusivity_months` (number) · `termination_notice_days` (number) · `adjustment_window_days` (number) · `revision_window_hours` (number). The `number` type is a numeric count/duration — numeric input here; the rendered contract spells it out legally ("seven (7)"). These are the values the VALUES MODAL presents up front; inline they appear as bound value chips inside the section prose.
 - **Money** (all **read-only projections**, both parties, never editable here): `subtotal` · `discount` · `total_due`.
 
 **Read-only projections, called out** because they behave differently from every other field: `client_email`, `project_title`, `subtotal`, `discount`, `total_due` are NOT editable in this form and carry no review flag. They display a value computed elsewhere (the account email, the job title, the money). Show them as clearly non-editable, and point the money rows toward the payment editor (Surface 6) as where the numbers actually change.
 
-**What the user experiences.** A field-by-field form ordered by the catalog. Each editable field shows one of the three viewer-relative states. Editing a settled field (or one that's mine) flags it to the other party. A needs-my-review field offers a review affordance (accept) — or the user can counter-edit it instead, which implicitly supersedes the pending review (overwriting IS accept-then-change) and re-flags the other party. There is no separate "reject" — a counter-edit is the disagreement. The money rows are visibly read-only, pointing to the payment editor. Sections carry the same change-flag treatment (add / edit / delete, either party — the negotiation-time mechanic; the section *library* content is a later slice, not built here). **Section bodies are rich text (a markdown subset), not plain text** — they hold real contract prose with bold/lists, plus inline `{{placeholders}}` that must survive editing untouched. So the section editor needs an affordance for that (formatting-aware editing, and placeholders shown as intact tokens a user can't half-delete). The exact supported subset is being pinned; design for "formatted prose containing protected tokens." **One backend decision is deliberately waiting on YOUR input here — how section prose should be stored (markdown vs structured blocks); see § 9's section-editor entry and note your preference.** Pressing `agree` either records the caller's assent (still waiting on the other party, or on a re-agree) or, if the caller still holds unreviewed flags, is blocked with a "review these first" message that routes them to the outstanding items. And the pivotal one: **a content edit made while the job is `agreed` reverts it to `negotiating`** (both must then re-agree) — the form must show that revert clearly when it happens.
+**What the user experiences.** A form ordered by the catalog and the section tree. Each editable field shows one of the three viewer-relative states; editing a settled field (or one that's mine) flags it to the other party. The money rows are visibly read-only, pointing to the payment editor.
+
+**The contract is a 2-tier outline** — sections with subsections (e.g. "1. Services and
+Compensation" → "1.1 Scope of Work"), numbers computed live from structure (never typed, they
+renumber on every insert/delete/reorder). Per row, at BOTH tiers: the three viewer-relative review
+states. Structure editing: click between rows to insert, X to delete (deleting a section takes its
+subsections — confirm loudly), drag to reorder (a reorder IS a contract change and flags the other
+party). Sub-points inside a body are list lines, rendered (i)/(ii) — not separate rows.
+
+**Two doors to the variables.** A VALUES MODAL presents every negotiable number up front (terms:
+net-payment days, late fee, revision rates/thresholds, exclusivity months, termination notice,
+free-adjustment window; plus work start, jurisdiction; money read-only pointing at the payment
+editor; the schedule — admin editable, client read-only). Admin: a job-creation wizard step +
+re-openable. Client: opens on first contract open + re-openable. Confirm submits only CHANGED
+values through the normal update actions — flags/events/digest fire as for any edit; zero changes
+= zero writes. Past the modal, the sections view has everything inline: prose editable per row,
+each {{value}} a protected chip showing the resolved value, editable in place through the same
+actions. Two views, one write path.
+
+**The review flow — approve / edit / reject, reasoning required on edit & reject.** The other
+party's edits build your directed review list (also delivered as the one-per-session digest
+email). Per change: **Approve** (accept — clears the flag) · **Edit** (counter-propose —
+REQUIRES a short reasoning) · **Reject** (refuse — restores the previous text/value, flags it
+back to the author, REQUIRES reasoning; a rejected added-section is removed). Reasoning renders
+with the change in the list, the feed, and the digest.
+
+**Done making edits.** The party-level state is "I'm done making edits" (the agree action).
+After you clear your review list, if you'd been done before the other party's edits, the surface
+asks **"Are you still done making edits?"** (default YES; declining keeps you editing). When BOTH
+are done with zero pending flags, the job is agreed — show "Both parties are done — ready to
+finalize"; the admin is emailed to activate signing. Any content edit while agreed (fields,
+sections, money, OR schedule rows) reverts to negotiating — both re-confirm; surface the revert
+clearly. Binds: the `agreement` block in jobs.get { last_content_change_at, admin_agreed_at,
+client_agreed_at, agreed } drives the done/still-done prompts.
+
+**Section bodies are rich text (a markdown subset), not plain text** — they hold real contract prose with bold/lists, plus inline `{{placeholders}}` that must survive editing untouched. So the section editor needs formatting-aware editing, with placeholders shown as intact tokens a user can't half-delete. The stored form is settled (see § 9's resolved entry): a markdown-subset text column — document STRUCTURE lives in the section rows themselves, so bodies stay short formatted prose containing protected tokens. Pressing `agree` while you still hold unreviewed flags is blocked with a "review these first" message that routes you to the outstanding items.
 
 **States it must render:**
 
 *Per field (viewer-relative):*
 - **settled** — no outstanding flag. (The event feed and "who last touched it" are the secondary signal for a settled-but-previously-edited field.)
-- **needs-my-review** — the other party changed it; show a `mark-reviewed` (accept) affordance AND make the change legible (old → new, via the `events` payload). The user can accept or counter-edit.
+- **needs-my-review** — the other party changed it; make the change legible (old → new via the `events` payload, plus the author's `reasoning` line when present) and offer the three per-change responses: **approve** (`review-change` verb `approve`) · **edit** (counter-propose — the reasoning input is REQUIRED inline) · **reject** (`review-change` verb `reject` — reasoning REQUIRED).
 - **awaiting-their-review** — I changed it; it's flagged for them; show it as pending on their side.
+- **rejected-back** — the other party rejected my change (it's restored and flagged to me, with their reasoning attached); I can approve the rejection, counter-edit (reasoning required), or reject it back (reasoning required).
 - **read-only money projection rows** — `subtotal` / `discount` / `total_due`, never editable here.
 - **read-only non-money projections** — `client_email`, `project_title` (display-only, no flag).
 - **admin-only field** — `contractor_legal_name`: editable by the admin, read-only to the client.
 - **required-vs-optional marking** — from each field's `req` flag; advisory (it is validated only at signing, not continuously — so this is a hint, not a hard block).
-- **field-type variants** — text · textarea · email · tel · date · money. Design each type's input/display.
+- **field-type variants** — text · textarea · email · tel · date · money · number. Design each type's input/display (`number` = numeric count/duration; the contract spells it out legally at render).
 
-*Per section (same three review states, plus lifecycle):*
-- section in **settled / needs-my-review / awaiting-their-review** (same computation as fields).
-- section **added** · **edited** · **deleted**. A delete carries NO blocking review flag — the row is gone; the deletion rides its event + the email, and it still blocks final agreement (see below). Show a deleted section as a reviewable history entry, not as a stuck flag.
+*The directed review list:*
+- when the viewer holds pending flags, gather them into one reviewable list (fields in catalog order, then sections in tree order), each change legible (old → new + reasoning) with the three responses inline. It is computed from the `jobs.get` envelope — no separate endpoint. Deletions appear as non-blocking history entries.
+
+*The values modal (door 1):*
+- **seeded-defaults** (admin first-run, the Surface-3 wizard step) · **first-open** (client, on first open of a negotiating contract) · **re-opened** (persistent "Terms & numbers" affordance, both roles).
+- per field inside the modal: the standard three review states (a field flagged for the viewer shows its review state and requires the reasoning input inline) + the read-only money rows pointing at the payment editor + the schedule (admin editable, client read-only).
+- **confirm-diff summary** — "3 values will change and flag <other party> for review" — then exactly one `update-fields` batch of the changed entries.
+- **zero-change dismiss** — nothing changed → no request, no flags, no phantom review cycle.
+
+*Inline value chips (door 2):*
+- chip **settled** / **needs-my-review** / **awaiting-their-review** / **read-only** (projection) — same computation, same write path as the modal.
+
+*Per section (same three review states, plus tree lifecycle):*
+- section in **settled / needs-my-review / awaiting-their-review** (same computation as fields), at BOTH tiers.
+- section **added** · **edited** · **deleted** · **rejected** (a rejected edit is restored and flagged back; a rejected ADDED section is removed). A delete carries NO blocking review flag — the row is gone; the deletion rides its event + the digest, and it still blocks final agreement (see below). Show a deleted section as a reviewable history entry, not as a stuck flag.
+- **insert-between** (click between rows; the request carries `parent_key`/`after_key` intent, never positions) · **drag-reorder** (flags the other party — it IS a content change) · **cascade-delete confirm** (deleting a parent takes its subsections — say so loudly) · **live renumbering** on every structure change.
 
 *Agree outcomes:*
-- **assent recorded, still waiting** — the caller agreed; the other party (or a re-agree) is still outstanding.
-- **agreed** — both parties assented to the exact current state, both agrees postdate the last change, zero pending flags. The job is now `agreed`.
-- **blocked: `must_review_first`** — the caller still holds unreviewed flags; the response names the outstanding fields/sections. Route the user to them.
+- **assent recorded, still waiting** — the caller is done; render "You're done — waiting on <other party>."
+- **agreed** — both parties done with zero pending flags; render "Both parties are done — ready to finalize."
+- **blocked: `must_review_first`** — the caller still holds unreviewed flags; the response names the outstanding fields/sections. Route the user to the review list.
+- **"Are you still done making edits?"** — shown when the viewer's review list just emptied, they HAVE a prior agree, and it went stale (from the `agreement` block). Default YES → calls `agree` again; declining just keeps editing.
 
 *The revert:*
-- **`agreed → negotiating` revert feedback** — after ANY content write (a field, a section, or a money change in Surface 6) while the job was `agreed`, it drops back to `negotiating` and both must re-agree. Surface this so it never looks like a glitch.
+- **`agreed → negotiating` revert feedback** — after ANY content write (a field, a section, a schedule row, or a money change in Surface 6) while the job was `agreed`, it drops back to `negotiating` and both must re-agree. Surface this so it never looks like a glitch.
 
 *The change/event feed:*
 - newest-first, capped (about the last 50 events). It shows field changes (with old → new), reviews, section changes, money changes, agrees, and lifecycle events — the running history of the negotiation.
 
 **Data it binds:**
-- Reads `jobs.get` → `job`, `client`, `money { subtotal_cents, discount_cents, total_due_cents }`, `contract_fields [{ field_key, value, updated_by, pending_review_by, updated_at }]`, `contract_sections [{ section_key, position, title, body, is_edited, updated_by, pending_review_by, updated_at }]`, `events`, and `viewer.role`. (`client.*` supplies the identity-field defaults and the `client_email` projection value.)
+- Reads `jobs.get` → `job`, `client`, `money { subtotal_cents, discount_cents, total_due_cents }`, `contract_fields [{ field_key, value, updated_by, pending_review_by, updated_at }]`, `contract_sections [{ section_key, parent_key, position, title, body, is_edited, updated_by, pending_review_by, updated_at }]` (the 2-tier tree — `parent_key` null = top level; sibling order = position then section_key within a tier; compute the numbering), `agreement { last_content_change_at, admin_agreed_at, client_agreed_at, agreed }` (drives the done / still-done prompts), `events`, and `viewer.role`. (`client.*` supplies the identity-field defaults and the `client_email` projection value.)
 - Writes:
-  - **update-fields** — request `{ job_id, fields: [ { field_key, value } ] }`. Server sets `updated_by = caller`, flips `pending_review_by = other`, and appends one `field_changed` event per field. Rejects admin-only keys from a client (403) and projection/money keys from anyone (400); at `agreed` it accepts and returns `status: "negotiating"` (the revert); at `signing`+ it hard-rejects.
-  - **mark-reviewed** — request `{ job_id, fields: [field_key], sections: [section_key] }`. Clears `pending_review_by` only where it equals the caller; other-party or already-clear rows are silently skipped.
+  - **update-fields** — request `{ job_id, fields: [ { field_key, value, reasoning? } ] }`. Server sets `updated_by = caller`, flips `pending_review_by = other`, and appends one `field_changed` event per field (carrying `reasoning` when provided). `reasoning` is REQUIRED per entry when that row is flagged for the caller (a counter-edit) — missing → `422 reasoning_required`, whole batch rejected. Rejects admin-only keys from a client (403) and projection/money keys from anyone (400); at `agreed` it accepts and returns `status: "negotiating"` (the revert); at `signing`+ it hard-rejects (423).
+  - **review-change** — approve: `{ job_id, verb: "approve", fields: [field_key], sections: [section_key] }` → clears `pending_review_by` only where it equals the caller; other-party or already-clear rows are silently skipped. Reject: `{ job_id, verb: "reject", target: { kind: "field"|"section", key }, reasoning }` (one target per call; reasoning REQUIRED) → restores the pre-change state, flags the row back to its author, appends a `field_rejected`/`section_rejected` event (a content change — at `agreed` it reverts). Errors: `422 reasoning_required` · `409 no_rejectable_change` · `423 edit_locked`.
   - **agree** — request `{ job_id }` → success `{ ok, status: "agreed", agreed: true, agreed_at }` OR `{ ok, status: "negotiating", agreed: false, awaiting: "other_party" }`; rejected with `409 { error: "must_review_first", pending: { fields, sections } }` if the caller still holds flags.
-  - **add-section / update-section / delete-section** — the same flag/review/events mechanic as fields (either party; `pending_review_by` flips to the other; delete is a real row delete with no flag).
-- The money rows are read-only projections — changing them is the payment editor's `update` action (Surface 6), never this surface.
+  - **add-section / update-section / delete-section** — the same flag/review/events mechanic as fields (either party; `pending_review_by` flips to the other). Requests carry `parent_key`/`after_key` INTENT, never raw positions; `update-section` takes `reasoning` (required on a counter-edit); a parent delete cascades to its children (one `section_deleted` event with children snapshots, `deleted_child_keys` in the response; no blocking flag).
+- The money rows are read-only projections — changing them is the payment editor's `update` action (Surface 6), never this surface. The values modal writes through these same actions — it is a view, not a second write path.
 
 ---
 
@@ -240,13 +295,14 @@ This is the heart of the product. Build it with the most care.
 - **Empty-schedule** — total set, zero rows: valid during negotiation, not an error.
 - **Display order** — deposit first, then by `position`.
 - **Edit-lock** — the whole editor is editable in `{ draft, negotiating, agreed }` and read-only once the job is `signing` or beyond.
-- **`agreed → negotiating` revert** — a money edit while `agreed` reverts the job to `negotiating` (mirrors the negotiation form). Surface it.
+- **`agreed → negotiating` revert** — a money edit OR a schedule-row edit (upsert/delete) while `agreed` reverts the job to `negotiating` (mirrors the negotiation form). The schedule prints in the contract, so re-splitting or re-dating rows after agreement is a content change like any other — both parties must re-agree. Surface it.
+- **The values-modal cross-reference** — Surface 5's VALUES MODAL shows the money read-only pointing HERE, and (admin) surfaces the schedule rows for editing; those edits route through this editor's same actions (`update` / `upsert-payment` / `delete-payment`), never a parallel write path.
 - **Job cancellation** — a destructive/terminal confirm → the job becomes `cancelled`, showing the result (its `pending`/`requested` rows bulk-flip to `void`; `paid` rows are untouched).
 
 **Data it binds:**
 - **update** (money) — request `{ job_id, total_cents?, discount_cents? }` (at least one required, each independent, any order) → `{ job, schedule_summary }`.
-- **upsert-payment** — request `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` (`id` absent = create, present = edit; `position` is never client-supplied) → `{ payment, schedule_summary }`.
-- **delete-payment** — request `{ job_id, id }` → `{ ok, deleted_id, schedule_summary }`.
+- **upsert-payment** — request `{ job_id, id?, amount_cents, kind, milestone?, trigger_type, due_date? }` (`id` absent = create, present = edit; `position` is never client-supplied) → `{ payment, status, schedule_summary }` (`status` shows the revert if the job was `agreed`).
+- **delete-payment** — request `{ job_id, id }` → `{ ok, deleted_id, status, schedule_summary }`.
 - **cancel** — request `{ job_id }` → `{ ok, job_id, status: "cancelled" }`.
 - The meter binds `schedule_summary { total_cents, discount_cents, net_owed_cents, scheduled_cents, delta_cents, balanced, paid_cents, void_cents, row_count }` from `jobs.get`.
 
@@ -256,40 +312,43 @@ This is the heart of the product. Build it with the most care.
 
 **What it does.** The client's view of the SAME negotiation form as Surface 5, role-filtered to `viewer.role = 'client'`: they see only their own non-`draft` jobs, admin-only fields are read-only to them, money stays read-only, and the whole portal is gated behind a mandatory first-login password change.
 
-**What the user experiences.** On first login, while `must_change_password` is true, the client can reach ONLY their account (`me`) and the change-password screen — nothing else is navigable, and the server refuses every other action, until they set a new password. After they do, the client's session refreshes and the portal opens. Then they see their job(s) and the same field-by-field negotiation form: they fill or edit either-party fields, review the admin's flagged changes, add/edit/delete sections, and agree. The admin-only field (`contractor_legal_name`) and the money rows are read-only to them. They never see a `draft` job, and never another client's job.
+**What the user experiences.** On first login, while `must_change_password` is true, the client can reach ONLY their account (`me`) and the change-password screen — nothing else is navigable, and the server refuses every other action, until they set a new password. After they do, the client's session refreshes and the portal opens. Then they see their job list and the same negotiation surface as Surface 5, role-filtered — the 2-tier outline, the two doors, the approve/edit/reject review flow with required reasoning, and the done-making-edits framing all apply unchanged. **On first open of a negotiating contract, the values modal presents the important numbers first** — the terms, work start, and jurisdiction, tweakable before entering the contract; the money and payment schedule are read-only to the client; the modal is re-openable from a persistent "Terms & numbers" affordance. The admin-only field (`contractor_legal_name`), the money rows, and the schedule are read-only to them. They never see a `draft` job, and never another client's job.
 
 **States it must render:**
 - **The must-change-password first-login gate** — only the account view + the change-password screen are reachable; everything else is blocked. Make this feel like a clean, required first step, not a lockout error.
 - **Change-password form** → success → session refresh → portal unlocks.
-- **Tenant-filtered job list** — only the client's own non-`draft` jobs; empty when they have no open jobs yet.
+- **Tenant-filtered job list** — only the client's own non-`draft` jobs (from the `list` action); empty when they have no open jobs yet.
 - **The three viewer-relative field states**, derived from the client's `viewer.role` (a row flagged for the admin reads as *awaiting-their-review* to the client; a row flagged for the client reads as *needs-my-review*).
-- **Admin-only fields read-only + money rows read-only** — the client sees them but cannot edit them.
+- **The values modal, client variant** — first-open of a negotiating contract + re-opened; terms/dates editable (flagging the admin, reasoning required on counter-edits); money and schedule rows read-only.
+- **Admin-only fields read-only + money and schedule read-only** — the client sees them but cannot edit them.
+- **The directed review list + approve/edit/reject + "Are you still done making edits?"** — exactly as Surface 5, from the client's side.
 - **Agree / `must_review_first`** — exactly as Surface 5, from the client's side.
 - **A `cancelled` job** — visible to the client read-only, as a record.
 
 **Data it binds:**
 - **change-password** — request `{ new_password }` → `{ ok: true, must_change_password: false }`, after which the client MUST refresh their session (the flag lives in the auth token). The account read (`me`) is reachable during the gate.
-- Reads `jobs.get` with `viewer.role = 'client'` (the server excludes `draft` and other-tenant jobs).
-- Writes update-fields / mark-reviewed / agree / add-section / update-section / delete-section exactly as Surface 5, role-gated (admin-only keys → 403; projection/money keys → 400).
+- **list** — request `{}` → `{ jobs: [ { id, title, status, total_cents, updated_at } ] }` — the client's own non-`draft` jobs only (the server tenant-filters; the admin's variant of the same action returns all jobs with `client_id` per row).
+- Reads `jobs.get` with `viewer.role = 'client'` (the server excludes `draft` and other-tenant jobs), including the `agreement` block.
+- Writes update-fields / review-change / agree / add-section / update-section / delete-section exactly as Surface 5, role-gated (admin-only keys → 403; projection/money keys → 400).
 
 ---
 
 ### Surface 8 — Notification email templates (SYSTEM)
 
-**What it does.** The transactional HTML emails the platform sends. Three in Slice 1: the **invite** (on open-to-client), the **change-review notification** (when a field or section is flagged for the other party), and the **contract-agreed** email to the admin (when both parties agree). They share the platform's visual language and NEVER carry a password or credential.
+**What it does.** The transactional HTML emails the platform sends. Three in Slice 1: the **invite** (on open-to-client), the **change-review digest** (one per editing session — the out-of-app face of the directed review list), and the **contract-agreed** email to the admin (when both parties are done making edits). They share the platform's visual language and NEVER carry a password or credential.
 
-**What the user experiences.** The client receives an invite email — a link to log in and review/fill the contract, with no password inside. During negotiation, whichever party is now on the hook receives a "there's a change to review" email. When both parties have agreed, the admin receives a "ready for signing" email. Each is plain, robust HTML consistent with the app's look (design for broad email-client rendering — inline-safe, table-tolerant, no reliance on modern CSS that mail clients drop).
+**What the user experiences.** The client receives an invite email — a link to log in and review/fill the contract, with no password inside. During negotiation, when the other party's editing session ENDS, the party now on the hook receives ONE digest email — "there are updates to review" — listing every change from that session (each legible, old → new, with the author's `reasoning` line when present), deep-linking into the directed review list. One digest per editing session per party — never per keystroke, never per field, and a session with no content changes sends NOTHING. When both parties are done making edits, the admin receives a "ready to finalize" email. Each is plain, robust HTML consistent with the app's look (design for broad email-client rendering — inline-safe, table-tolerant, no reliance on modern CSS that mail clients drop).
 
 **States it must render:**
 - **Invite** (`template_key: "invite"`) — a login/review link, no password.
-- **Change-review notification** — a field/section was changed and is flagged for you. (Its `template_key` is not pinned in the seam yet — log it in § 9 if you need the exact string; design the template regardless.)
-- **Contract-agreed** (`template_key: "contract_agreed"`) — to the admin: both parties agreed, ready to activate signing.
+- **Change-review digest** (`template_key: "change_review"`) — the session's change list: per change, what changed (old → new) and the author's reasoning line when present; a deep link into the review list. Design for one change and for many.
+- **Contract-agreed** (`template_key: "contract_agreed"`) — to the admin: both parties are done making edits, ready to activate signing.
 - **The shared header / footer / visual language** across all three.
 - **The load-bearing rule, surfaced as a design constraint:** never a password or credential in any email.
 
 **Data it binds:**
 - Invite fires from open-to-client (`email: { to, template_key: "invite", message_id }`).
-- Change-review notifications fire from the flag-the-other-party step of update-fields / add-section / update-section / delete-section.
+- The change-review digest (`template_key: "change_review"`) fires at the END of a party's editing session (session close / idle timeout — see § 2's end-session behavior), covering all of that session's content changes; no changes → no email.
 - Contract-agreed fires from `agree` on the flip to `agreed` (`template_key: "contract_agreed"`).
 - Deliberate absence: `cancel` sends NO automated email (out-of-band by design).
 
@@ -301,7 +360,7 @@ Heads-up so a later slice doesn't surprise you: **Stripe's mounted checkout is c
 
 ## 8. The seam, in one paragraph
 
-The data contract is realized in `data.js`: the raw stored arrays (`clients`, `jobs`, `contract_fields`, `contract_sections`, `payments`, `events`) are the only state, and every field name in them matches the real `/api` responses line-for-line — so those arrays later swap for real responses without touching your markup. Four things are **computed, never stored**, and the mock computes them for you: **money** (`{ subtotal_cents, discount_cents, total_due_cents }` from `jobs.total_cents`/`discount_cents`), the **schedule balance** (`schedule_summary` from `payments[]` + `jobs`), the **viewer-relative field/section state** (`fieldViewerState(row, viewerRole)` from `pending_review_by` vs. the viewer), and the **agreement status** (from the `events` history — both parties' agrees postdating the last content change, with zero live pending flags). Do not hardcode-and-persist any of these; bind them from the computed helpers. For the exact request/response envelopes and the full field set, read `data-flow.md` and `contract-fields.catalog.md` — they are the authority on shapes; this brief is the authority on behavior and states.
+The data contract is realized in `data.js`: the raw stored arrays (`clients`, `jobs`, `contract_fields`, `contract_sections`, `payments`, `events`) are the only state, and every field name in them matches the real `/api` responses line-for-line — so those arrays later swap for real responses without touching your markup. Four things are **computed, never stored**, and the mock computes them for you: **money** (`{ subtotal_cents, discount_cents, total_due_cents }` from `jobs.total_cents`/`discount_cents`), the **schedule balance** (`schedule_summary` from `payments[]` + `jobs`), the **viewer-relative field/section state** (`fieldViewerState(row, viewerRole)` from `pending_review_by` vs. the viewer), and the **`agreement` block** (`{ last_content_change_at, admin_agreed_at, client_agreed_at, agreed }` from the `events` history — both parties' latest agrees postdating the last content change, with zero live pending flags; it drives the done / still-done prompts). Do not hardcode-and-persist any of these; bind them from the computed helpers. For the exact request/response envelopes and the full field set, read `data-flow.md` and `contract-fields.catalog.md` — they are the authority on shapes; this brief is the authority on behavior and states.
 
 ## 9. Reverse gaps
 
@@ -318,5 +377,5 @@ We (Claude Code) then dispose of every line in writing — folded into the backe
 Starter entries already visible from this packet, to show the shape (extend as you build):
 
 - **Contract form (Surface 5) · address autocomplete · RESOLVED — it's adopted** (it validates that a real legal address is given and removes the five-field typing burden). The provider/key is being set up on our side; design the single-lookup-input pattern with the structured fields beneath. Log anything the widget needs from the data contract that isn't there.
-- **Email templates (Surface 8) · a `template_key` for the change-review notification · the invite and contract-agreed emails have pinned keys (`"invite"`, `"contract_agreed"`) but the change-review one does not** — design the template regardless; we'll pin the key when we wire it.
-- **Section editor (Surface 5) · WEIGH-IN REQUESTED · the stored form of section bodies.** We are deciding how section prose is stored behind the seam, and the editor you design is that choice's main consumer, so your preference genuinely matters. The two candidates: **a markdown subset in a plain text column** (bodies are formatted prose; the simplest transport and the current lean) vs **structured blocks / JSON** (typed paragraph/list/token chunks; a heavier editor and renderer, but chunks move as chunks if the editing UX wants grouped or reorderable prose). Which makes the better editing experience for *formatted legal prose containing protected `{{tokens}}`*? Note your preference + reasoning as a line here. Invariants that hold either way, so they shouldn't sway the call: placeholders are protected atoms a user can't half-delete; every negotiated VALUE (dates, money, milestones, terms) lives as structured data OUTSIDE the prose; and final rendering into a properly numbered legal contract happens on our side.
+- **Email templates (Surface 8) · a `template_key` for the change-review digest · RESOLVED — pinned as `"change_review"`.** All three Slice-1 template keys are now pinned in the seam: `"invite"` · `"change_review"` · `"contract_agreed"`.
+- **Section editor (Surface 5) · stored form of section bodies · RESOLVED — the ask is withdrawn (2026-07-28).** The markdown-subset text column stands, because document STRUCTURE now lives in the section ROWS themselves (the 2-tier `parent_key` tree): the structured-blocks candidate's payoff — chunks that move as chunks — is delivered by rows, so bodies stay short formatted prose with protected tokens, and final rendering composes the numbered body programmatically on our side. No weigh-in needed; design the editor for formatted-prose-with-protected-tokens as Surface 5 describes.
