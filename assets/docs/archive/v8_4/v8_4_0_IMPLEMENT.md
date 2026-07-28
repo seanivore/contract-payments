@@ -5257,28 +5257,44 @@ C2=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.cha
 ```
 (Setup for W4, run first with the V1/V2 idiom: create-client `sean+s1p14@august.style` → create-job → open-to-client → record `VERIFY_JOB14` via UPSERT. `project_scope` must be an admin-writable stored key per the Phase 1.0 catalog — substitute any stored-class key if it differs at fold.)
 
-**W5 — the cron path (beaconless death).** Make one edit, do NOT beacon, age the event past the idle gate by DB-poke, then drive the cron by hand (works on the preview — the CRON gate is just the header):
+**W5 — the cron path (beaconless death).** Make one edit, do NOT beacon, age the event past the idle gate by DB-poke, then drive the cron by hand (works on the preview — the CRON gate is just the header).
+
+**Run this on its own disposable job, NOT on `VERIFY_JOB14`.** W4 ends by beaconing that job, which stamps its `client_last_notified_at` to roughly now. The sweep selects unnotified changes with `created_at > <that stamp>`, so an event aged to `now-40m` is *older* than the stamp, matches nothing, and W5 fails — unless it happens to run more than forty minutes after W4. A step that passes or fails on wall-clock distance from the previous step is not a verification; it is a coin flip that reads as a product bug the first time it lands. A fresh job has both notify columns null, so the age gate is the only thing being tested and step order is the only ordering that matters.
+
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 JWT=$(grep -m1 '^VERIFY_JWT=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-JOB=$(grep -m1 '^VERIFY_JOB14=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+CUS=$(grep -m1 '^VERIFY_CUS=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 CRON=$(grep -m1 '^PREVIEW_CRON_SECRET=' .env.reference | cut -d= -f2-); \
-curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" \
-  -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
-  -d "{\"job_id\":\"$JOB\",\"fields\":[{\"field_key\":\"project_scope\",\"value\":\"beaconless edit\"}]}" -o /dev/null; \
-EV=$(curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$JOB&type=eq.field_changed&order=created_at.desc&limit=1&select=id" \
+B="https://dev.contract.august.style"; H="Content-Type: application/json"; A="Authorization: Bearer $JWT"; \
+[ -n "$JWT" ] && [ -n "$CUS" ] && [ -n "$CRON" ] || { echo "W5 FAIL: missing JWT/CUS/CRON"; exit 1; }; \
+SJOB=$(curl -s -X POST "$B/api/jobs?_action=create" -H "$A" -H "$H" \
+  -d "{\"client_id\":\"$CUS\",\"title\":\"W5 beaconless sweep probe\"}" | jq -r '.job.id'); \
+[ -n "$SJOB" ] && [ "$SJOB" != null ] || { echo "W5 FAIL: no job minted"; exit 1; }; \
+printf 'VERIFY_JOB_W5=%s\n' "$SJOB" >> .gate-scratch; \
+curl -s -X POST "$B/api/jobs?_action=open-to-client" -H "$A" -H "$H" -d "{\"job_id\":\"$SJOB\"}" -o /dev/null; \
+curl -s -X POST "$B/api/jobs?_action=update-fields" -H "$A" -H "$H" \
+  -d "{\"job_id\":\"$SJOB\",\"fields\":[{\"field_key\":\"project_scope\",\"value\":\"beaconless edit\"}]}" -o /dev/null; \
+EV=$(curl -s "$SUPABASE_URL/rest/v1/events?job_id=eq.$SJOB&type=eq.field_changed&order=created_at.desc&limit=1&select=id" \
   -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq -r '.[0].id'); \
-[ -n "$EV" ] && [ "$EV" != null ] || { echo "no event — STOP"; exit 1; }; \
+[ -n "$EV" ] && [ "$EV" != null ] || { echo "W5 FAIL: no event to age"; exit 1; }; \
 curl -s -X PATCH "$SUPABASE_URL/rest/v1/events?id=eq.$EV" -H "apikey: $SK" \
-  -H "Authorization: Bearer $SK" -H "Content-Type: application/json" \
+  -H "Authorization: Bearer $SK" -H "$H" \
   -d "{\"created_at\":\"$(date -u -v-40M '+%Y-%m-%dT%H:%M:%SZ')\"}" -o /dev/null; \
-curl -s "https://dev.contract.august.style/api/health" -H "Authorization: Bearer $CRON" \
-  | jq -e '.ok == true and .digests.sent >= 1' \
-&& curl -s "https://dev.contract.august.style/api/health" -H "Authorization: Bearer $CRON" \
-  | jq -e '.digests.sent == 0' && echo "W5 PASS (second sweep sent nothing — stamp advanced)"
+curl -s "$B/api/health" -H "Authorization: Bearer $CRON" | jq -e '.ok == true' >/dev/null \
+  || { echo "W5 FAIL: sweep did not return ok"; exit 1; }; \
+N1=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$SJOB&template_key=eq.change_review&select=id" \
+  -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length'); \
+[ "$N1" = "1" ] || { echo "W5 FAIL: expected ONE swept digest for the aged beaconless session, got $N1"; exit 1; }; \
+curl -s "$B/api/health" -H "Authorization: Bearer $CRON" -o /dev/null; \
+N2=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$SJOB&template_key=eq.change_review&select=id" \
+  -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length'); \
+[ "$N2" = "1" ] || { echo "W5 FAIL: a second sweep re-sent — the stamp did not advance (got $N2)"; exit 1; }; \
+curl -s -X POST "$B/api/jobs?_action=cancel" -H "$A" -H "$H" -d "{\"job_id\":\"$SJOB\"}" -o /dev/null; \
+echo "W5 PASS (one swept digest; second sweep silent — stamp advanced)"
 ```
-(`date -v-40M` is the macOS form — this runs on Sean's machine like every other verification. The poke ages the event past `SESSION_IDLE_MINUTES=30`.)
+(`date -u -v-40M` is the macOS form — this runs on Sean's machine like every other verification; 40 minutes clears `SESSION_IDLE_MINUTES = 30` with margin. The count is scoped to `job_id`, so other jobs in the shared preview database cannot make it pass or fail. The probe job is cancelled in-step and its id recorded to `.gate-scratch`.)
 
 **W6 — rewrite retirement (+ the one E8 survivor).** `curl -s -o /dev/null -w '%{http_code}' https://dev.contract.august.style/api/auth/me` → **404** (pretty path gone); the same GET as `POST /api/auth?_action=me` with the V1 JWT → 200; `curl -s -o /dev/null -w '%{http_code}' https://dev.contract.august.style/api/google/callback` → NOT 404 (the E8 rewrite resolves — the handler's own auth answers, not the router).
 
