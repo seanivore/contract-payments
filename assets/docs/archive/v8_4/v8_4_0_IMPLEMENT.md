@@ -73,6 +73,16 @@ Every decision in this build — including whether a question even needs to go t
 12. **Vercel**: Hobby project `contract-payments`; `dev`→preview, `main`→production; env seeded across all three scopes at setup, **each scope correct from the start — production = live Stripe keys, preview+development = test keys** (`~/.agents/protocol/GIT_AND_DEPLOY.md § Environment keys`); gitignored `.env.reference` records every secret under a scope-prefixed, never-repeating name (a RECORD, not a machine grep-source); `?_action=` rewrite consolidation; preview protection OFF (standing); no git/GitHub automations.
 13. **Cancellation semantics** (Sean 2026-07-20): job cancellation is admin-only, allowed from any state EXCEPT `complete` (including after signing), and is terminal — it bulk-flips every `pending`/`requested` `payment_request` to `void` while never touching `paid` rows (ledger). A single `payment_request` can also be voided on its own (Slice 3), from `pending`/`requested` only. Cancellation sends NO automated email (out-of-band, deliberate).
 
+### Decision-tag key
+
+Short tags appear beside some decisions below as provenance — who settled it and when. **Nothing depends on resolving them**: the decision itself is always stated in full at the point of use, and the documents that originally held these cards are sealed in `../v8_3/`. The key exists so a reader never has to wonder whether a tag hides a constraint they were not given.
+
+**`E<n>` — Sean's decision cards, answered 2026-07-28.** E1 schedule edits are content changes and revert `agreed` like any other · E3 the payment-schedule line format, confirmed · E5 the free-adjustment window starts at **30 days** · E6 the static frame approved, dropping the "or kon" nickname, with document numbers becoming `CONTRACT-<stem>` / `INVOICE-<stem>-<n>` · E7 keep the deliverables cross-reference sentence · E8 keep the single `/api/google/callback` rewrite through the rewrite retirement · E9 digests are beacon-driven through dev, and at go-live the sweep rides the EXISTING daily keep-alive cron — no new infrastructure, no `main` push during dev, and the no-changes-means-no-email invariant is load-bearing UX.
+
+**`D-<n>` — design-pass decisions, same date.** D-1 `422 invalid_parent` · D-2 `422 reasoning_required` · D-3 `409 no_rejectable_change` · D-4 `revision_window_hours` joins the terms set · D-5 a reject restores from the OLDEST event of the pending run, not the newest edit's prior value · D-6 no in-band signature rejection in the minimal Slice-2 cut — the client re-signs after out-of-band contact · D-7 `mark-reviewed` retires in favour of `review-change` with two verbs · D-8 the values modal opens for a client on first view, triggered by "this viewer has authored zero events on this job", and stays re-openable.
+
+**`NV-<n>`** are needs-verify probes, listed with their live checkpoints in § Execution-time verifies. The templates addendum carries its own `Templates NV` series and its own `P`/`U` pin tags, each explained where it appears.
+
 ---
 
 ## Roadmap (coarse direction — NOT a build queue)
