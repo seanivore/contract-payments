@@ -176,9 +176,19 @@ cancelled — admin-only, from any state except complete (including after signin
 
 **This section is the canonical repository of described behaviour** — how each surface works AND how it feels, in Sean's own words where he has written them. `GOALS.md` keeps the distilled *why*; this keeps the *how it behaves*. Every distillation downstream (a build guide, a CD packet, a design handoff) **harvests from this section and never thins it**. No surface is ever called "unscoped" or "data-free" until this section has been searched for prose about it.
 
-### Negotiation parity — everything in a contract is negotiable (Sean, 2026-07-29)
+### Negotiation parity — ALL VARIABLES ARE UP FOR NEGOTIATION (Sean, 2026-07-29)
+
+**"All variables are up for negotiation" is the rule's canonical name** — Sean's own standing phrase, said repeatedly and unchanged since the model was first described. Any narrowing of it in a downstream document is drift, not a decision.
 
 > "There ain't nothing in a contract that isn't negotiable. They could change the cost and then add some other stipulation that makes sense for their cost change. The point is that when I see the notification and I can look at the diff of the change and approve or reject, always with commentary if rejected or changed. We should probably enforce commentary to be included for any changes. Anything in the negotiation phase is up for being changed by either party and it doesn't stop until both say 'APPROVED' and stop making changes."
+
+**The loop, in his words** (2026-07-29, on being shown that the guide had narrowed this to admin-only money):
+
+> "A APPROVE. but then they make changes, I see them and accept. then approve again. they make changes again, i reject and add feedback. — if they need to email at that point then they email NBD"
+
+Read that as the whole state machine: **approve → the other party changes → review and accept → approve again → they change again → reject with feedback → …** and it simply repeats until neither party changes anything after their last approval. There is no round limit, no escalation path, and no special case at the end — the agree predicate already encodes exactly this (both approvals postdate the last content change, zero live flags).
+
+**Scope boundary, settled by the same sentence: the platform hosts CHANGES, VERDICTS and REASONING — not discussion.** "If they need to email at that point then they email, NBD." There is no comment thread, no reply-to-a-reason, no in-app messaging, and none should be designed. Reasoning is a note attached to a change or a rejection, and when a human conversation is needed the humans use email — which the inbound-mail architecture already captures against the job. **Do not read the absence of a discussion surface as a gap; it is a decision.**
 
 This is a **settlement, not a new feature** — the lifecycle diagram above has said "both parties edit contract_fields/sections/**money**" since the model was locked. It resolves a live contradiction: the Slice-1 build guide's §1.3 had money and the payment schedule as admin-only writes with no per-change review, which is now superseded.
 
@@ -187,7 +197,7 @@ What the parity rule means, surface by surface:
 - **Every negotiable thing behaves the same way.** Contract fields, contract sections, the money block (total, discount) and the payment schedule (milestones, amounts, dates) are ONE class: either party may change any of them during `negotiating`, each change flags the other party for review, and each flagged change is answered per-change — approve, counter-edit, or reject.
 - **A change can be a package.** A client may lower the cost *and* add a stipulation that justifies it. The reviewer sees them together in the notification, as a diff, and answers them together. The design must not force the two halves through separate review lanes.
 - **The reviewer sees a diff, not a fact.** "What changed, from what, to what, and why" is the unit of review — for money exactly as for a clause.
-- **Commentary rides every change, not just counter-edits and rejects.** *(Derived refinement, needs Sean's confirm: this should apply from `negotiating` onward, not in `draft` — a `draft` job has no counterparty reading, so requiring a reason on the admin's first authoring pass is friction with no reader. Seeded values are not changes.)*
+- **Commentary rides every change, not just counter-edits and rejects.** *(Working assumption, cheap to flip: it applies from `negotiating` onward, not in `draft`. A `draft` job has no counterparty — nobody would ever read a reason written there — and seeded values are not changes at all. Flagged for Sean's confirm but not blocking; if he wants it in `draft` too, it is one predicate.)*
 - **It ends only by mutual exhaustion.** Agreement is "both parties said APPROVED and neither has changed anything since" — which is exactly the existing agree predicate (both agrees postdate the last content change, zero live flags). The ninth transition is the same rule seen from the other side.
 
 ### The Profile surface — both roles, one shape (Sean, 2026-07-29)
