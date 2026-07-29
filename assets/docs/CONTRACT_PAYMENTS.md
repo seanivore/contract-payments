@@ -190,7 +190,17 @@ Read that as the whole state machine: **approve → the other party changes → 
 
 **Scope boundary, settled by the same sentence: the platform hosts CHANGES, VERDICTS and REASONING — not discussion.** "If they need to email at that point then they email, NBD." There is no comment thread, no reply-to-a-reason, no in-app messaging, and none should be designed. Reasoning is a note attached to a change or a rejection, and when a human conversation is needed the humans use email — which the inbound-mail architecture already captures against the job. **Do not read the absence of a discussion surface as a gap; it is a decision.**
 
+> "We talk on phone, I say no, they go on site and hit APPROVE, boom done." *(Sean, 2026-07-29)*
+
+**Therefore APPROVE IS A BARE CLICK — it must never require commentary.** The resolution of a disagreement routinely happens entirely off-platform, and the *only* thing that comes back is one party accepting what is already on screen. Requiring a note there would force someone to type "as discussed" to record an agreement they already reached, which is friction charged for nothing. The commentary rule attaches to **changes and rejections only** — the two acts that create work for the other party. Approving creates none. This is the single most important asymmetry in the review UI: **reject and change open a required field; approve does not.**
+
 This is a **settlement, not a new feature** — the lifecycle diagram above has said "both parties edit contract_fields/sections/**money**" since the model was locked. It resolves a live contradiction: the Slice-1 build guide's §1.3 had money and the payment schedule as admin-only writes with no per-change review, which is now superseded.
+
+> "That is exactly why we made every section editable — every word, every variable in every section." *(Sean, 2026-07-29)*
+
+**This is the design's through-line, and it explains a choice that otherwise looks like over-engineering.** The 24-row prefab section library is a **starting point, never a template with fixed language**: every section body is free text either party may rewrite word by word, and every `{{variable}}` inside those bodies is a contract field either party may change. That is the whole reason the library is stored as editable rows rather than rendered from a locked document — a contract you can only accept or decline is not a negotiation, and the phone call in the paragraph above has to be reflectable on the site afterwards, in the actual words.
+
+Two consequences a builder must not "simplify" away: **no section is protected**, including the ones that read like boilerplate (governing law, entire agreement) — Sean's phrase is *every* section; and **no contract field is admin-only by default** — the catalog's `edit` column is a real per-field decision, not a convenience, and any key marked `admin-only` needs a stated reason that survives this rule.
 
 What the parity rule means, surface by surface:
 
