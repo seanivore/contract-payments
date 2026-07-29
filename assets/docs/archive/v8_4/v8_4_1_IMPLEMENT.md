@@ -2390,36 +2390,41 @@ Pure git: `git revert` the phase's commits (or reset the range on `dev` before p
 - **`node --experimental-strip-types` availability** on the local Node v22 (≥22.6 required) for Verification step 4 — if absent, steps 1–3 stand alone and the behavioral checks defer to Phase 1.6's curl gate.
 ---
 
-### Phase 1.1 — `api/auth.ts` (client accounts + the password lifecycle)
+### Phase 1.1 — `api/auth.ts` (client accounts, onboarding & account self-service)
 
-Extends the shipped `api/auth.ts` (`me` only) to the full Slice-1 surface: `create-client` · `list-clients` · `get-client` · `change-password` · `reset-client-password`. The seam is `packet/data-flow.md` § "Client accounts — `/api/auth`" — every envelope below matches it line-for-line. Depends on Phase 1.0 having landed (`api/_lib/ids.ts` for `mintId`; the shipped `api/_lib/supa.ts` `serviceClient`/`requireUser` are consumed as-is). No migration, no email sends (the invite email is `open-to-client`, Phase 1.2; credential delivery is out-of-band per locked decision 3 — **no platform email ever carries a credential**), no new env (STRIPE_SECRET_KEY is already seeded in all three scopes, test keys in preview/development).
+Extends the shipped `api/auth.ts` (`me` only) to the full Slice-1 surface — **twelve actions**: `me` · `create-client` · `list-clients` · `get-client` · `resend-setup-link` · `send-password-reset` · `redeem-setup` · `complete-setup` · `update-account` · `request-password-reset` · `redeem-password-reset` · `end-session`. The seam is `packet/data-flow.md` § "Client accounts — `/api/auth`" — every envelope below matches it line-for-line. Depends on Phase 1.0 having landed (`ids.ts`'s `mintId`/`isPkCollision`; `auth-tokens.ts`'s mint/hash/surname helpers and TTL constants; `email.ts`'s `sendEmail` + `requestBaseUrl` and the five auth-flow templates; `supa.ts`'s renamed `setup_required` gate). No new env in this phase.
 
-**Phase 1.0 seam consumption:** `mintId(prefix): string` — synchronous, returns `<prefix>_<14-char Crockford body>` per the skeleton contract. The admin-only actions gate through **Phase 1.0's authored `requireAdmin(req)`** (result-object form: `{ ok: true, user } | GateFail` — the handler serializes a `GateFail` verbatim). `requireAdmin` internally runs the PINNED ordering: `401 unauthorized` → `403 password_change_required` (the blanket pre-gate) → `403 admin_only`. The two flag-exempt actions (`me`, `change-password`) compose the shipped `requireUser` directly — they need per-action exemption BEFORE any role gate, which is exactly what requireAdmin must not grant; the role-AGNOSTIC `end-session` (either role — Phase 1.4.e authors it) also composes `requireUser` + the flag gate inline, because neither role helper fits a both-roles action.
+**Two structural changes from v8.4.1, both from design pass v8.4.2 — read them before the code:**
 
-**Stripe — verified against live docs 2026-07-24** (docs.stripe.com/api/customers/create, /api/customers/delete, stripe-node README + wiki "Passing Options"):
-- `customers.create` accepts `name`, `email`, `phone`, `description`, `metadata`, `address{line1, line2, city, state, postal_code, country}` — ALL optional (address required only for tax calculation, which we don't do). Current under stripe-node v22 / API `2026-06-24.dahlia` (landmine 2); construct `new Stripe(key)` bare so the SDK's pinned API version rules — never hand-pin `apiVersion`.
-- Idempotency key rides the **second argument** request-options object: `customers.create({...}, { idempotencyKey: '...' })`.
-- Delete is **`customers.del(id)`** (not `.delete`), returns `{ id, object: 'customer', deleted: true }`; deletion is permanent but the customer stays retrievable for history.
-- stripe-node does **1 automatic network reattempt** by default for safe-to-retry failures and auto-adds idempotency keys to those retries — our explicit per-create key is belt-and-braces on top.
-- ⚠️ Namespace collision to keep straight everywhere: OUR `clients.id` is `cus_<14 Crockford>` (from `mintId('cus')`, locked decision 11) and STRIPE's customer id is also `cus_…` — two unrelated namespaces. `clients.id` is ours; `clients.stripe_customer_id` is Stripe's. Never compare across them.
+- **Stripe is GONE from this file.** No `import Stripe`, no `stripeClient()` lazy singleton, no `customers.create`, no `STRIPE_SECRET_KEY` read, and — the consequence that matters — **no step-3 compensation branch**. The one Customer per client is created at the `agree` flip by `ensureStripeCustomer` (§1.2.6, N15). `clients.stripe_customer_id` comes back `null` from `create-client` and that is **normal**, not a half-created row.
+- **This phase now SENDS email** (it did not before). Four of the five auth-flow templates are emitted here — `client_setup`, `setup_complete`, `password_reset`, `client_setup_alert`; the fifth (`client_setup_reminder`) belongs to the cadence sweep (§1.4.e). Every send goes through `api/_lib/email.ts`, so the standing BCC to `ADMIN_NOTIFY_EMAIL`, the `email_log` row, and `sendEmail`-never-throws all apply unchanged. **No Supabase-platform mailer is ever enabled** — `auth.admin.generateLink()` *generates and does not send*, which is the whole reason the zero-platform-mailer posture survives an auth-flow build.
 
-**Temp-password minting spec** (used by `create-client` and `reset-client-password`; this phase owns it):
-- **Length/format**: 16 characters in four hyphen-separated groups of four (`hxk3-Trqm-8Wfp-2Vzs`, 19 chars total) — chunked for one-time human reading/typing; hyphens are ordinary password characters to GoTrue.
-- **Charset**: 54-character alphabet — digits `23456789` + lowercase `abcdefghjkmnpqrstuvwxyz` + uppercase `ABCDEFGHJKMNPQRSTUVWXYZ` (removed: `0`, `1`, and `i/l/o` in both cases — every glyph pair that fails a read-aloud or squint test). Not the Crockford ID alphabet: ids optimize for machine-parseable compactness, this optimizes for error-free one-time transcription.
-- **Entropy source**: `randomInt` from `node:crypto` — CSPRNG-backed and unbiased by construction (no modulo-bias hand-rolling). 16 × log2(54) ≈ **92 bits**.
-- **Why this shape**: the client types it exactly once (first login, then the forced change screen), often read to them by Sean from the one-time admin reveal — so the design goal is zero transcription failures, with entropy far beyond the online-guessing threat (GoTrue rate-limits sign-in attempts anyway). It is returned in the API response ONCE, never stored by us (only GoTrue's hash exists), never logged, never emailed. Lost temp password = run `reset-client-password` again.
+**Phase 1.0 seam consumption:** `mintId(prefix): string` — synchronous, `<prefix>_<14-char Crockford body>`. `mintAuthToken()` / `hashAuthToken(t)` / `mintUnusablePassword()` / `normaliseSurname(s)` / `surnameMatches(name, submitted)` / `tokenExpiry(days)` and the constants `SETUP_TOKEN_TTL_DAYS` (12) · `RESET_TOKEN_TTL_DAYS` (7) · `SETUP_SURNAME_MAX_ATTEMPTS` (5) · `RESET_REISSUE_THROTTLE_MINUTES` (15) come from `auth-tokens.ts` (§1.0.9) — **this file never re-derives a TTL or a hash**. The admin-only actions gate through Phase 1.0's authored `requireAdmin(req)` (result-object form: `{ ok: true, user } | GateFail` — the handler serializes a `GateFail` verbatim), which runs the PINNED ordering `401 unauthorized` → `403 setup_required` (blanket pre-gate) → `403 admin_only`.
 
-**The `create-client` compensation order (the pinned skeleton's transaction story — LAW).** The cross-system sequence cannot be a transaction (Supabase Auth → Postgres → Stripe), so its order and failure paths are pinned: **step 1** `auth.admin.createUser` → **step 2** `clients` row insert → **step 3** Stripe Customer create + `stripe_customer_id` write-back. A step-2 failure deletes the auth user; a step-3 failure (including the write-back) best-effort-deletes the Stripe customer, then deletes the clients row, **then** the auth user. The row-before-user order inside compensation is load-bearing: `clients.auth_user_id references auth.users(id) on delete restrict`, so deleting the auth user while its clients row exists is refused by the FK — reversed order would strand both. Net effect: the unique email (GoTrue AND `clients.email`) is never orphan-locked and a retry is always clean. The one residue this cannot prevent — a Stripe create whose HTTP response was lost (customer exists, we never learned its id) — is caught by the **residual-orphan probe** below; that is also why the idempotency key is scoped to our minted `cus_` id rather than the email (an email-scoped key would 409 `idempotency_error` on a clean retry, because the retry's re-minted `metadata.client_id` changes the payload under the same key).
+**The token layer is NOT re-specified here.** `api/_lib/auth-tokens.ts` (§1.0.9) owns the mint, the hash, the TTLs and the surname matcher, and the migration (§1.2.0) owns the columns and the two partial unique indexes. What this phase owns is the *use*: when a token is issued, when it is burned, and what each failure returns.
 
-**The `must_change_password` gate ordering (pinned here, applies to every gated function):** the flag check is a blanket pre-gate that runs BEFORE the role gate — a flagged client calling anything except `me`/`change-password` gets `403 password_change_required` even on admin-only actions (the canonical table's "anything except `me`/`change-password`" is read literally; it is also the more actionable signal — the UI routes to the change screen). Phase 1.2's `jobs.ts` must keep the same ordering (its client path gets this via `requireClient`; its admin-only actions hit by a flagged client need the same pre-gate).
+**The `create-client` compensation order — now TWO steps (the pinned skeleton's transaction story).** The cross-system sequence is Supabase Auth → Postgres, and it cannot be a transaction, so its order and failure paths are pinned: **step 1** `auth.admin.createUser` with `mintUnusablePassword()` → **step 2** the `clients` row insert, **carrying the setup-token hash and its expiry in the SAME insert**, so a created client always has a live token and a `clients` row can never exist without one. A step-2 failure deletes the auth user, so the unique email (GoTrue *and* `clients.email`) is never orphan-locked and a retry is always clean. **There is no step 3**: Stripe moved to the `agree` flip (N15), which deletes the plan's most complex failure path — no cross-system compensation, no Stripe residue class, no lost-response orphan. The row-before-user rule still governs any future compensation that deletes both: `clients.auth_user_id references auth.users(id) on delete restrict`, so deleting the auth user while its row exists is refused by the FK.
+
+**The `setup_required` gate ordering (pinned here, applies to every gated function):** the claim check is a blanket pre-gate that runs BEFORE the role gate — a gated client calling anything except `me`/`complete-setup` gets `403 setup_required` even on admin-only actions (it is the more actionable signal — the UI routes to the setup screen). The **three unauthenticated actions** (`redeem-setup`, `request-password-reset`, `redeem-password-reset`) are dispatched *before* any gate and never reach one; they are the only unauthenticated writes in the system and each is scoped to the minimum a token or an email can reach. Phase 1.2's `jobs.ts` keeps the same ordering.
 
 **`api/auth.ts` — the complete new file content** (replaces the shipped 11-line file; the `me` behavior is preserved, including its GET reachability — the Slice-0 shell fetches it as GET):
 
 ```ts
-import { randomInt } from 'node:crypto';
-import Stripe from 'stripe';
-import { requireUser, requireAdmin, serviceClient } from './_lib/supa.js';
+import {
+  requireUser, requireAdmin, serviceClient,
+  type AuthedUser, type ClientRow
+} from './_lib/supa.js';
 import { mintId, isPkCollision } from './_lib/ids.js';
+import {
+  mintAuthToken, hashAuthToken, mintUnusablePassword, surnameMatches, tokenExpiry,
+  SETUP_TOKEN_TTL_DAYS, RESET_TOKEN_TTL_DAYS, SETUP_SURNAME_MAX_ATTEMPTS,
+  RESET_REISSUE_THROTTLE_MINUTES
+} from './_lib/auth-tokens.js';
+import { sendEmail, requestBaseUrl, ADMIN_NOTIFY_EMAIL } from './_lib/email.js';
+import { clientSetupEmail } from './_lib/emails/client-setup.js';
+import { setupCompleteEmail } from './_lib/emails/setup-complete.js';
+import { passwordResetEmail } from './_lib/emails/password-reset.js';
+import { clientSetupAlertEmail, type SetupAlertReason } from './_lib/emails/client-setup-alert.js';
 // Phase 1.4 adds: import { runDigestSweep } from './_lib/digest.js';   (the end-session beacon, §1.4.e)
 
 // ---------- shared helpers ----------
@@ -2430,52 +2435,159 @@ function fail(res: any, status: number, code: string, extra: Record<string, unkn
   return res.status(status).json({ error: code, ...extra });
 }
 
-// Lazy Stripe client (mirrors serviceClient(): env read at call time, not import time).
-// No apiVersion passed — stripe-node v22 pins 2026-06-24.dahlia itself (landmine 2).
-let _stripe: Stripe | null = null;
-function stripeClient(): Stripe {
-  if (!_stripe) _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
-  return _stripe;
-}
-
 // Trimmed non-empty string or null (all optional profile inputs normalize through this).
 function str(v: unknown): string | null {
   return typeof v === 'string' && v.trim() !== '' ? v.trim() : null;
 }
 
-// Temp-password mint: 4x4 groups from a 54-char no-lookalike alphabet (0,1,i/I,l/L,o/O removed),
-// node:crypto randomInt (CSPRNG, unbiased) — ~92 bits. Returned once, never stored/logged/emailed.
-const TEMP_PW_ALPHABET = '23456789abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ';
-function mintTempPassword(): string {
-  const group = () =>
-    Array.from({ length: 4 }, () => TEMP_PW_ALPHABET[randomInt(TEMP_PW_ALPHABET.length)]).join('');
-  return [group(), group(), group(), group()].join('-');
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const MIN_PASSWORD_LEN = 12;          // matches the shipped Slice-0 form minlength — ONE number, both ends
+const ADDRESS_KEYS = ['line1', 'city', 'state', 'postal_code', 'country'] as const;
+
+// The columns the console and the setup screen read. Explicit pick-list, never select *
+// passthrough — the same opt-in discipline JOB_KEYS follows, so a future admin-internal
+// column cannot leak by being added to the table.
+const CLIENT_KEYS = [
+  'id', 'name', 'business', 'title', 'email', 'phone', 'address', 'ein',
+  'stripe_customer_id', 'created_at', 'updated_at'
+] as const;
+
+function pickClient(row: any): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const k of CLIENT_KEYS) out[k] = row?.[k] ?? null;
+  return out;
 }
 
-const ADDRESS_KEYS = ['line1', 'city', 'state', 'postal_code', 'country'] as const;
+// Strict address parse: a typo'd key ('postcode') must not silently vanish — the
+// identity seed (§1.2) reads these. Returns a GateFail-shaped message on any miss.
+function parseAddress(v: unknown): { ok: true; address: Record<string, string | null> | null } | { ok: false; message: string } {
+  if (v == null) return { ok: true, address: null };
+  if (typeof v !== 'object' || Array.isArray(v)) return { ok: false, message: 'address must be an object' };
+  const a = v as Record<string, unknown>;
+  for (const k of Object.keys(a)) {
+    if (!(ADDRESS_KEYS as readonly string[]).includes(k)) return { ok: false, message: `unknown address key: ${k}` };
+  }
+  const address: Record<string, string | null> = {};
+  for (const k of ADDRESS_KEYS) address[k] = str(a[k]);
+  return { ok: true, address };
+}
+
+// ONBOARDING STATE IS COMPUTED, NEVER STORED (N14) — the same discipline the viewer-relative
+// field state and the agreement block already follow. Evaluated top-down; the first match wins.
+// email_delivery is kept SEPARATE on purpose: onboarding progress and deliverability are
+// different questions, and one enum carrying both would make a completed-then-bounced client
+// look fine.
+type OnboardingState = 'completed' | 'expired' | 'reminded' | 'invited' | 'not_started';
+function onboardingStateOf(c: any, now = Date.now()): OnboardingState {
+  if (c.setup_completed_at) return 'completed';
+  if (c.setup_token_expires_at && Date.parse(c.setup_token_expires_at) <= now) return 'expired';
+  if (c.setup_reminder_sent_at) return 'reminded';
+  if (c.setup_token_hash) return 'invited';
+  return 'not_started';
+}
+function emailDeliveryOf(c: any): 'ok' | 'bounced' {
+  return c.email_bounce_at ? 'bounced' : 'ok';
+}
+
+// The setup/reset URLs. requestBaseUrl keeps preview and production correct with zero
+// code change (landmine 16). The token rides ?t= and the page strips it on first paint.
+function setupUrl(req: any, token: string): string { return `${requestBaseUrl(req)}/setup?t=${token}`; }
+function resetUrl(req: any, token: string): string { return `${requestBaseUrl(req)}/reset?t=${token}`; }
+
+// '%B %d, %Y' in UTC — the templates render whatever they are handed; the formatting lives here.
+function expiresHuman(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+// Admin-facing onboarding exception notice. Fire-and-forget by construction: sendEmail
+// never throws, and no caller's outcome depends on it.
+async function alertAdmin(reason: SetupAlertReason, client: any, detail: string | null, req: any) {
+  const t = clientSetupAlertEmail({
+    reason, client_name: client.name, client_email: client.email,
+    detail, console_url: `${requestBaseUrl(req)}/`
+  });
+  await sendEmail({
+    to: ADMIN_NOTIFY_EMAIL, subject: t.subject, html: t.html, text: t.text,
+    template_key: 'client_setup_alert', client_id: client.id
+  });
+}
+
+// Mints a setup token, writes hash+expiry, NULLS BOTH CADENCE STAMPS and re-arms the
+// attempt counter. One home for "issue a setup token", used by create-client,
+// resend-setup-link and open-to-client's N10 branch. Clearing the stamps is
+// load-bearing: a fresh cadence must never inherit a spent stamp (N11 guarantee 2).
+async function issueSetupToken(supa: any, clientId: string): Promise<{ token: string; expires_at: string } | null> {
+  const token = mintAuthToken();
+  const expires_at = tokenExpiry(SETUP_TOKEN_TTL_DAYS);
+  const { error } = await supa.from('clients').update({
+    setup_token_hash: hashAuthToken(token),
+    setup_token_expires_at: expires_at,
+    setup_attempts: SETUP_SURNAME_MAX_ATTEMPTS,
+    setup_reminder_sent_at: null,
+    setup_expiry_notified_at: null
+  }).eq('id', clientId);
+  return error ? null : { token, expires_at };
+}
+
+// Issue + send a password-reset link. Shared by the self-service path (unauthenticated,
+// enumeration-silent) and the admin path (send-password-reset). Returns the expiry so the
+// admin path can report it; the self-service path discards it.
+async function issueAndSendReset(supa: any, req: any, client: any): Promise<{ expires_at: string; message_id: string | null } | null> {
+  const token = mintAuthToken();
+  const expires_at = tokenExpiry(RESET_TOKEN_TTL_DAYS);
+  const { error } = await supa.from('clients').update({
+    reset_token_hash: hashAuthToken(token), reset_token_expires_at: expires_at
+  }).eq('id', client.id);
+  if (error) return null;
+  const t = passwordResetEmail({
+    client_name: client.name, reset_url: resetUrl(req, token), expires_human: expiresHuman(expires_at)
+  });
+  const sent = await sendEmail({
+    to: client.email, subject: t.subject, html: t.html, text: t.text,
+    template_key: 'password_reset', client_id: client.id
+  });
+  return { expires_at, message_id: sent.message_id };
+}
 
 // ---------- handler ----------
 
 export default async function handler(req: any, res: any) {
   const action = (req.query._action as string) ?? 'me';
 
-  if (action === 'me') {
-    const user = await requireUser(req);           // flag-EXEMPT (canonical table)
-    if (!user) return fail(res, 401, 'unauthorized');
-    return res.status(200).json(user);             // GET-reachable; envelope unchanged from Slice 0
+  // ---- UNAUTHENTICATED (the only three in the system; dispatched before any gate) ----
+  if (action === 'redeem-setup' || action === 'request-password-reset' || action === 'redeem-password-reset') {
+    if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
+    if (action === 'redeem-setup') return actionRedeemSetup(req, res);
+    if (action === 'request-password-reset') return actionRequestPasswordReset(req, res);
+    return actionRedeemPasswordReset(req, res);
   }
 
-  if (action === 'change-password') {
-    const user = await requireUser(req);           // self-scoped; flag-EXEMPT (the change path itself)
+  if (action === 'me') {
+    const user = await requireUser(req);           // setup-gate EXEMPT (canonical table)
     if (!user) return fail(res, 401, 'unauthorized');
-    // Every non-me action is POST (data-flow.md: "Every action is POST /api/<file>?_action=<name>").
+    return actionMe(req, res, user);               // GET-reachable; Slice-0 keys preserved
+  }
+
+  if (action === 'complete-setup') {
+    // setup-gate EXEMPT: this is the action that CLEARS the gate, so it cannot sit behind it.
+    const user = await requireUser(req);
+    if (!user) return fail(res, 401, 'unauthorized');
     if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
-    return actionChangePassword(req, res, user);
+    return actionCompleteSetup(req, res, user);
+  }
+
+  if (action === 'update-account') {
+    // GATED (not exempt — an un-set-up account uses complete-setup), either role.
+    const user = await requireUser(req);
+    if (!user) return fail(res, 401, 'unauthorized');
+    if (user.setupRequired) return fail(res, 403, 'setup_required');
+    if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
+    return actionUpdateAccount(req, res, user);
   }
 
   if (action === 'end-session') {
     // ---- Phase 1.4.e REPLACES this stub IN PLACE with `return endSession(req, res);`
-    // (the session-close beacon; either role — requireUser + flag gate inline).
+    // (the session-close beacon; either role — requireUser + the setup gate inline).
     // Same reserved-branch pattern as jobs.ts's money half (§1.2.2): the dispatch
     // slot exists from day one, answers a canonical 400 until its owner phase lands,
     // and tsc stays green between the phases.
@@ -2483,8 +2595,7 @@ export default async function handler(req: any, res: any) {
   }
 
   // Everything below is admin-only. Phase 1.0's requireAdmin runs the PINNED
-  // gate ordering: 401 unauthorized → 403 password_change_required
-  // (blanket pre-gate) → 403 admin_only.
+  // gate ordering: 401 unauthorized → 403 setup_required (blanket pre-gate) → 403 admin_only.
   const gate = await requireAdmin(req);
   if (!gate.ok) return fail(res, gate.status, gate.error, gate.detail ?? {});
   if (req.method !== 'POST') return fail(res, 400, 'invalid_input', { message: 'POST required' });
@@ -2492,73 +2603,94 @@ export default async function handler(req: any, res: any) {
   if (action === 'create-client') return actionCreateClient(req, res);
   if (action === 'list-clients') return actionListClients(req, res);
   if (action === 'get-client') return actionGetClient(req, res);
-  if (action === 'reset-client-password') return actionResetClientPassword(req, res);
+  if (action === 'resend-setup-link') return actionResendSetupLink(req, res);
+  if (action === 'send-password-reset') return actionSendPasswordReset(req, res);
 
   return fail(res, 400, 'invalid_input', { message: `unknown action: ${action}` });
 }
 
+// ---------- me (any authenticated caller) ----------
+// Slice-0 keys preserved exactly (`userId`, `role`, and the renamed `setupRequired`) so the
+// shipped shell keeps working. ADDITIVE for client-role callers: a `client` block carrying the
+// CLIENT_KEYS pick-list plus the computed onboarding view — the setup and account screens' own
+// profile read, obtained without a new endpoint. An admin caller has no clients row; the key
+// is simply absent, which is the honest shape (null would imply a row that failed to load).
+async function actionMe(_req: any, res: any, user: AuthedUser) {
+  if (user.role !== 'client') return res.status(200).json(user);
+  const { data: row, error } = await serviceClient()
+    .from('clients').select('*').eq('auth_user_id', user.userId).maybeSingle();
+  if (error) return fail(res, 500, 'internal', { message: error.message });
+  if (!row) return res.status(200).json(user);   // client claim with no row: 401 is requireClient's job, not me's
+  return res.status(200).json({
+    ...user,
+    client: {
+      ...pickClient(row),
+      onboarding_state: onboardingStateOf(row),
+      email_delivery: emailDeliveryOf(row),
+      setup_expires_at: row.setup_token_expires_at ?? null
+    }
+  });
+}
+
 // ---------- create-client (admin) ----------
-// Pinned order: auth-user -> clients-row -> Stripe. Step-2 failure deletes the auth user; step-3
-// failure deletes the clients row AND the auth user (row FIRST — clients.auth_user_id is
-// `references auth.users(id) on delete restrict`, so user-before-row would be refused by the FK).
-// The unique email is never orphan-locked; a retry is always clean. DB is truth, Stripe is ledger.
+// Pinned order: auth-user -> clients-row (carrying the setup token). A step-2 failure deletes
+// the auth user, so the unique email is never orphan-locked and a retry is always clean.
+// NO STRIPE (N15) — stripe_customer_id comes back null and that is the normal state until the
+// agree flip. DB is truth; Stripe is a ledger that does not exist yet for this client.
 async function actionCreateClient(req: any, res: any) {
   const b = (req.body ?? {}) as Record<string, unknown>;
 
   // Validation — 400 invalid_input on every miss, before anything external is touched.
   const name = str(b.name);
   if (!name) return fail(res, 400, 'invalid_input', { message: 'name is required' });
-  const email = str(b.email)?.toLowerCase() ?? null; // lowercased once here; inbound-mail matching (1.4) matches lowercased
-  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+  const email = str(b.email)?.toLowerCase() ?? null;   // lowercased once here; inbound-mail matching (1.4) matches lowercased
+  if (!email || !EMAIL_RE.test(email)) {
     return fail(res, 400, 'invalid_input', { message: 'a valid email is required' });
   }
   const business = str(b.business);
   const title = str(b.title);
   const phone = str(b.phone);
-  let address: Record<string, string | null> | null = null;
-  if (b.address != null) {
-    if (typeof b.address !== 'object' || Array.isArray(b.address)) {
-      return fail(res, 400, 'invalid_input', { message: 'address must be an object' });
-    }
-    const a = b.address as Record<string, unknown>;
-    for (const k of Object.keys(a)) {
-      // Strict: a typo'd key ('postcode') must not silently vanish — the identity seed (1.2) reads these.
-      if (!(ADDRESS_KEYS as readonly string[]).includes(k)) {
-        return fail(res, 400, 'invalid_input', { message: `unknown address key: ${k}` });
-      }
-    }
-    address = {};
-    for (const k of ADDRESS_KEYS) address[k] = str(a[k]);
-  }
+  const ein = str(b.ein);              // accepted because the admin may already know it; the client owns the final value
+  const addr = parseAddress(b.address);
+  if (!addr.ok) return fail(res, 400, 'invalid_input', { message: addr.message });
 
   const supa = serviceClient();
 
-  // STEP 1 — auth user (zero auth emails: email_confirm true; flag armed in app_metadata, never user_metadata).
-  const tempPassword = mintTempPassword();
+  // STEP 1 — auth user. The password is 32 CSPRNG bytes that NOBODY ever sees: never returned,
+  // never stored, never logged. The account is protected by an unguessable secret until the
+  // client chooses their own at setup, and signInWithPassword is structurally impossible before
+  // then. email_confirm:true keeps the Supabase mailer out of the loop entirely.
   const { data: authData, error: authErr } = await supa.auth.admin.createUser({
     email,
-    password: tempPassword,
+    password: mintUnusablePassword(),
     email_confirm: true,
-    app_metadata: { role: 'client', must_change_password: true }
+    app_metadata: { role: 'client', setup_required: true }
   });
   if (authErr || !authData?.user) {
     // NEEDS-VERIFY: GoTrue duplicate-email signal — current error code is 'email_exists' (message match
-    // is the fallback). Probed live in Verification step V7.
+    // is the fallback). Probed live in Verification V9c.
     const dup = (authErr as any)?.code === 'email_exists' || /already (been )?registered/i.test(authErr?.message ?? '');
     if (dup) return fail(res, 409, 'email_in_use');   // canonical — the UI's field-level signal
     return fail(res, 500, 'internal', { message: `auth user create failed: ${authErr?.message ?? 'no user returned'}` });
   }
   const authUserId = authData.user.id;
 
-  // STEP 2 — clients row. Bounded re-mint on a PK collision (belt-and-braces — a 14-char CSPRNG
-  // body collision is ~2^-70; if Phase 1.0's mintId internalizes the retry this loop simply never loops).
+  // STEP 2 — clients row, WITH the setup token in the same insert. A clients row can never
+  // exist without a live token, so "created but unreachable" is not a representable state.
+  const token = mintAuthToken();
+  const expires_at = tokenExpiry(SETUP_TOKEN_TTL_DAYS);
   let row: any = null;
   let insErr: any = null;
   for (let attempt = 0; attempt < 3; attempt++) {
     const id = mintId('cus');
     ({ data: row, error: insErr } = await supa
       .from('clients')
-      .insert({ id, auth_user_id: authUserId, name, email, business, title, phone, address })
+      .insert({
+        id, auth_user_id: authUserId, name, email, business, title, phone, ein, address: addr.address,
+        setup_token_hash: hashAuthToken(token),
+        setup_token_expires_at: expires_at,
+        setup_attempts: SETUP_SURNAME_MAX_ATTEMPTS
+      })
       .select()
       .single());
     if (!insErr) break;
@@ -2574,91 +2706,482 @@ async function actionCreateClient(req: any, res: any) {
       });
     }
     if (insErr?.code === '23505') {
-      // clients_email_key: a clients row already owns this email (row without auth user —
-      // pre-existing data). Same canonical signal as the GoTrue duplicate.
+      // clients_email_key: a clients row already owns this email. Same canonical signal as the
+      // GoTrue duplicate. (clients_setup_token_hash_key cannot collide here — 256 bits, fresh mint.)
       return fail(res, 409, 'email_in_use');
     }
     return fail(res, 500, 'internal', { message: `clients insert failed (auth user cleaned up, retry is safe): ${insErr?.message}` });
   }
 
-  // STEP 3 — Stripe Customer (the ledger entry; one Customer per client, locked decision 6) + write-back.
-  let stripeCustomerId: string | null = null;
-  try {
-    const sAddr = address
-      ? Object.fromEntries(Object.entries(address).filter(([, v]) => v != null))
-      : null;
-    const customer = await stripeClient().customers.create(
-      {
-        email, // clients.email IS the Stripe-receipt address (catalog invariant — never the client_email contract field)
-        name,
-        ...(phone ? { phone } : {}),
-        ...(sAddr && Object.keys(sAddr).length ? { address: sAddr as Record<string, string> } : {}),
-        metadata: { client_id: row.id }
-      },
-      // Keyed to OUR minted id, not the email: an email-scoped key would 409 idempotency_error on a
-      // clean retry (the re-minted metadata.client_id changes the payload under the same key).
-      { idempotencyKey: `create-client:${row.id}` }
-    );
-    stripeCustomerId = customer.id;
-    const { data: upd, error: updErr } = await supa
-      .from('clients')
-      .update({ stripe_customer_id: customer.id })
-      .eq('id', row.id)
-      .select()
-      .single();
-    if (updErr || !upd) throw new Error(`stripe_customer_id write-back failed: ${updErr?.message ?? 'no row returned'}`);
-    row = upd;
-  } catch (e: any) {
-    // COMPENSATION (step-3 failure): Stripe best-effort, then row, THEN auth user (FK restrict order).
-    const residue: string[] = [];
-    if (stripeCustomerId) {
-      try {
-        await stripeClient().customers.del(stripeCustomerId); // verified method name, 2026-07-24
-      } catch {
-        residue.push(`stripe customer ${stripeCustomerId}`); // probe catches it
-      }
+  // SEND — a failure here does NOT fail the action: the admin still holds the URL, and email_log
+  // has recorded the failure. The link is the deliverable; the email is one way to deliver it.
+  const url = setupUrl(req, token);
+  const t = clientSetupEmail({
+    client_name: name, contractor_name: 'Sean August Horvath',
+    setup_url: url, expires_human: expiresHuman(expires_at)
+  });
+  const sent = await sendEmail({
+    to: email, subject: t.subject, html: t.html, text: t.text,
+    template_key: 'client_setup', client_id: row.id
+  });
+
+  // The URL is revealed exactly ONCE — we store only its hash, so it cannot be shown again.
+  // Re-issuing is one click (resend-setup-link) and replaces this link.
+  return res.status(200).json({
+    client: pickClient(row),
+    setup: {
+      url,
+      expires_at,
+      email: { to: email, template_key: 'client_setup', message_id: sent.message_id }
     }
-    const { error: rowErr } = await supa.from('clients').delete().eq('id', row.id);
-    if (rowErr) residue.push(`clients row ${row.id}`);
-    const { error: userErr } = await supa.auth.admin.deleteUser(authUserId);
-    if (userErr) residue.push(`auth user ${authUserId}`);
-    return fail(res, 500, 'internal', {
-      message:
-        residue.length === 0
-          ? `stripe step failed; client fully rolled back — safe to retry (${e?.message})`
-          : `stripe step failed; compensation left residue [${residue.join(', ')}] — run the residual-orphan probe (${e?.message})`
-    });
+  });
+}
+
+// ---------- redeem-setup (UNAUTHENTICATED) ----------
+// The four failure modes are distinct on purpose — "expired" and "invalid" carry different
+// remedies in the copy, and conflating them would make the client ask Sean for the wrong thing.
+// ORDER IS LOAD-BEARING: the CAS-burn happens BEFORE generateLink. A generateLink failure after
+// a successful burn strands the client in a state whose recovery already exists (one-click
+// re-issue, or self-service reset); a double-redemption is a security hole with no recovery.
+async function actionRedeemSetup(req: any, res: any) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const token = str(b.token);
+  const surname = str(b.surname);
+  if (!token || !surname) return fail(res, 400, 'invalid_input', { message: 'token and surname are required' });
+
+  const supa = serviceClient();
+  const hash = hashAuthToken(token);
+  const { data: client, error } = await supa
+    .from('clients').select('*').eq('setup_token_hash', hash).maybeSingle();
+  if (error) return fail(res, 500, 'internal', { message: error.message });
+  // No row = never existed, already redeemed, or superseded by a re-issue. One code for all
+  // three: the client's remedy is identical and distinguishing them would leak token state.
+  if (!client) return fail(res, 410, 'auth_link_invalid');
+
+  if (client.setup_token_expires_at && Date.parse(client.setup_token_expires_at) <= Date.now()) {
+    // The token is NOT nulled at expiry (N11) — it stays as a tombstone precisely so this
+    // branch can give the better copy. Expiry is computed in exactly one place: right here.
+    return fail(res, 410, 'auth_link_expired');
   }
 
-  // temp_password: the ONE-TIME reveal. Not stored, not logged, not emailed — the admin UI shows it once.
-  return res.status(200).json({ client: row, temp_password: tempPassword, must_change_password: true });
+  if (!surnameMatches(client.name ?? '', surname)) {
+    const remaining = Math.max(0, (client.setup_attempts ?? SETUP_SURNAME_MAX_ATTEMPTS) - 1);
+    if (remaining === 0) {
+      await supa.from('clients')
+        .update({ setup_token_hash: null, setup_attempts: null })
+        .eq('id', client.id).eq('setup_token_hash', hash);
+      await alertAdmin('identity_check_burned', client, null, req);
+      return fail(res, 403, 'identity_check_failed', { attempts_remaining: 0 });
+    }
+    await supa.from('clients').update({ setup_attempts: remaining }).eq('id', client.id);
+    // Never name the expected value, never hint at its length or shape.
+    return fail(res, 403, 'identity_check_failed', { attempts_remaining: remaining });
+  }
+
+  // CAS-BURN. A concurrent second redemption loses the compare-and-swap and gets zero rows,
+  // which reads as 410 auth_link_invalid — single-use enforced by the database, not by a
+  // read-then-write the two requests could interleave through.
+  const { data: burned, error: burnErr } = await supa
+    .from('clients')
+    .update({ setup_token_hash: null, setup_attempts: null })
+    .eq('id', client.id).eq('setup_token_hash', hash)
+    .select('id');
+  if (burnErr) return fail(res, 500, 'internal', { message: burnErr.message });
+  if (!burned || burned.length === 0) return fail(res, 410, 'auth_link_invalid');
+
+  // generateLink GENERATES AND DOES NOT SEND (research memo §2a) — which is why an auth-link
+  // flow can exist with no Supabase-platform mailer enabled. The link it returns lives seconds,
+  // inside this one request/redirect, so Supabase's GLOBAL email-OTP expiry is irrelevant to it.
+  const { data: link, error: linkErr } = await supa.auth.admin.generateLink({
+    type: 'magiclink', email: client.email
+  });
+  if (linkErr || !link?.properties?.action_link) {
+    return fail(res, 500, 'internal', { message: `generateLink failed after burn — re-issue the setup link: ${linkErr?.message ?? 'no action_link'}` });
+  }
+  // token_hash is the explicitly NON-BROWSER exchange: the browser navigates action_link, while a
+  // server-side or curl caller POSTs { type:'magiclink', token_hash } to /auth/v1/verify for a JSON
+  // token pair. That second path is what makes the curl gate scriptable.
+  return res.status(200).json({
+    action_link: link.properties.action_link,
+    token_hash: link.properties.hashed_token
+  });
+}
+
+// ---------- complete-setup (JWT, setup-gate EXEMPT) ----------
+// ONE clients UPDATE, then ONE GoTrue update, then the send. The DB write goes first because it
+// is the one we can compensate by re-running; a GoTrue failure after it leaves a client whose row
+// says "done" but whose claim still gates — recoverable by re-submitting, which is why the action
+// is idempotent by construction (every write is a full overwrite of known values).
+async function actionCompleteSetup(req: any, res: any, user: AuthedUser) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const supa = serviceClient();
+
+  const { data: client, error: cErr } = await supa
+    .from('clients').select('*').eq('auth_user_id', user.userId).maybeSingle();
+  if (cErr) return fail(res, 500, 'internal', { message: cErr.message });
+  if (!client) return fail(res, 401, 'unauthorized');       // a JWT with no clients row is not a client identity
+  if (client.setup_completed_at) return fail(res, 409, 'setup_already_completed');
+
+  // Validate EVERYTHING before anything external moves (§2.4: "nothing external moves before
+  // the last check passes"). complete-setup REQUIRES the full set — it must produce a complete
+  // account; update-account is the partial-update sibling (N9).
+  const email = str(b.email)?.toLowerCase() ?? null;
+  if (!email || !EMAIL_RE.test(email)) return fail(res, 400, 'invalid_input', { message: 'a valid email is required' });
+  const password = typeof b.new_password === 'string' ? b.new_password : '';
+  if (password.length < MIN_PASSWORD_LEN) {
+    return fail(res, 400, 'invalid_input', { message: `new_password must be at least ${MIN_PASSWORD_LEN} characters` });
+  }
+  const name = str(b.name);
+  if (!name) return fail(res, 400, 'invalid_input', { message: 'name is required' });
+  const addr = parseAddress(b.address);
+  if (!addr.ok) return fail(res, 400, 'invalid_input', { message: addr.message });
+  const emailChanged = email !== client.email;
+
+  // The email uniqueness pre-check. The clients unique index is the real authority (below);
+  // this exists so the common case answers 409 without a failed GoTrue write to unwind.
+  if (emailChanged) {
+    const { data: taken } = await supa.from('clients').select('id').eq('email', email).neq('id', client.id).maybeSingle();
+    if (taken) return fail(res, 409, 'email_in_use');
+  }
+
+  const { data: updated, error: uErr } = await supa.from('clients').update({
+    email, name,
+    business: str(b.business), title: str(b.title), phone: str(b.phone), ein: str(b.ein),
+    address: addr.address,
+    setup_completed_at: new Date().toISOString(),
+    setup_token_hash: null,
+    setup_attempts: null
+  }).eq('id', client.id).select().single();
+  if (uErr || !updated) {
+    if ((uErr as any)?.code === '23505') return fail(res, 409, 'email_in_use');
+    return fail(res, 500, 'internal', { message: `clients update failed: ${uErr?.message}` });
+  }
+
+  // role is RESTATED so the write is correct whether GoTrue merges or replaces app_metadata
+  // (needs-verify: current GoTrue merges; restating makes it moot — and never demotes anyone).
+  const { error: gErr } = await supa.auth.admin.updateUserById(user.userId, {
+    ...(emailChanged ? { email, email_confirm: true } : {}),
+    password,
+    app_metadata: { role: 'client', setup_required: false }
+  });
+  if (gErr) {
+    const status = (gErr as any)?.status;
+    return typeof status === 'number' && status < 500
+      ? fail(res, 400, 'invalid_input', { message: gErr.message })   // e.g. GoTrue password-policy rejection
+      : fail(res, 500, 'internal', { message: gErr.message });
+  }
+
+  // This send is ALSO the deliverability proof for the chosen address: a permanent bounce on it
+  // fires the admin alert (§1.4.h), which is the only way to learn the client mistyped their own.
+  const t = setupCompleteEmail({
+    client_name: updated.name, contractor_name: 'Sean August Horvath',
+    email_of_record: email, email_changed: emailChanged, portal_url: `${requestBaseUrl(req)}/`
+  });
+  await sendEmail({
+    to: email, subject: t.subject, html: t.html, text: t.text,
+    template_key: 'setup_complete', client_id: updated.id
+  });
+
+  // The client MUST then call supabase.auth.refreshSession() — the gate lives in the JWT claims,
+  // and the current access token keeps the OLD claims until a refresh (the same seam rule the
+  // retired change-password path carried, for the same reason).
+  return res.status(200).json({ ok: true, setup_required: false, client: pickClient(updated) });
+}
+
+// ---------- update-account (JWT, gated, either role) ----------
+// Replaces change-password (N9). Partial updates: at least one key. An ADMIN caller has no
+// clients row, so profile keys have nowhere to land and are rejected 400 — his login email stays
+// a dashboard concern. Ownership that expires at the end of the first session is not ownership.
+async function actionUpdateAccount(req: any, res: any, user: AuthedUser) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const supa = serviceClient();
+  const PROFILE_KEYS = ['email', 'name', 'business', 'title', 'phone', 'address', 'ein'] as const;
+  const givenProfile = PROFILE_KEYS.filter((k) => b[k] !== undefined);
+  const password = typeof b.new_password === 'string' ? b.new_password : null;
+  if (givenProfile.length === 0 && password == null) {
+    return fail(res, 400, 'invalid_input', { message: 'at least one of new_password or a profile field is required' });
+  }
+  if (password != null && password.length < MIN_PASSWORD_LEN) {
+    return fail(res, 400, 'invalid_input', { message: `new_password must be at least ${MIN_PASSWORD_LEN} characters` });
+  }
+
+  if (user.role !== 'client') {
+    if (givenProfile.length > 0) {
+      return fail(res, 400, 'invalid_input', { message: 'admin accounts have no client profile; only new_password is accepted' });
+    }
+    const { error } = await supa.auth.admin.updateUserById(user.userId, {
+      password: password!, app_metadata: { role: user.role, setup_required: false }
+    });
+    if (error) {
+      const status = (error as any)?.status;
+      return typeof status === 'number' && status < 500
+        ? fail(res, 400, 'invalid_input', { message: error.message })
+        : fail(res, 500, 'internal', { message: error.message });
+    }
+    return res.status(200).json({ ok: true });
+  }
+
+  const { data: client, error: cErr } = await supa
+    .from('clients').select('*').eq('auth_user_id', user.userId).maybeSingle();
+  if (cErr) return fail(res, 500, 'internal', { message: cErr.message });
+  if (!client) return fail(res, 401, 'unauthorized');
+
+  const patch: Record<string, unknown> = {};
+  let email: string | null = null;
+  if (b.email !== undefined) {
+    email = str(b.email)?.toLowerCase() ?? null;
+    if (!email || !EMAIL_RE.test(email)) return fail(res, 400, 'invalid_input', { message: 'a valid email is required' });
+    if (email !== client.email) {
+      const { data: taken } = await supa.from('clients').select('id').eq('email', email).neq('id', client.id).maybeSingle();
+      if (taken) return fail(res, 409, 'email_in_use');
+      patch.email = email;
+    }
+  }
+  if (b.name !== undefined) {
+    const n = str(b.name);
+    if (!n) return fail(res, 400, 'invalid_input', { message: 'name cannot be empty' });
+    patch.name = n;
+  }
+  for (const k of ['business', 'title', 'phone', 'ein'] as const) if (b[k] !== undefined) patch[k] = str(b[k]);
+  if (b.address !== undefined) {
+    const addr = parseAddress(b.address);
+    if (!addr.ok) return fail(res, 400, 'invalid_input', { message: addr.message });
+    patch.address = addr.address;
+  }
+
+  let row: any = client;
+  if (Object.keys(patch).length > 0) {
+    const { data: updated, error: uErr } = await supa.from('clients').update(patch).eq('id', client.id).select().single();
+    if (uErr || !updated) {
+      if ((uErr as any)?.code === '23505') return fail(res, 409, 'email_in_use');
+      return fail(res, 500, 'internal', { message: `clients update failed: ${uErr?.message}` });
+    }
+    row = updated;
+  }
+
+  // Same email-change ordering complete-setup runs — ONE shared rule, stated once: the clients
+  // row moves first, then the GoTrue identity follows it.
+  if (patch.email != null || password != null) {
+    const { error: gErr } = await supa.auth.admin.updateUserById(user.userId, {
+      ...(patch.email != null ? { email: patch.email as string, email_confirm: true } : {}),
+      ...(password != null ? { password } : {}),
+      app_metadata: { role: 'client', setup_required: false }
+    });
+    if (gErr) {
+      const status = (gErr as any)?.status;
+      return typeof status === 'number' && status < 500
+        ? fail(res, 400, 'invalid_input', { message: gErr.message })
+        : fail(res, 500, 'internal', { message: gErr.message });
+    }
+  }
+  return res.status(200).json({ ok: true, client: pickClient(row) });
+}
+
+// ---------- request-password-reset (UNAUTHENTICATED) ----------
+// ALWAYS 200 { ok: true } — matching address, non-matching address, throttled re-request, and a
+// failed send alike. There is no 404 and no timing branch worth the name. (The deliberate
+// asymmetry with create-client's 409 email_in_use is fine: that action is admin-gated, so
+// enumeration through it is moot.) CLIENT ROWS ONLY — the admin has no clients row, so this path
+// cannot touch his account at all; his recovery is the Supabase dashboard he owns.
+async function actionRequestPasswordReset(req: any, res: any) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const email = str(b.email)?.toLowerCase() ?? null;
+  const ok = { ok: true };
+  if (!email || !EMAIL_RE.test(email)) return res.status(200).json(ok);
+
+  const supa = serviceClient();
+  const { data: client } = await supa.from('clients').select('*').eq('email', email).maybeSingle();
+  if (!client) return res.status(200).json(ok);
+
+  // THROTTLE WITH ZERO EXTRA STATE. "Issued at" is derived exactly, never stored:
+  // reset_token_expires_at − RESET_TOKEN_TTL_DAYS. Bounds a mailbomb against a known client to
+  // four messages an hour, which protects Resend's free ceiling (goal 7).
+  if (client.reset_token_hash && client.reset_token_expires_at) {
+    const issuedAt = Date.parse(client.reset_token_expires_at) - RESET_TOKEN_TTL_DAYS * 86_400_000;
+    if (Date.now() - issuedAt < RESET_REISSUE_THROTTLE_MINUTES * 60_000) return res.status(200).json(ok);
+  }
+  await issueAndSendReset(supa, req, client);   // a failure is silent by design — same envelope either way
+  return res.status(200).json(ok);
+}
+
+// ---------- redeem-password-reset (UNAUTHENTICATED) ----------
+// ORDER IS LOAD-BEARING and differs from redeem-setup's for a stated reason: the password write
+// precedes generateLink, so a link minted AFTER any session revocation the admin API may perform
+// survives it, and the client lands signed in rather than being sent back to type the password
+// they just chose. A client who abandoned setup and came here lands signed in with the setup gate
+// still armed and goes straight to the setup screen — the designed recovery for that state.
+async function actionRedeemPasswordReset(req: any, res: any) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const token = str(b.token);
+  const password = typeof b.new_password === 'string' ? b.new_password : '';
+  if (!token) return fail(res, 400, 'invalid_input', { message: 'token is required' });
+  if (password.length < MIN_PASSWORD_LEN) {
+    return fail(res, 400, 'invalid_input', { message: `new_password must be at least ${MIN_PASSWORD_LEN} characters` });
+  }
+
+  const supa = serviceClient();
+  const hash = hashAuthToken(token);
+  const { data: client, error } = await supa
+    .from('clients').select('*').eq('reset_token_hash', hash).maybeSingle();
+  if (error) return fail(res, 500, 'internal', { message: error.message });
+  if (!client) return fail(res, 410, 'auth_link_invalid');
+  if (client.reset_token_expires_at && Date.parse(client.reset_token_expires_at) <= Date.now()) {
+    return fail(res, 410, 'auth_link_expired');
+  }
+
+  const { data: burned, error: burnErr } = await supa
+    .from('clients')
+    .update({ reset_token_hash: null, reset_token_expires_at: null })
+    .eq('id', client.id).eq('reset_token_hash', hash)
+    .select('id');
+  if (burnErr) return fail(res, 500, 'internal', { message: burnErr.message });
+  if (!burned || burned.length === 0) return fail(res, 410, 'auth_link_invalid');
+
+  const { error: gErr } = await supa.auth.admin.updateUserById(client.auth_user_id, {
+    password,
+    app_metadata: { role: 'client', setup_required: client.setup_completed_at ? false : true }
+  });
+  if (gErr) {
+    const status = (gErr as any)?.status;
+    return typeof status === 'number' && status < 500
+      ? fail(res, 400, 'invalid_input', { message: gErr.message })
+      : fail(res, 500, 'internal', { message: gErr.message });
+  }
+
+  const { data: link, error: linkErr } = await supa.auth.admin.generateLink({
+    type: 'magiclink', email: client.email
+  });
+  if (linkErr || !link?.properties?.action_link) {
+    // The password IS changed at this point — say so, because "try again" would be wrong advice.
+    return fail(res, 500, 'internal', { message: `password updated but generateLink failed — sign in with the new password: ${linkErr?.message ?? 'no action_link'}` });
+  }
+  return res.status(200).json({
+    action_link: link.properties.action_link,
+    token_hash: link.properties.hashed_token,
+    setup_required: !client.setup_completed_at
+  });
+}
+
+// ---------- resend-setup-link (admin) ----------
+// LEGAL ONLY WHILE setup_completed_at IS NULL. After setup the client owns the address, and an
+// admin action that could re-key a live account by handing out a fresh entry link is precisely
+// the thing not to build. `email` present ALSO corrects clients.email AND the GoTrue identity —
+// the wrong-address fix, admin-side, which is the whole reason the mistyped email stopped being
+// an unrecoverable defect class. `send:false` mints and reveals without sending, for the admin
+// who would rather paste the link into his own thread.
+async function actionResendSetupLink(req: any, res: any) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const clientId = str(b.client_id);
+  if (!clientId) return fail(res, 400, 'invalid_input', { message: 'client_id is required' });
+  const doSend = b.send === undefined ? true : b.send === true;
+
+  const supa = serviceClient();
+  const { data: client, error } = await supa.from('clients').select('*').eq('id', clientId).maybeSingle();
+  if (error) return fail(res, 500, 'internal', { message: error.message });
+  if (!client) return fail(res, 404, 'not_found');
+  if (client.setup_completed_at) return fail(res, 409, 'setup_already_completed');
+
+  let email = client.email;
+  if (b.email !== undefined) {
+    const next = str(b.email)?.toLowerCase() ?? null;
+    if (!next || !EMAIL_RE.test(next)) return fail(res, 400, 'invalid_input', { message: 'a valid email is required' });
+    if (next !== client.email) {
+      const { data: taken } = await supa.from('clients').select('id').eq('email', next).neq('id', client.id).maybeSingle();
+      if (taken) return fail(res, 409, 'email_in_use');
+      const { error: uErr } = await supa.from('clients').update({ email: next, email_bounce_at: null }).eq('id', client.id);
+      if (uErr) {
+        if ((uErr as any)?.code === '23505') return fail(res, 409, 'email_in_use');
+        return fail(res, 500, 'internal', { message: uErr.message });
+      }
+      const { error: gErr } = await supa.auth.admin.updateUserById(client.auth_user_id, { email: next, email_confirm: true });
+      if (gErr) return fail(res, 500, 'internal', { message: `clients.email moved but the GoTrue identity did not — identity drift, see the residual-orphan probe: ${gErr.message}` });
+      email = next;
+    }
+  }
+
+  const issued = await issueSetupToken(supa, client.id);
+  if (!issued) return fail(res, 500, 'internal', { message: 'setup token issue failed' });
+
+  let message_id: string | null = null;
+  if (doSend) {
+    const t = clientSetupEmail({
+      client_name: client.name, contractor_name: 'Sean August Horvath',
+      setup_url: setupUrl(req, issued.token), expires_human: expiresHuman(issued.expires_at)
+    });
+    const sent = await sendEmail({
+      to: email, subject: t.subject, html: t.html, text: t.text,
+      template_key: 'client_setup', client_id: client.id
+    });
+    message_id = sent.message_id;
+  }
+  return res.status(200).json({
+    setup: {
+      url: setupUrl(req, issued.token),
+      expires_at: issued.expires_at,
+      email: doSend ? { to: email, template_key: 'client_setup', message_id } : null
+    }
+  });
+}
+
+// ---------- send-password-reset (admin) ----------
+// RENAMED from reset-client-password: the action no longer resets a password, so keeping the old
+// name would ship a name that lies about what the endpoint does. It sends the SAME password_reset
+// link the self-service path sends, to the address of record, and CANNOT retarget an address.
+// It exists because "my client can't find the email" is a real operator moment.
+async function actionSendPasswordReset(req: any, res: any) {
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const clientId = str(b.client_id);
+  if (!clientId) return fail(res, 400, 'invalid_input', { message: 'client_id is required' });
+  const supa = serviceClient();
+  const { data: client, error } = await supa.from('clients').select('*').eq('id', clientId).maybeSingle();
+  if (error) return fail(res, 500, 'internal', { message: error.message });
+  if (!client) return fail(res, 404, 'not_found');
+  const issued = await issueAndSendReset(supa, req, client);
+  if (!issued) return fail(res, 500, 'internal', { message: 'reset token issue failed' });
+  return res.status(200).json({ ok: true, expires_at: issued.expires_at, email: { to: client.email, template_key: 'password_reset', message_id: issued.message_id } });
 }
 
 // ---------- list-clients (admin) ----------
-// Envelope (seam, line-for-line): { clients: [ { id, name, business, email, job_count, created_at } ] }.
-// job_count via the PostgREST embedded count — one query, no N+1. NEEDS-VERIFY (shape, not availability):
-// `jobs(count)` returns jobs:[{count:n}] per supabase-js docs; the `?? 0` coalesce makes the just-created
-// zero-job client correct even if an empty embed ever returns [] — the exit gate asserts the zero case live.
+// Envelope (seam): { clients: [ { id, name, business, email, job_count, onboarding_state,
+//   email_delivery, setup_expires_at, last_sign_in_at, created_at } ] }.
+// job_count via the PostgREST embedded count — one query, no N+1. NEEDS-VERIFY (shape, not
+// availability): `jobs(count)` returns jobs:[{count:n}]; the `?? 0` coalesce makes the just-created
+// zero-job client correct even if an empty embed ever returns [].
+// The ONE extra listUsers call per dashboard load is accepted at solo-operator scale and stated
+// rather than hidden: last_sign_in_at answers "has this person ever signed in?", and a client who
+// completed setup and never returned is a different problem from one who never set up.
 async function actionListClients(_req: any, res: any) {
-  const { data, error } = await serviceClient()
+  const supa = serviceClient();
+  const { data, error } = await supa
     .from('clients')
-    .select('id, name, business, email, created_at, jobs(count)')
+    .select('id, name, business, email, created_at, setup_completed_at, setup_token_hash, setup_token_expires_at, setup_reminder_sent_at, email_bounce_at, auth_user_id, jobs(count)')
     .order('created_at', { ascending: false });
   if (error) return fail(res, 500, 'internal', { message: error.message });
+
+  const signInById = new Map<string, string | null>();
+  const { data: users, error: uErr } = await supa.auth.admin.listUsers({ page: 1, perPage: 1000 });
+  if (uErr) return fail(res, 500, 'internal', { message: uErr.message });
+  for (const u of users?.users ?? []) signInById.set(u.id, (u as any).last_sign_in_at ?? null);
+
   const clients = (data ?? []).map((r: any) => ({
     id: r.id,
     name: r.name,
     business: r.business,
     email: r.email,
     job_count: r.jobs?.[0]?.count ?? 0,
+    onboarding_state: onboardingStateOf(r),
+    email_delivery: emailDeliveryOf(r),
+    setup_expires_at: r.setup_token_expires_at ?? null,
+    last_sign_in_at: signInById.get(r.auth_user_id) ?? null,
     created_at: r.created_at
   }));
   return res.status(200).json({ clients });
 }
 
 // ---------- get-client (admin) ----------
-// Envelope (seam): { client: {…full profile…}, jobs: [ { id, title, status, total_cents, updated_at } ] }.
-// Full row = every clients column (data-flow entity list) — this is the admin console, nothing to hide.
+// Envelope (seam): { client: {…CLIENT_KEYS…}, onboarding: {…}, jobs: [ … ] }.
+// The bounce REASON needs no column of its own: it is read from the newest bounced email_log row,
+// which §1.4.h already writes.
 async function actionGetClient(req: any, res: any) {
   const b = (req.body ?? {}) as Record<string, unknown>;
   const clientId = str(b.client_id);
@@ -2667,98 +3190,79 @@ async function actionGetClient(req: any, res: any) {
   const { data: client, error } = await supa.from('clients').select('*').eq('id', clientId).maybeSingle();
   if (error) return fail(res, 500, 'internal', { message: error.message });
   if (!client) return fail(res, 404, 'not_found');
+
   const { data: jobs, error: jErr } = await supa
     .from('jobs')
     .select('id, title, status, total_cents, updated_at')
     .eq('client_id', clientId)
     .order('updated_at', { ascending: false });
   if (jErr) return fail(res, 500, 'internal', { message: jErr.message });
-  return res.status(200).json({ client, jobs: jobs ?? [] });
-}
 
-// ---------- change-password (any authenticated caller, self-scoped) ----------
-// Clears the flag by writing app_metadata through the admin API (the client-side supabase.auth.updateUser
-// cannot touch app_metadata — that is the whole point of the flag living there). The caller's role is
-// RESTATED in the payload so the write is correct whether GoTrue merges or replaces app_metadata
-// (needs-verify: current GoTrue merges; restating makes it moot — and never demotes an admin caller).
-// RESPONSE CONTRACT: { ok: true, must_change_password: false }. The client MUST then call
-// supabase.auth.refreshSession() — the flag lives in the JWT claims, and the current access token keeps
-// the OLD claims until a refresh; the server would keep 403ing an un-refreshed token's requests.
-async function actionChangePassword(req: any, res: any, user: { userId: string; role: 'admin' | 'client' }) {
-  const b = (req.body ?? {}) as Record<string, unknown>;
-  const newPw = typeof b.new_password === 'string' ? b.new_password : '';
-  if (newPw.length < 12) {
-    // 12 matches the shipped Slice-0 change-form minlength — one number, both ends of the seam.
-    return fail(res, 400, 'invalid_input', { message: 'new_password must be at least 12 characters' });
+  let last_sign_in_at: string | null = null;
+  if (client.auth_user_id) {
+    const { data: u } = await supa.auth.admin.getUserById(client.auth_user_id);
+    last_sign_in_at = (u?.user as any)?.last_sign_in_at ?? null;
   }
-  const { error } = await serviceClient().auth.admin.updateUserById(user.userId, {
-    password: newPw,
-    app_metadata: { role: user.role, must_change_password: false }
-  });
-  if (error) {
-    const status = (error as any)?.status;
-    return typeof status === 'number' && status < 500
-      ? fail(res, 400, 'invalid_input', { message: error.message }) // e.g. GoTrue password-policy rejection
-      : fail(res, 500, 'internal', { message: error.message });
-  }
-  return res.status(200).json({ ok: true, must_change_password: false });
-}
 
-// ---------- reset-client-password (admin) ----------
-// Re-mints a temp password + RE-ARMS must_change_password: the zero-auth-email recovery path.
-// One-time reveal semantics identical to create-client: response-only, never stored/logged/emailed;
-// a dismissed reveal is unrecoverable — the recovery for a lost temp password is running reset again.
-// Note (accepted, flagged): an already-issued client JWT keeps must_change_password:false until it
-// expires or refreshes — moot in practice (reset is the lost-credential path; the client has no live
-// session), and every refresh/re-login from here on carries the re-armed flag.
-async function actionResetClientPassword(req: any, res: any) {
-  const b = (req.body ?? {}) as Record<string, unknown>;
-  const clientId = str(b.client_id);
-  if (!clientId) return fail(res, 400, 'invalid_input', { message: 'client_id is required' });
-  const supa = serviceClient();
-  const { data: row, error } = await supa
-    .from('clients')
-    .select('id, auth_user_id, email')
-    .eq('id', clientId)
-    .maybeSingle();
-  if (error) return fail(res, 500, 'internal', { message: error.message });
-  if (!row) return fail(res, 404, 'not_found');
-  if (!row.auth_user_id) {
-    return fail(res, 500, 'internal', { message: 'clients row has no auth_user_id — data integrity, fix manually' });
+  let bounce: { at: string; reason: string | null } | null = null;
+  if (client.email_bounce_at) {
+    const { data: row } = await supa
+      .from('email_log')
+      .select('created_at, payload')
+      .eq('client_id', clientId).eq('status', 'bounced')
+      .order('created_at', { ascending: false }).limit(1).maybeSingle();
+    bounce = { at: client.email_bounce_at, reason: (row?.payload as any)?.data?.reason ?? null };
   }
-  const tempPassword = mintTempPassword();
-  const { error: updErr } = await supa.auth.admin.updateUserById(row.auth_user_id, {
-    password: tempPassword,
-    app_metadata: { role: 'client', must_change_password: true } // role restated: merge-vs-replace-proof
+
+  return res.status(200).json({
+    client: pickClient(client),
+    onboarding: {
+      state: onboardingStateOf(client),
+      email_delivery: emailDeliveryOf(client),
+      setup_expires_at: client.setup_token_expires_at ?? null,
+      setup_reminder_sent_at: client.setup_reminder_sent_at ?? null,
+      setup_expiry_notified_at: client.setup_expiry_notified_at ?? null,
+      setup_completed_at: client.setup_completed_at ?? null,
+      last_sign_in_at,
+      bounce
+    },
+    jobs: jobs ?? []
   });
-  if (updErr) return fail(res, 500, 'internal', { message: updErr.message });
-  return res.status(200).json({ temp_password: tempPassword, must_change_password: true });
 }
 ```
 
-Commit: `git add api/auth.ts && git commit -m "feat(auth): client accounts + password lifecycle — create/list/get/change-password/reset [Slice 1 / Phase 1.1]"` — then push `dev` (the preview deploy is what Verification drives).
+Commit: `git add api/auth.ts && git commit -m "feat(auth): client accounts, onboarding & account self-service — 12 actions, setup-link redemption, self-service reset, computed console states [Slice 1 / Phase 1.1]"` — then push `dev` (the preview deploy is what Verification drives).
 
 **Role/gate table (per action; codes ONLY from the canonical table):**
 
 | action | method | gate | canonical errors it can return |
 |---|---|---|---|
-| `me` | GET or POST | `requireUser`; EXEMPT from the flag gate | `401` |
-| `create-client` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400 invalid_input` · `409 email_in_use` · `500 internal` |
-| `list-clients` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `500 internal` |
-| `get-client` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
-| `change-password` | POST | `requireUser` self-scoped; EXEMPT from flag gate | `401` · `400 invalid_input` · `500 internal` |
-| `reset-client-password` | POST | `requireAdmin` (flag pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
-| `end-session` | POST | `requireUser` + flag gate, either role (Phase 1.4.e replaces the 1.1 stub; until then the action returns 400 `invalid_input`) | `401` · `403 password_change_required` · `500 internal` |
+| `me` | GET or POST | `requireUser`; EXEMPT from the setup gate | `401` · `500 internal` |
+| `create-client` | POST | `requireAdmin` (setup pre-gate → role gate) | `401` · `403` both · `400 invalid_input` · `409 email_in_use` · `500 internal` |
+| `list-clients` | POST | `requireAdmin` (setup pre-gate → role gate) | `401` · `403` both · `500 internal` |
+| `get-client` | POST | `requireAdmin` (setup pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
+| `resend-setup-link` | POST | `requireAdmin` (setup pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `409 email_in_use` · `409 setup_already_completed` · `500 internal` |
+| `send-password-reset` | POST | `requireAdmin` (setup pre-gate → role gate) | `401` · `403` both · `400` · `404 not_found` · `500 internal` |
+| `redeem-setup` | POST | **none (unauthenticated — one of the ONLY three such actions in the system)** | `400 invalid_input` · `403 identity_check_failed` · `410 auth_link_invalid` · `410 auth_link_expired` · `500 internal` |
+| `complete-setup` | POST | `requireUser`; EXEMPT from the setup gate (it is what CLEARS it) | `401` · `400 invalid_input` · `409 email_in_use` · `409 setup_already_completed` · `500 internal` |
+| `update-account` | POST | `requireUser` + the setup gate, either role | `401` · `403 setup_required` · `400 invalid_input` · `409 email_in_use` · `500 internal` |
+| `request-password-reset` | POST | **none (unauthenticated)** | **`200` always** — no error is reachable by design |
+| `redeem-password-reset` | POST | **none (unauthenticated)** | `400 invalid_input` · `410 auth_link_invalid` · `410 auth_link_expired` · `500 internal` |
+| `end-session` | POST | `requireUser` + the setup gate, either role (Phase 1.4.e replaces the 1.1 stub; until then the action returns 400 `invalid_input`) | `401` · `403 setup_required` · `500 internal` |
 
-("`403` both" = `password_change_required` first, then `admin_only` — the pinned ordering above. Tenant existence-hiding is not in play here: every client-data read is admin-gated, so `404 not_found` on an unknown `client_id` is plain, not a tenant mask.)
+("`403` both" = `setup_required` first, then `admin_only` — the pinned ordering above. Tenant existence-hiding is not in play here: every client-data read is admin-gated, so `404 not_found` on an unknown `client_id` is plain, not a tenant mask. The three unauthenticated actions never reach a gate, which is why `401` is absent from their rows.)
 
-**Verification** (curl-driven against the deployed preview — `https://dev.contract.august.style`, landmine 16; run from the repo root; every command is self-contained with inline re-sourcing + non-empty guards per landmine 25 — the admin JWT is deliberately RE-MINTED inside each command rather than recorded, because it expires; cross-step values that must survive tool-calls are UPSERTed as `SLICE1_TEST_*` lines in **`.gate-scratch`**, which the run's own rollback deletes. **Key sourcing:** `.env.reference` names every Vercel scope value with a `DEV_` / `PREVIEW_` / `PROD_` prefix, so an exact-match lookup can never return the wrong scope — Slice-1 work runs against the deployed dev preview, which Vercel serves from the PREVIEW scope, so it reads the `PREVIEW_` rows throughout — never `DEV_`, which is Vercel's DEVELOPMENT scope for `vercel dev`/localhost and is never exercised here; names that are NOT scope values (`SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_PASS`, `ADMIN_*`, `CLOUDFLARE_*`, `GOOGLE_PLACES_API_KEY`) stay bare): Re-runnable single probe; the OLD deploy answers `400 unknown action`, the new one answers `401` (list-clients exists but the call is tokenless). Re-run until 401 (preview deploys land in ~1min):
+**Verification** (curl-driven against the deployed preview — `https://dev.contract.august.style`, landmine 16; run from the repo root; every command is self-contained with inline re-sourcing + non-empty guards per landmine 25 — the admin JWT is deliberately RE-MINTED inside each command rather than recorded, because it expires; cross-step values that must survive tool-calls are UPSERTed as `SLICE1_TEST_*` lines in **`.gate-scratch`**, which the run's own rollback deletes. **Key sourcing:** `.env.reference` names every Vercel scope value with a `DEV_` / `PREVIEW_` / `PROD_` prefix, so an exact-match lookup can never return the wrong scope — Slice-1 work runs against the deployed dev preview, which Vercel serves from the PREVIEW scope, so it reads the `PREVIEW_` rows throughout — never `DEV_`, which is Vercel's DEVELOPMENT scope for `vercel dev`/localhost and is never exercised here; names that are NOT scope values (`SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_DB_PASS`, `ADMIN_*`, `CLOUDFLARE_*`, `GOOGLE_PLACES_API_KEY`) stay bare.)
+
+**The scratch keys this phase owns:** `SLICE1_TEST_CLIENT_ID` · `SLICE1_TEST_CLIENT_EMAIL` · `SLICE1_TEST_SETUP_TOKEN` · `SLICE1_TEST_CLIENT_PW`. (`SLICE1_TEST_TEMP_PW` and `SLICE1_TEST_STRIPE_CUS` are RETIRED — no temp password exists and no Stripe customer is created here.)
+
+**V1 — the deploy probe.** Re-runnable; the OLD deploy answers `400 unknown action`, the new one answers `401` (list-clients exists but the call is tokenless). Re-run until 401 (preview deploys land in ~1min):
 ```bash
 curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -w '\nHTTP:%{http_code}\n'
 # EXPECT: {"error":"unauthorized"} HTTP:401   (a 400 body naming "unknown action" = old deploy still serving; re-run)
 ```
 
-**V2 — create-client, full profile → capture + record.** One chained command (landmine 25a): mint the admin JWT → create → guard → UPSERT the test-client values:
+**V2 — create-client, full profile → capture the setup token.** One chained command (landmine 25a): mint the admin JWT → create → guard → UPSERT the test values. **The `t=` query param IS the token** — this is the only moment it is ever visible:
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
@@ -2771,31 +3275,40 @@ JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apik
 TEST_EMAIL="slice1-probe+$(date +%s)@august.style"; \
 RESP=$(curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' \
   -H "Authorization: Bearer $JWT" -H "Content-Type: application/json" \
-  -d "{\"name\":\"Probe Client\",\"email\":\"$TEST_EMAIL\",\"business\":\"Probe Co\",\"title\":\"Owner\",\"phone\":\"+1 555 0100\",\"address\":{\"line1\":\"12 Main St\",\"city\":\"Austin\",\"state\":\"TX\",\"postal_code\":\"78701\",\"country\":\"US\"}}"); \
-CID=$(echo "$RESP" | jq -r '.client.id'); TPW=$(echo "$RESP" | jq -r '.temp_password'); SCID=$(echo "$RESP" | jq -r '.client.stripe_customer_id'); \
-{ [ -n "$CID" ] && [ "$CID" != null ] && [ -n "$TPW" ] && [ "$TPW" != null ] && [ -n "$SCID" ] && [ "$SCID" != null ]; } || { echo "create-client failed: $RESP"; exit 1; }; \
-{ grep -vE '^(SLICE1_TEST_CLIENT_ID|SLICE1_TEST_CLIENT_EMAIL|SLICE1_TEST_TEMP_PW|SLICE1_TEST_STRIPE_CUS)=' .gate-scratch 2>/dev/null || true; \
-  printf 'SLICE1_TEST_CLIENT_ID=%s\nSLICE1_TEST_CLIENT_EMAIL=%s\nSLICE1_TEST_TEMP_PW=%s\nSLICE1_TEST_STRIPE_CUS=%s\n' "$CID" "$TEST_EMAIL" "$TPW" "$SCID"; \
+  -d "{\"name\":\"Probe Client\",\"email\":\"$TEST_EMAIL\",\"business\":\"Probe Co\",\"title\":\"Owner\",\"phone\":\"+1 555 0100\",\"ein\":\"12-3456789\",\"address\":{\"line1\":\"12 Main St\",\"city\":\"Austin\",\"state\":\"TX\",\"postal_code\":\"78701\",\"country\":\"US\"}}"); \
+CID=$(echo "$RESP" | jq -r '.client.id'); \
+STOK=$(echo "$RESP" | jq -r '.setup.url' | sed -n 's/.*[?&]t=\([^&]*\).*/\1/p'); \
+{ [ -n "$CID" ] && [ "$CID" != null ] && [ -n "$STOK" ]; } || { echo "create-client failed: $RESP"; exit 1; }; \
+{ grep -vE '^(SLICE1_TEST_CLIENT_ID|SLICE1_TEST_CLIENT_EMAIL|SLICE1_TEST_SETUP_TOKEN)=' .gate-scratch 2>/dev/null || true; \
+  printf 'SLICE1_TEST_CLIENT_ID=%s\nSLICE1_TEST_CLIENT_EMAIL=%s\nSLICE1_TEST_SETUP_TOKEN=%s\n' "$CID" "$TEST_EMAIL" "$STOK"; \
 } > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
-echo "$RESP" | jq '{id: .client.id, must_change_password, stripe_customer_id: .client.stripe_customer_id, email: .client.email}'
-# EXPECT: id "cus_" + 14 Crockford chars; must_change_password true; stripe_customer_id "cus_…" (Stripe's
-# namespace); email lowercased. (Each run mints a FRESH test client, so the scratch file tracks the
-# newest; MINT-ONCE is for shared secrets other systems were already seeded with, which these are not.)
+echo "$RESP" | jq '{id: .client.id, ein: .client.ein, stripe: .client.stripe_customer_id, expires: .setup.expires_at, mail: .setup.email.message_id, token_len: (.setup.url | capture("t=(?<t>[^&]*)").t | length)}'
+# EXPECT: id "cus_" + 14 Crockford chars; ein "12-3456789"; stripe NULL (N15 — normal, NOT a
+#   half-created row); expires ~12 days out; mail a Resend id; token_len 43.
+# EXPECT the response contains NO temp_password and NO must_change_password key at all.
 ```
 
-**V3 — the Stripe ledger entry exists** (CLI-independent curl read, against the dev-scope test key):
+**V3 — redeem-setup NEGATIVES, in order** (bad token · wrong surname with the countdown · the fifth attempt burning the token · the burned token). This is the security core of the phase, so it is probed before the happy path:
 ```bash
-SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
-SCID=$(grep -m1 '^SLICE1_TEST_STRIPE_CUS=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-[ -n "$SK" ] || { echo "PREVIEW_STRIPE_SECRET_KEY missing from .env.reference"; exit 1; }; \
-[ -n "$SCID" ] && [ "$SCID" != null ] || { echo "SLICE1_TEST_STRIPE_CUS missing — V2 did not record"; exit 1; }; \
-curl -s "https://api.stripe.com/v1/customers/$SCID" -u "$SK:" | jq '{id, email, name, client_id: .metadata.client_id, deleted: (.deleted // false)}'; \
-echo "expected email: $TEST_EMAIL"
-# EXPECT: the customer; email == the recorded probe email; metadata.client_id == our cus_ id; deleted false.
+STOK=$(grep -m1 '^SLICE1_TEST_SETUP_TOKEN=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+[ -n "$STOK" ] || { echo "SLICE1_TEST_SETUP_TOKEN missing — V2 did not record"; exit 1; }; \
+A='https://dev.contract.august.style/api/auth?_action=redeem-setup'; \
+curl -s -X POST "$A" -H 'Content-Type: application/json' -d '{"token":"not-a-real-token","surname":"Client"}' -w ' HTTP:%{http_code}\n'; \
+curl -s -X POST "$A" -H 'Content-Type: application/json' -d "{\"token\":\"$STOK\"}" -w ' HTTP:%{http_code}\n'; \
+for i in 1 2 3 4 5; do \
+  curl -s -X POST "$A" -H 'Content-Type: application/json' -d "{\"token\":\"$STOK\",\"surname\":\"Wrong\"}" -w " HTTP:%{http_code}  (attempt $i)\n"; \
+done; \
+curl -s -X POST "$A" -H 'Content-Type: application/json' -d "{\"token\":\"$STOK\",\"surname\":\"Client\"}" -w ' HTTP:%{http_code}\n'
+# EXPECT 1: {"error":"auth_link_invalid"} HTTP:410            (a hash that matches no row)
+# EXPECT 2: {"error":"invalid_input",...} HTTP:400            (surname missing)
+# EXPECT the five: attempts_remaining 4,3,2,1,0 — all HTTP:403 identity_check_failed.
+#   The FIFTH burns the token AND mails client_setup_alert (reason identity_check_burned) to
+#   ADMIN_NOTIFY_EMAIL — confirm that message at the one inbox-proof sitting.
+# EXPECT last: {"error":"auth_link_invalid"} HTTP:410         (burned; the correct surname is now moot)
+# The token is now DEAD by design — V4 re-issues before the happy path.
 ```
 
-**V4 — list-clients (zero-job client appears) + get-client (profile round-trips):**
+**V4 — re-issue, then the redeem happy path → a real client session.** `resend-setup-link` mints a fresh token; the surname exchange returns `action_link` + `token_hash`; the **`token_hash` is the scriptable exchange** (`POST $SUPABASE_URL/auth/v1/verify`) that a curl gate can use where a browser would navigate `action_link`:
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
@@ -2806,60 +3319,153 @@ CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2
 JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H "Content-Type: application/json" \
   -d "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$ADMIN_PASS" '{email:$e,password:$p}')" | jq -r '.access_token'); \
 [ -n "$JWT" ] && [ "$JWT" != null ] || { echo "admin password-grant failed"; exit 1; }; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $JWT" \
-  | jq --arg cid "$CID" '.clients[] | select(.id == $cid)'; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=get-client' -H "Authorization: Bearer $JWT" \
-  -H "Content-Type: application/json" -d "{\"client_id\":\"$CID\"}" \
-  | jq '{city: .client.address.city, stripe: (.client.stripe_customer_id != null), jobs}'
-# EXPECT line 1: the row with job_count 0 (the just-created zero-job client MUST appear — the exact-
-#   envelope keys: id, name, business, email, job_count, created_at).
-# EXPECT line 2: {"city":"Austin","stripe":true,"jobs":[]}.
-# Also probe the 404: re-run the get-client curl with -d '{"client_id":"cus_zzzzzzzzzzzzzz"}'
-#   -w '\nHTTP:%{http_code}\n' -> EXPECT {"error":"not_found"} HTTP:404.
+STOK=$(curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=resend-setup-link' \
+  -H "Authorization: Bearer $JWT" -H 'Content-Type: application/json' -d "{\"client_id\":\"$CID\"}" \
+  | jq -r '.setup.url' | sed -n 's/.*[?&]t=\([^&]*\).*/\1/p'); \
+[ -n "$STOK" ] || { echo "resend-setup-link failed"; exit 1; }; \
+{ grep -v '^SLICE1_TEST_SETUP_TOKEN=' .gate-scratch 2>/dev/null || true; printf 'SLICE1_TEST_SETUP_TOKEN=%s\n' "$STOK"; } > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
+RED=$(curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=redeem-setup' \
+  -H 'Content-Type: application/json' -d "{\"token\":\"$STOK\",\"surname\":\"Client\"}"); \
+TH=$(echo "$RED" | jq -r '.token_hash'); \
+[ -n "$TH" ] && [ "$TH" != null ] || { echo "redeem-setup failed: $RED"; exit 1; }; \
+CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/verify" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg t "$TH" '{type:"magiclink",token_hash:$t}')" | jq -r '.access_token'); \
+[ -n "$CJWT" ] && [ "$CJWT" != null ] || { echo "token_hash exchange failed"; exit 1; }; \
+echo "$RED" | jq '{has_action_link: (.action_link != null), has_token_hash: (.token_hash != null)}'; \
+curl -s 'https://dev.contract.august.style/api/auth?_action=me' -H "Authorization: Bearer $CJWT" | jq '{role, setupRequired, ein: .client.ein, state: .client.onboarding_state}'
+# EXPECT: both link fields present.
+# EXPECT: {"role":"client","setupRequired":true,"ein":"12-3456789","state":"invited"}
+#   — a live client session obtained WITHOUT any password ever existing. That is the design.
 ```
 
-**V5 — the client gate walk, part 1: temp password in, flag ON.** Sign in AS the client with the temp password, prove `me` shows the flag, prove the blanket 403 with its exact code:
+**V5 — the gate walk: armed → cleared.** Prove the blanket 403 fires before the role gate, prove `complete-setup` clears it, prove the chosen password signs in and the ROLE gate is what answers afterwards:
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+STOK=$(grep -m1 '^SLICE1_TEST_SETUP_TOKEN=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-TPW=$(grep -m1 '^SLICE1_TEST_TEMP_PW=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-[ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$TEST_EMAIL" ] && [ -n "$TPW" ] || { echo "missing values"; exit 1; }; \
-CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H "Content-Type: application/json" \
-  -d "$(jq -n --arg e "$TEST_EMAIL" --arg p "$TPW" '{email:$e,password:$p}')" | jq -r '.access_token'); \
-[ -n "$CJWT" ] && [ "$CJWT" != null ] || { echo "client temp-password sign-in failed"; exit 1; }; \
-curl -s 'https://dev.contract.august.style/api/auth?_action=me' -H "Authorization: Bearer $CJWT" | jq '{role, mustChangePassword}'; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $CJWT" -w '\nHTTP:%{http_code}\n'
-# EXPECT: {"role":"client","mustChangePassword":true}
-# EXPECT: {"error":"password_change_required"} HTTP:403   (the blanket gate fires BEFORE the role gate)
-```
-
-**V6 — the client gate walk, part 2: change-password, flag OFF, role gate exposed.** New password minted + recorded in the same chained command; the fresh sign-in IS the curl-world `refreshSession()` (new token, new claims):
-```bash
-SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
-PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
-TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-TPW=$(grep -m1 '^SLICE1_TEST_TEMP_PW=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-[ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$TEST_EMAIL" ] && [ -n "$TPW" ] || { echo "missing values"; exit 1; }; \
-CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H "Content-Type: application/json" \
-  -d "$(jq -n --arg e "$TEST_EMAIL" --arg p "$TPW" '{email:$e,password:$p}')" | jq -r '.access_token'); \
-[ -n "$CJWT" ] && [ "$CJWT" != null ] || { echo "client temp-password sign-in failed (already changed? use SLICE1_TEST_CLIENT_PW)"; exit 1; }; \
+[ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$STOK" ] && [ -n "$TEST_EMAIL" ] || { echo "missing values"; exit 1; }; \
+TH=$(curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=redeem-setup' -H 'Content-Type: application/json' \
+  -d "{\"token\":\"$STOK\",\"surname\":\"Client\"}" | jq -r '.token_hash'); \
+[ -n "$TH" ] && [ "$TH" != null ] || { echo "redeem failed (token already burned by V4? re-run V4)"; exit 1; }; \
+CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/verify" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg t "$TH" '{type:"magiclink",token_hash:$t}')" | jq -r '.access_token'); \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $CJWT" -w ' HTTP:%{http_code}\n'; \
 NEW_PW="probe-$(openssl rand -hex 8)-Aa"; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=change-password' -H "Authorization: Bearer $CJWT" \
-  -H "Content-Type: application/json" -d "$(jq -n --arg p "$NEW_PW" '{new_password:$p}')" -w '\nHTTP:%{http_code}\n'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=complete-setup' -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg e "$TEST_EMAIL" --arg p "$NEW_PW" '{email:$e,new_password:$p,name:"Probe Client",business:"Probe Co",title:"Owner",phone:"+1 555 0100",ein:"98-7654321"}')" \
+  -w ' HTTP:%{http_code}\n' | head -c 400; echo; \
 { grep -v '^SLICE1_TEST_CLIENT_PW=' .gate-scratch 2>/dev/null || true; printf 'SLICE1_TEST_CLIENT_PW=%s\n' "$NEW_PW"; } > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
-CJWT2=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H "Content-Type: application/json" \
+CJWT2=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
   -d "$(jq -n --arg e "$TEST_EMAIL" --arg p "$NEW_PW" '{email:$e,password:$p}')" | jq -r '.access_token'); \
-[ -n "$CJWT2" ] && [ "$CJWT2" != null ] || { echo "re-sign-in with the new password failed"; exit 1; }; \
-curl -s 'https://dev.contract.august.style/api/auth?_action=me' -H "Authorization: Bearer $CJWT2" | jq '{role, mustChangePassword}'; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $CJWT2" -w '\nHTTP:%{http_code}\n'
-# EXPECT: {"ok":true,"must_change_password":false} HTTP:200
-# EXPECT: {"role":"client","mustChangePassword":false}   (role SURVIVED the app_metadata write — the
-#   restated-role payload proved out; if role came back null/admin the merge assumption broke: STOP)
-# EXPECT: {"error":"admin_only"} HTTP:403   (flag cleared -> the ROLE gate is now the one that answers)
+[ -n "$CJWT2" ] && [ "$CJWT2" != null ] || { echo "sign-in with the CHOSEN password failed"; exit 1; }; \
+curl -s 'https://dev.contract.august.style/api/auth?_action=me' -H "Authorization: Bearer $CJWT2" | jq '{role, setupRequired, ein: .client.ein, state: .client.onboarding_state}'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $CJWT2" -w ' HTTP:%{http_code}\n'
+# EXPECT 1: {"error":"setup_required"} HTTP:403   (the blanket gate fires BEFORE the role gate)
+# EXPECT 2: {"ok":true,"setup_required":false,"client":{…}} HTTP:200
+# EXPECT 3: {"role":"client","setupRequired":false,"ein":"98-7654321","state":"completed"}
+#   — the CLIENT's ein overwrote the admin's starting value, and role SURVIVED the app_metadata
+#   write (if role came back null/admin the merge assumption broke: STOP).
+# EXPECT 4: {"error":"admin_only"} HTTP:403       (gate cleared -> the ROLE gate now answers)
+# ALSO: a second complete-setup with the same JWT -> {"error":"setup_already_completed"} HTTP:409.
 ```
 
-**V7 — remaining negatives** (401 · duplicate email · unknown action):
+**V6 — `update-account`: the client owns the account after setup too.** Password change, then an email-of-record change, then the `409 email_in_use` collision against a second client:
+```bash
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
+ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
+TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+CPW=$(grep -m1 '^SLICE1_TEST_CLIENT_PW=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$TEST_EMAIL" ] && [ -n "$CPW" ] || { echo "missing values"; exit 1; }; \
+CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg e "$TEST_EMAIL" --arg p "$CPW" '{email:$e,password:$p}')" | jq -r '.access_token'); \
+[ -n "$CJWT" ] && [ "$CJWT" != null ] || { echo "client sign-in failed"; exit 1; }; \
+PW2="probe2-$(openssl rand -hex 8)-Aa"; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=update-account' -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg p "$PW2" '{new_password:$p}')" -w ' HTTP:%{http_code}\n' | head -c 200; echo; \
+NEW_EMAIL="slice1-moved+$(date +%s)@august.style"; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=update-account' -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg e "$NEW_EMAIL" '{email:$e}')" -w ' HTTP:%{http_code}\n' | head -c 200; echo; \
+CJWT3=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg e "$NEW_EMAIL" --arg p "$PW2" '{email:$e,password:$p}')" | jq -r '.access_token'); \
+[ -n "$CJWT3" ] && [ "$CJWT3" != null ] || { echo "sign-in at the NEW address failed — the GoTrue identity did not follow clients.email"; exit 1; }; \
+{ grep -vE '^(SLICE1_TEST_CLIENT_EMAIL|SLICE1_TEST_CLIENT_PW)=' .gate-scratch 2>/dev/null || true; \
+  printf 'SLICE1_TEST_CLIENT_EMAIL=%s\nSLICE1_TEST_CLIENT_PW=%s\n' "$NEW_EMAIL" "$PW2"; } > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
+JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$ADMIN_PASS" '{email:$e,password:$p}')" | jq -r '.access_token'); \
+OTHER="slice1-other+$(date +%s)@august.style"; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "{\"name\":\"Other Client\",\"email\":\"$OTHER\"}" | jq -r '.client.id' > /dev/null; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=update-account' -H "Authorization: Bearer $CJWT3" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg e "$OTHER" '{email:$e}')" -w ' HTTP:%{http_code}\n'
+# EXPECT 1: {"ok":true} HTTP:200                       (password changed)
+# EXPECT 2: {"ok":true,"client":{…}} HTTP:200          (email of record moved)
+# EXPECT 3: sign-in at the NEW address succeeds        (GoTrue identity followed the clients row)
+# EXPECT 4: {"error":"email_in_use"} HTTP:409          (collision against the second client)
+# ALSO: the ADMIN calling update-account with a profile key -> 400 invalid_input (he has no clients row).
+```
+
+**V7 — the reset round trip, including the enumeration posture and the throttle:**
+```bash
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$PUB" ] && [ -n "$TEST_EMAIL" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
+R='https://dev.contract.august.style/api/auth?_action=request-password-reset'; \
+curl -s -X POST "$R" -H 'Content-Type: application/json' -d '{"email":"nobody-here-at-all@august.style"}' -w ' HTTP:%{http_code}\n'; \
+curl -s -X POST "$R" -H 'Content-Type: application/json' -d "$(jq -n --arg e "$TEST_EMAIL" '{email:$e}')" -w ' HTTP:%{http_code}\n'; \
+curl -s -X POST "$R" -H 'Content-Type: application/json' -d "$(jq -n --arg e "$TEST_EMAIL" '{email:$e}')" -w ' HTTP:%{http_code}\n'; \
+curl -s "$SUPABASE_URL/rest/v1/email_log?client_id=eq.$CID&template_key=eq.password_reset&select=id" \
+  -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq 'length'
+# EXPECT all three: {"ok":true} HTTP:200 — identical for a bogus address, a real one, and the
+#   throttled re-request. That IS the enumeration posture; there is nothing to compare.
+# EXPECT the count: exactly 1 — the second request inside 15 minutes SENT NOTHING.
+#   (A count of 2 means the throttle's derived issued-at is wrong: it is
+#    reset_token_expires_at − RESET_TOKEN_TTL_DAYS, never a stored column.)
+# Then redeem with the token from that email (or re-issue admin-side via send-password-reset and
+# read .gate-scratch): redeem-password-reset -> 200 with action_link + token_hash; exchange the
+# token_hash at /auth/v1/verify -> a live session WITHOUT re-typing the new password.
+```
+
+**V8 — the console read (N14's computed states).** `list-clients` must move `invited → completed` and carry a non-null `last_sign_in_at` after V4/V5:
+```bash
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
+ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
+ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
+CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASS" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
+JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
+  -d "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$ADMIN_PASS" '{email:$e,password:$p}')" | jq -r '.access_token'); \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=list-clients' -H "Authorization: Bearer $JWT" \
+  | jq --arg cid "$CID" '.clients[] | select(.id == $cid) | {onboarding_state, email_delivery, job_count, signed_in: (.last_sign_in_at != null)}'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=get-client' -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "{\"client_id\":\"$CID\"}" \
+  | jq '{city: .client.address.city, ein: .client.ein, stripe_null: (.client.stripe_customer_id == null), onboarding, jobs}'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=resend-setup-link' -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "{\"client_id\":\"$CID\"}" -w ' HTTP:%{http_code}\n'
+# EXPECT 1: {"onboarding_state":"completed","email_delivery":"ok","job_count":0,"signed_in":true}
+# EXPECT 2: city Austin; the CLIENT's ein; stripe_null TRUE (still normal — nothing has agreed yet);
+#   the onboarding block with setup_completed_at set and bounce null.
+# EXPECT 3: {"error":"setup_already_completed"} HTTP:409 — the post-setup boundary holds. An admin
+#   MUST NOT be able to re-key a live account by handing out a fresh entry link.
+```
+
+**V9 — remaining negatives and the residual-orphan probe.**
+
+(a) 401s and the unknown action:
+```bash
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -w ' HTTP:%{http_code}\n'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -H 'Authorization: Bearer not-a-jwt' -w ' HTTP:%{http_code}\n'
+# EXPECT both: {"error":"unauthorized"} HTTP:401
+```
+
+(b) unknown action + (c) the duplicate-email live probe (this is what verifies the GoTrue signal named in needs-verify):
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
@@ -2867,24 +3473,18 @@ ADMIN_EMAIL=$(grep -m1 '^ADMIN_EMAIL=' .env.reference | cut -d= -f2-); \
 ADMIN_PASS=$(grep -m1 '^ADMIN_PASS=' .env.reference | cut -d= -f2-); \
 TEST_EMAIL=$(grep -m1 '^SLICE1_TEST_CLIENT_EMAIL=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
 [ -n "$SUPABASE_URL" ] && [ -n "$PUB" ] && [ -n "$ADMIN_EMAIL" ] && [ -n "$ADMIN_PASS" ] && [ -n "$TEST_EMAIL" ] || { echo "missing values"; exit 1; }; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -w '\nHTTP:%{http_code}\n'; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -H 'Authorization: Bearer not-a-jwt' -w '\nHTTP:%{http_code}\n'; \
-JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H "Content-Type: application/json" \
+JWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" -H 'Content-Type: application/json' \
   -d "$(jq -n --arg e "$ADMIN_EMAIL" --arg p "$ADMIN_PASS" '{email:$e,password:$p}')" | jq -r '.access_token'); \
-[ -n "$JWT" ] && [ "$JWT" != null ] || { echo "admin password-grant failed"; exit 1; }; \
 curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=create-client' -H "Authorization: Bearer $JWT" \
-  -H "Content-Type: application/json" -d "{\"name\":\"Dup Probe\",\"email\":\"$TEST_EMAIL\"}" -w '\nHTTP:%{http_code}\n'; \
-curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=no-such-action' -H "Authorization: Bearer $JWT" -w '\nHTTP:%{http_code}\n'
-# EXPECT 1+2: {"error":"unauthorized"} HTTP:401 (missing token; garbage token)
-# EXPECT 3:   {"error":"email_in_use"} HTTP:409 (canonical) — this LIVE-verifies the GoTrue
-#   duplicate-email detection (needs-verify above). If it comes back 500 internal, the dup-detection
-#   match missed: read the message, widen the match in actionCreateClient, redeploy.
-#   Assert afterward that NO second auth user / clients row / Stripe customer exists for the email
-#   (compensation on the dup path must leave the ORIGINAL untouched — V3/V4 re-run identically).
-# EXPECT 4:   {"error":"invalid_input","message":"unknown action: no-such-action"} HTTP:400
+  -H 'Content-Type: application/json' -d "{\"name\":\"Dup Probe\",\"email\":\"$TEST_EMAIL\"}" -w ' HTTP:%{http_code}\n'; \
+curl -s -X POST 'https://dev.contract.august.style/api/auth?_action=no-such-action' -H "Authorization: Bearer $JWT" -w ' HTTP:%{http_code}\n'
+# EXPECT 1: {"error":"email_in_use"} HTTP:409 — LIVE-verifies the GoTrue duplicate detection.
+#   If it comes back 500 internal, the match missed: read the message, widen it, redeploy.
+#   Assert afterward that NO second auth user / clients row exists for the email (V8 re-runs identically).
+# EXPECT 2: {"error":"invalid_input","message":"unknown action: no-such-action"} HTTP:400
 ```
 
-**V8 — residual-orphan probe** (the admin-runnable standing check the compensation story requires; run it now to prove CLEAN, and any time a create-client 500 mentions residue. Three residue classes, one command):
+(d) the residual-orphan probe — **the "HALF-CREATED clients row (no Stripe ledger entry)" class is DELETED** (under N15 a null `stripe_customer_id` before agreement is the normal state, so that check would now flag every pre-agreement client). Two classes stand and one is NEW — **identity drift**, the one residue the email-change compensation cannot fully prevent:
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
@@ -2893,38 +3493,40 @@ SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 DB_SCIDS=$(curl -s "$SUPABASE_URL/rest/v1/clients?select=stripe_customer_id" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq -r '.[].stripe_customer_id // empty'); \
 for C in $(curl -s 'https://api.stripe.com/v1/customers?limit=100' -u "$SK:" | jq -r '.data[].id'); do \
   echo "$DB_SCIDS" | grep -qx "$C" || echo "ORPHAN Stripe customer (no clients row points at it): $C"; done; \
-curl -s "$SUPABASE_URL/rest/v1/clients?select=id,email&stripe_customer_id=is.null" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" \
-  | jq -r '.[] | "HALF-CREATED clients row (no Stripe ledger entry): \(.id) \(.email)"'; \
 SUPABASE_URL="$SUPABASE_URL" SUPABASE_SECRET_KEY="$SECRET" node --input-type=module -e "
 import { createClient } from '@supabase/supabase-js';
 const s = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SECRET_KEY, { auth: { autoRefreshToken: false, persistSession: false } });
 const { data, error } = await s.auth.admin.listUsers({ page: 1, perPage: 1000 });
 if (error) { console.error(error.message); process.exit(1); }
-const { data: rows } = await s.from('clients').select('auth_user_id');
-const linked = new Set((rows ?? []).map(r => r.auth_user_id));
+const { data: rows } = await s.from('clients').select('id, auth_user_id, email');
+const byUser = new Map((rows ?? []).map(r => [r.auth_user_id, r]));
 for (const u of data.users) {
-  if (u.app_metadata?.role === 'client' && !linked.has(u.id)) console.log('ORPHAN auth user (client role, no clients row):', u.id, u.email);
+  if (u.app_metadata?.role === 'client' && !byUser.has(u.id)) console.log('ORPHAN auth user (client role, no clients row):', u.id, u.email);
+  const row = byUser.get(u.id);
+  if (row && (row.email ?? '').toLowerCase() !== (u.email ?? '').toLowerCase())
+    console.log('IDENTITY DRIFT (auth.users.email != clients.email):', row.id, row.email, '!=', u.email);
 }
 console.log('auth-side sweep done');
 "; \
-echo "probe done — silence above the sweep lines = clean"
-# EXPECT: no ORPHAN / HALF-CREATED lines. Each list caps at 100 Stripe customers / 1000 auth users —
-# orders of magnitude beyond this platform's real book; add paging only if that ever stops being true.
-# Disposal of a found orphan: Stripe -> `curl -X DELETE .../v1/customers/<the id printed>` with the same
-# guarded $SK; auth user -> the deleteUser one-liner in Rollback; half-created row -> Rollback's row+user steps.
+echo "probe done — silence above the sweep line = clean"
+# EXPECT: no ORPHAN / IDENTITY DRIFT lines. Each list caps at 100 Stripe customers / 1000 auth users —
+# orders of magnitude beyond this platform's real book; add paging only if that stops being true.
+# Disposal: Stripe -> `curl -X DELETE .../v1/customers/<id>` with the same guarded $SK; auth user ->
+# the deleteUser one-liner in Rollback; identity drift -> re-run the email change through
+# update-account (client) or resend-setup-link (admin, pre-setup), which write BOTH sides.
 ```
 
-**Rollback / test-client removal** (also the per-run cleanup the testing addendum's hygiene rule requires). Order is LAW backwards: Stripe ledger entry → `clients` row → auth user (row before user — the `on delete restrict` FK refuses the reverse), then delete `.gate-scratch`. Prerequisite: the client must own no jobs (`jobs.client_id` is also `on delete restrict`) — at Phase 1.1 it never does; if Phase 1.2+ gave it jobs, `cancel` them and delete those rows first:
+**Rollback / test-client removal** (also the per-run cleanup the testing addendum's hygiene rule requires). Order is LAW backwards: `clients` row → auth user (row before user — the `on delete restrict` FK refuses the reverse), then delete `.gate-scratch`. **No Stripe step is needed for a Phase-1.1 test client** — nothing agreed, so no Customer was ever created; if a later phase's run agreed a job, delete the Stripe customer first. Prerequisite: the client must own no jobs (`jobs.client_id` is also `on delete restrict`):
 ```bash
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 SK=$(grep -m1 '^PREVIEW_STRIPE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
-[ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$SK" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
+[ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
 ROW=$(curl -s "$SUPABASE_URL/rest/v1/clients?id=eq.$CID&select=auth_user_id,stripe_customer_id" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq -r '.[0]'); \
 [ -n "$ROW" ] && [ "$ROW" != null ] || { echo "no clients row for $CID — already removed? finish with the scrub step"; exit 1; }; \
 UID=$(echo "$ROW" | jq -r '.auth_user_id'); SCID=$(echo "$ROW" | jq -r '.stripe_customer_id'); \
-if [ -n "$SCID" ] && [ "$SCID" != null ]; then curl -s -X DELETE "https://api.stripe.com/v1/customers/$SCID" -u "$SK:" | jq '{id, deleted}'; fi; \
+if [ -n "$SCID" ] && [ "$SCID" != null ] && [ -n "$SK" ]; then curl -s -X DELETE "https://api.stripe.com/v1/customers/$SCID" -u "$SK:" | jq '{id, deleted}'; fi; \
 curl -s -X DELETE "$SUPABASE_URL/rest/v1/clients?id=eq.$CID" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" -H "Prefer: return=representation" | jq 'length'; \
 if [ -n "$UID" ] && [ "$UID" != null ]; then \
   SUPABASE_URL="$SUPABASE_URL" SUPABASE_SECRET_KEY="$SECRET" UID="$UID" node --input-type=module -e "
@@ -2935,30 +3537,35 @@ console.log(error ? 'deleteUser FAILED: ' + error.message : 'auth user deleted')
 "; fi; \
 rm -f .gate-scratch .gate-scratch.tmp; \
 echo "test client removed + .gate-scratch deleted"
-# EXPECT: {"id":"cus_…","deleted":true} · 1 (one row deleted) · "auth user deleted". Re-run V8 after —
-# it must come back clean. Code rollback is just `git revert` of the Phase-1.1 commit (nothing external
-# persists once the test client is removed).
+# EXPECT: 1 (one row deleted) · "auth user deleted". Re-run V9d after — it must come back clean.
+# V6 creates a SECOND client (the email_in_use collision partner); remove it the same way.
+# Code rollback is `git revert` of the Phase-1.1 commit (nothing external persists once the test
+# clients are removed).
 ```
 
-**Doc impact**: none structural — no schema change; `CONTRACT_PAYMENTS.md`'s API-surface inventory already names all five actions (the as-built sync at slice close absorbs the temp-password format, the compensation order, and the gate-ordering pin).
+**Doc impact**: no longer "none structural". This phase now drives three changes elsewhere, all landed in the same fold: **the Slice-1 migration gains ten `clients` columns, `email_log.svix_id` and three partial unique indexes** (§1.2.0); **`CONTRACT_PAYMENTS.md`'s API surface and Key Architectural Decisions both change** (the twelve actions, the setup-link mechanism, the Stripe timing); and **`assets/js/auth.js` + `index.html` carry shipped-code edits** (§1.4.f — the claim rename and the retired change-password view).
 
 **Pins settled at this phase's tail (all in force above; nothing here is an open choice):**
-1. **`500 internal` is in the canonical table** — `{ error: "internal" }`, no detail; this phase's handlers serialize it. (The compensation-path messages above ride the server log/console, never the client body.)
-2. **Duplicate email → `409 email_in_use`** — both the GoTrue-duplicate and the pre-existing-`clients`-row paths return it; V7 asserts the 409.
-3. **The gate-ordering pin is ENCODED in Phase 1.0's `requireAdmin`** — `password_change_required` fires before `admin_only` inside the helper, so every consumer (this file, `jobs.ts`) inherits it by construction.
-4. **`requireAdmin` IS imported** — the admin-only block gates through Phase 1.0's authored helper (result-object form); only `me`/`change-password` (flag-exempt) and `end-session` (role-agnostic) compose `requireUser` directly.
-5. **`change-password` accepts any authenticated caller** (strictly self-scoped — it only ever writes the caller's own userId, restating the caller's own role). The seam labels it "(client, self)"; an admin invoking it is harmless and rejecting them would need a code the table doesn't have.
-6. **Stripe client construction is inline in auth.ts** (lazy singleton) — the pinned Slice-1 `api/_lib` inventory has no `stripe.ts`; Slice 3 (checkout/webhook) should hoist it then.
-7. **Server-side min password length = 12** — settled, matching the shipped Slice-0 change-form `minlength="12"` so one number governs both ends of the seam. It lives in exactly two places (the `newPw.length < 12` check above and that HTML attribute), which is what makes it cheap to move if it ever should.
-8. **Email normalized to lowercase at create-client; Phase 1.4's inbound match is case-insensitive by construction** (its escaped `ilike` on `clients.email`; W2's uppercase-local-part probe proves it live).
+1. **`500 internal` is in the canonical table** — `{ error: "internal" }`; the compensation-path messages ride the server log, never a UI binding.
+2. **Duplicate email → `409 email_in_use`** at every producer: GoTrue duplicate, the `clients` unique index, `complete-setup`'s pre-check, `update-account`'s pre-check, and `resend-setup-link`'s address correction. One code, five producers, one UI treatment.
+3. **The gate-ordering pin is ENCODED in Phase 1.0's `requireAdmin`** — `setup_required` fires before `admin_only` inside the helper, so every consumer inherits it by construction.
+4. **The three unauthenticated actions are the complete set** and each is scoped to what a token or an email can reach: `redeem-setup` and `redeem-password-reset` require a 256-bit token; `request-password-reset` writes exactly two columns on a `clients` row it matched by email, and returns the same envelope regardless. **No unauthenticated action can touch the admin account** — he has no `clients` row.
+5. **The CAS-burn ordering differs between the two redeem actions ON PURPOSE**, and the reason is stated at each: `redeem-setup` burns BEFORE `generateLink` (a double-redemption has no recovery; a post-burn failure does); `redeem-password-reset` writes the password BEFORE `generateLink` (so the link survives any session revocation the write performs).
+6. **Server-side min password length = 12**, matching the shipped Slice-0 form `minlength="12"` — it lives in `MIN_PASSWORD_LEN` and that HTML attribute, which is what makes it cheap to move.
+7. **Email normalized to lowercase at every entry point** (`create-client`, `complete-setup`, `update-account`, `resend-setup-link`, `request-password-reset`); Phase 1.4's inbound match is case-insensitive by construction.
+8. **`contractor_name` in the auth-flow templates is the platform's voice, not a job field.** Jobs are not in scope at onboarding, so the literal `'Sean August Horvath'` is correct here and is the SAME string `jobs.contractor_legal_name` defaults to in the schema — one value, two homes, both stated.
+9. **No temp password exists anywhere in the system.** `mintUnusablePassword()` is the only password `create-client` writes, and it is never returned, stored, or logged.
 
 **Needs-verify (flag-don't-assert; each has a live checkpoint):**
-- `jobs(count)` embedded-count response shape (`jobs: [{count: n}]`, including the zero-row case) — the `?? 0` coalesce makes the code correct under either shape; V4 + exit-gate item 4 assert the zero-job case live.
-- GoTrue duplicate-email error signal (`code === 'email_exists'` with message-regex fallback) — live-probed at V7; widen the match there if it 500s.
-- `updateUserById` app_metadata merge-vs-replace — made moot by restating `role` in every write; V6 asserts role survival after the flag clear.
-- Whether an admin-API password update revokes existing refresh tokens — the curl path sidesteps it (fresh sign-in), the browser lap (`refreshSession()`, testing addendum §C) settles it; if refreshSession fails there, the frontend falls back to re-login with the new password.
-- Postgres default constraint names (`clients_pkey` / `clients_email_key`) drive the 23505 branch split — standard naming from this migration's inline constraints; confirm against the first live 23505 message seen.
-- Stripe surface verified against live docs **2026-07-24** (create params incl. address sub-fields + metadata; `{ idempotencyKey }` as request-options second argument; `customers.del()`; default 1 auto network reattempt with auto idempotency keys; stripe-node v22 pins `2026-06-24.dahlia`) — re-verify only if months pass before execution.
+- `jobs(count)` embedded-count response shape (`jobs: [{count: n}]`, including the zero-row case) — the `?? 0` coalesce makes the code correct under either shape; V8 asserts the zero-job case live.
+- GoTrue duplicate-email error signal (`code === 'email_exists'` with message-regex fallback) — live-probed at V9c; widen the match there if it 500s.
+- `updateUserById` app_metadata merge-vs-replace — made moot by restating `role` in every write; V5 asserts role survival after the gate clears.
+- **`generateLink({type:'magiclink'})`'s response shape** — `data.properties.action_link` and `data.properties.hashed_token`. V4 asserts both are non-null and exchanges the hash at `/auth/v1/verify`; if the exchange fails, the browser-navigates-`action_link` path is the fallback and the curl gate uses a password sign-in instead.
+- **Whether `auth.admin.updateUserById` with a `password` revokes existing refresh tokens.** The design does not depend on either answer — `redeem-password-reset` mints its link AFTER the write for exactly this reason — but V7's tail observes it, and the browser lap (testing addendum §C) records it.
+- **`last_sign_in_at` presence on `listUsers`/`getUserById`** — V8 asserts non-null after a real sign-in; if the field is absent on the list endpoint, `get-client`'s per-user read is the fallback and the roster column degrades to "unknown" rather than lying.
+- Postgres default constraint names (`clients_pkey` / `clients_email_key`) drive the 23505 branch split — confirm against the first live 23505 message seen.
+- **Stripe is NOT verified in this phase** because this phase makes no Stripe call. The Stripe surface notes moved with the code to §1.2.6 (`agree` / `ensureStripeCustomer`).
+
 ---
 
 ### Phase 1.2 — `api/jobs.ts`, negotiation half (+ the Slice-1 migration)
