@@ -186,7 +186,7 @@ Slice 1 delivers the admin console + client portal for **client accounts + struc
 
 ## Slice 1 — the detailed phases (the executable spine)
 
-> Each phase stands at Slice-0 density: exact file contents, exact commands with landmine-25 discipline, per-phase Verification, rollback notes — all built against the skeleton above. Ground truth for every phase, in this order: **this document** (the canonical error table, the 9-transition owner table, the transaction story, the helper contracts) · `packet/data-flow.md` line-for-line (the seam CD builds against) · `packet/contract-fields.catalog.md` (the 28 keys) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth) · the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
+> Each phase stands at Slice-0 density: exact file contents, exact commands with landmine-25 discipline, per-phase Verification, rollback notes — all built against the skeleton above. Ground truth for every phase, in this order: **this document** (the canonical error table, the 9-transition owner table, the transaction story, the helper contracts) · `packet/data-flow.md` line-for-line (the seam CD builds against) · `packet/contract-fields.catalog.md` (the 29 keys) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth) · the shipped `api/_lib/supa.ts` / `api/auth.ts` / `vercel.json`.
 
 ### Phase 1.0 — `api/_lib` foundation (shared helpers; COMPLETE file contents)
 
@@ -2965,7 +2965,7 @@ echo "test client removed + .gate-scratch deleted"
 
 **Owns**: the ONE additive Slice-1 migration (the transaction-story SQL functions + the two session-digest tracking columns + the `contract_sections.parent_key` column delta), and the negotiation half of `api/jobs.ts`: `get` · `list` · `create` · `open-to-client` · `update-fields` · `review-change` · `agree` · `add-section` · `update-section` · `delete-section`. **Does NOT own**: the money half (`update` · `upsert-payment` · `delete-payment` · `cancel`) — Phase 1.3 authors those into the SAME file (the file layout below reserves their branches); `cancel`'s and `update`'s DB semantics ARE owned here (Phase 1.3 calls this migration's `cancel_job_tx` / `update_money_tx` — return shapes pinned in §1.2.0). All Phase 1.0 helpers are IMPORTED, never re-specced — §1.2.1 carries the exact signatures this phase compiles against, reconciled to Phase 1.0's authored files.
 
-**Ground truth for every shape here**: the PINNED SKELETON above (canonical error table, 9-transition owner table, transaction story, helper contracts) · `packet/data-flow.md` (envelopes, line-for-line) · `packet/contract-fields.catalog.md` (28 keys) · `v8_4_1_ADDENDUM_TEMPLATES.md` §2a/§4 (the 24-row library tree) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth). Every negotiation rule this phase implements is stated in full here or in the skeleton; *rationale only* for the reasoning behind them: the terminal negotiation design records in `../v8_3/`.
+**Ground truth for every shape here**: the PINNED SKELETON above (canonical error table, 9-transition owner table, transaction story, helper contracts) · `packet/data-flow.md` (envelopes, line-for-line) · `packet/contract-fields.catalog.md` (29 keys) · `v8_4_1_ADDENDUM_TEMPLATES.md` §2a/§4 (the 24-row library tree) · `supabase/migrations/20260722061452_v8_initial_schema.sql` (columns are truth). Every negotiation rule this phase implements is stated in full here or in the skeleton; *rationale only* for the reasoning behind them: the terminal negotiation design records in `../v8_3/`.
 
 **Two behavioral pins stated up front (both bind the whole phase):**
 - **No per-change emails.** `update-fields`, `review-change` (both verbs), and all three section actions send NO email — change-review notification is the SESSION DIGEST (Sean 2026-07-24; mechanism is Phase 1.4's spec, riding the two `jobs.*_last_notified_at` columns this migration adds). The only sends in this phase: `open-to-client` → `invite`, and `agree`'s completing flip → the transactional PAIR `contract_agreed` (To the admin) + `contract_agreed_client` (To the client) — on every flip, whichever party completed it — after which the same handler stamps BOTH `jobs.*_last_notified_at` columns (the flip is the notification of everything up to it; no post-flip digest re-narrates pre-flip history). `packet/data-flow.md` carries the digest wording and agrees.
@@ -2975,7 +2975,7 @@ echo "test client removed + .gate-scratch deleted"
 
 #### 1.2.0 The Slice-1 migration — `v8_slice1_negotiation_tx`
 
-One additive migration: table-shape changes are exactly three additive nullable columns — two on `jobs` (digest tracking) plus `contract_sections.parent_key` with its two constraints — and SIX Postgres functions called via `serviceClient().rpc(...)` (supabase-js v2): `create_job_with_seed` · `update_fields_tx` · `section_write_tx` · `review_reject_tx` · `update_money_tx` · `cancel_job_tx`. Generate the file with the repo's own convention (the CLI stamps the UTC timestamp prefix):
+One additive migration: table-shape changes are exactly fourteen additive nullable columns — two on `jobs` (digest tracking), `contract_sections.parent_key` with its two constraints, **ten on `clients`** and **one on `email_log`** (the onboarding/auth-token delta, design pass v8.4.2), plus **three partial unique indexes** — and SIX Postgres functions called via `serviceClient().rpc(...)` (supabase-js v2): `create_job_with_seed` · `update_fields_tx` · `section_write_tx` · `review_reject_tx` · `update_money_tx` · `cancel_job_tx`. Generate the file with the repo's own convention (the CLI stamps the UTC timestamp prefix):
 
 ```bash
 supabase migration new v8_slice1_negotiation_tx
@@ -2992,7 +2992,8 @@ supabase migration new v8_slice1_negotiation_tx
 
 ```sql
 -- Slice 1: transaction story (PINNED SKELETON) + session-digest tracking columns
--- + the nested-sections column delta.
+-- + the nested-sections column delta + the client onboarding/auth-token columns
+-- and email_log.svix_id (design pass v8.4.2).
 -- Functions are called ONLY via service-role RPC (execute revoked from public/anon/authenticated
 -- below). Each re-checks its status guard under a jobs-row lock: the raise's custom SQLSTATE is
 -- the RPC->HTTP seam (P0423 -> 423 edit_locked, P0404 -> 404 not_found, P0409 -> 409
@@ -3003,6 +3004,40 @@ supabase migration new v8_slice1_negotiation_tx
 -- Deliberately NOT in the jobs.get envelope (JOB_KEYS pick-list excludes them).
 alter table jobs add column admin_last_notified_at timestamptz;
 alter table jobs add column client_last_notified_at timestamptz;
+
+-- Client onboarding & account self-service (design pass v8.4.2). All additive and
+-- nullable. The two token pairs are APPLICATION-OWNED (research memo §2c): their
+-- lifetimes are ours, so Supabase's GLOBAL email-OTP expiry setting stays at a
+-- secure default and is never raised. Hashes are sha256 hex — a FAST deterministic
+-- hash on purpose: the token is 256 bits of CSPRNG (no dictionary to attack) and
+-- redemption must look the row up BY HASH, which a salted adaptive hash cannot do.
+-- ONE live token per kind per client by design (re-issue overwrites), which is why
+-- these are columns rather than a table: a token table would model a one-to-many
+-- that cannot occur and would put the console's state read behind a join.
+alter table clients add column ein text;                          -- catalog client_ein's reusable home
+alter table clients add column setup_token_hash text;             -- sha256 hex; null = no live setup token
+alter table clients add column setup_token_expires_at timestamptz;-- 12 days; the ONE expiry authority
+alter table clients add column setup_attempts smallint;           -- surname burn-down; 5 then the token dies
+alter table clients add column setup_reminder_sent_at timestamptz;-- day-8 no-double-send stamp
+alter table clients add column setup_expiry_notified_at timestamptz; -- day-12 admin-notice stamp
+alter table clients add column setup_completed_at timestamptz;    -- THE cadence trigger (null = not done)
+alter table clients add column reset_token_hash text;             -- sha256 hex; null = no live reset token
+alter table clients add column reset_token_expires_at timestamptz;-- 7 days; issued_at is DERIVED (= this − TTL)
+alter table clients add column email_bounce_at timestamptz;       -- last permanent bounce; detail lives in email_log
+
+-- Partial unique indexes: the redemption lookup's index AND the structural
+-- guarantee that a token maps to at most one client.
+create unique index clients_setup_token_hash_key on clients (setup_token_hash)
+  where setup_token_hash is not null;
+create unique index clients_reset_token_hash_key on clients (reset_token_hash)
+  where reset_token_hash is not null;
+
+-- Webhook idempotency, enforced by the DATABASE rather than a check-then-act:
+-- svix redelivery is normal, not exceptional, and an idempotency key no constraint
+-- enforces is a race wearing a guarantee's clothes. The handler INSERTs and treats
+-- a 23505 here as "already processed" (§1.4.h).
+alter table email_log add column svix_id text;
+create unique index email_log_svix_id_key on email_log (svix_id) where svix_id is not null;
 
 -- Nested sections: the contract is a 2-tier tree stored as rows.
 -- parent_key NULL = top-level section (an "article"); else = the parent's section_key.
@@ -3793,7 +3828,7 @@ DB_PASS=$(grep -m1 '^SUPABASE_DB_PASS=' .env.reference | cut -d= -f2-); \
 [ -n "$DB_PASS" ] || { echo ".env.reference is missing SUPABASE_DB_PASS — restore it before pushing"; exit 1; }; \
 supabase db push --linked -p "$DB_PASS"
 supabase migration list --linked   # EXPECT: the v8_slice1_negotiation_tx row present on BOTH local and remote
-git add supabase/migrations/ && git commit -m "feat(db): Slice-1 tx functions (create_job_with_seed, update_fields_tx, section_write_tx+section_place, review_reject_tx, update_money_tx, cancel_job_tx) + jobs digest columns + contract_sections.parent_key tree [v8.4.1]"
+git add supabase/migrations/ && git commit -m "feat(db): Slice-1 tx functions (create_job_with_seed, update_fields_tx, section_write_tx+section_place, review_reject_tx, update_money_tx, cancel_job_tx) + jobs digest columns + contract_sections.parent_key tree + clients onboarding/auth-token columns + email_log.svix_id + 3 partial unique indexes [v8.4.2]"
 ```
 
 **Rollback SQL** (applies as a NEW migration — never edit an applied one; `supabase migration new v8_slice1_negotiation_tx_rollback`, paste, push):
@@ -3811,6 +3846,20 @@ alter table jobs drop column if exists client_last_notified_at;
 alter table contract_sections drop constraint if exists contract_sections_parent_fk;
 alter table contract_sections drop constraint if exists contract_sections_no_self_parent;
 alter table contract_sections drop column if exists parent_key;
+drop index if exists clients_setup_token_hash_key;
+drop index if exists clients_reset_token_hash_key;
+drop index if exists email_log_svix_id_key;
+alter table email_log drop column if exists svix_id;
+alter table clients drop column if exists ein;
+alter table clients drop column if exists setup_token_hash;
+alter table clients drop column if exists setup_token_expires_at;
+alter table clients drop column if exists setup_attempts;
+alter table clients drop column if exists setup_reminder_sent_at;
+alter table clients drop column if exists setup_expiry_notified_at;
+alter table clients drop column if exists setup_completed_at;
+alter table clients drop column if exists reset_token_hash;
+alter table clients drop column if exists reset_token_expires_at;
+alter table clients drop column if exists email_bounce_at;
 ```
 
 **Notes on deliberate SQL choices** (so a reviewer doesn't re-litigate): `for update` on the jobs row serializes every compound write + `cancel` against each other (two concurrent content writes, or a write racing `cancel`, queue instead of interleaving). `moddatetime` fires on the `on conflict do update` path (it is an UPDATE) — ⚠️ needs-verify with one live row at execution. All events inside one function share the transaction's `now()` — fine for `lastContentChangeAt` (a max). `search_path = public` is set on every function (advisor hygiene). The `events` insert never sets `created_at` (default `now()`).
