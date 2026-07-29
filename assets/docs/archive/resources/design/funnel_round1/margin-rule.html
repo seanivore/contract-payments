@@ -1,0 +1,1984 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>contract-payments — Component Sheet — MARGIN RULE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Public+Sans:ital,wght@0,300..800;1,400..700&display=swap" rel="stylesheet">
+<style>
+/* ============================================================================
+   MARGIN RULE — contract-payments component sheet
+   Angle: structural linework as the interface. The RULE is the one classic
+   element: the ruled margin of pleading paper, the hairline of a printed
+   contract, and the accountant's single/double underline. Weight of rule
+   encodes finality. Ink is warm; blue is signature blue.
+   ============================================================================ */
+
+/* ---- 1. TOKENS ---------------------------------------------------------- */
+:root{
+  /* surface + ink */
+  --paper:        #F1EEE5;
+  --paper-sunk:   #E7E2D5;
+  --surface:      #FBFAF6;
+  --surface-2:    #F6F4ED;
+  --ink:          #191814;
+  --ink-2:        #454036;
+  --muted:        #6E695C;
+  --muted-2:      #8C8676;
+
+  /* the rule system */
+  --rule:         #D9D3C3;
+  --rule-strong:  #B6AE99;
+  --rule-ink:     #1E1C17;
+
+  /* structural accent — signature blue (the ink a contract is signed in) */
+  --accent:       #1F4A8F;
+  --accent-deep:  #143767;
+  --accent-lift:  #3568B8;
+  --accent-wash:  #E3EAF6;
+  --accent-edge:  #B9C9E5;
+
+  /* semantic ink set */
+  --seal:         #2E6650;   /* settled / signed / active   */
+  --seal-wash:    #E1EDE6;
+  --seal-edge:    #B6D2C3;
+  --ochre:        #8A681C;   /* pending on the other party  */
+  --ochre-wash:   #F4EDD9;
+  --ochre-edge:   #DDCFA4;
+  --oxblood:      #8E3A2C;   /* countered — never "error"   */
+  --oxblood-wash: #F4E5E1;
+  --oxblood-edge: #DDBAB1;
+  --graphite:     #4A4740;   /* closed / archival           */
+  --graphite-wash:#ECE9E0;
+
+  /* type */
+  --serif: "Instrument Serif", "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --sans:  "Public Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  --mono:  "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --gutter: 2.9rem;
+  --radius: 3px;
+  --radius-lg: 5px;
+
+  /* dimensional hierarchy (Mint) — restrained, never floaty */
+  --lift-1: 0 1px 0 rgba(25,24,20,.04), 0 1px 2px rgba(25,24,20,.05);
+  --lift-2: 0 1px 0 rgba(25,24,20,.05), 0 2px 4px rgba(25,24,20,.06), 0 8px 16px -8px rgba(25,24,20,.10);
+  --lift-3: 0 2px 0 rgba(25,24,20,.05), 0 6px 14px rgba(25,24,20,.09), 0 24px 48px -18px rgba(25,24,20,.22);
+  --inset-top: inset 0 1px 0 rgba(255,255,255,.85);
+
+  --ease: cubic-bezier(.22,.61,.36,1);      /* weight, not bounce */
+  --ease-out: cubic-bezier(.16,.84,.44,1);
+  --t-fast: 120ms;
+  --t: 220ms;
+  --t-slow: 460ms;
+}
+
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0;
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--sans);
+  font-size:15px;
+  line-height:1.55;
+  font-variant-numeric:tabular-nums;
+  -webkit-font-smoothing:antialiased;
+}
+/* paper grain — a whisper, multiplied into the page */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;
+  opacity:.05;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---- type ---------------------------------------------------------------- */
+.display{font-family:var(--serif);font-weight:400;letter-spacing:-.01em;line-height:1.06;
+  font-size:clamp(2rem,1.2rem + 3.2vw,3.5rem)}
+.h1{font-family:var(--serif);font-weight:400;font-size:clamp(1.5rem,1.1rem + 1.5vw,2.15rem);line-height:1.14;letter-spacing:-.005em;margin:0}
+.h2{font-family:var(--sans);font-weight:650;font-size:1.0625rem;line-height:1.3;letter-spacing:-.005em;margin:0}
+.h3{font-family:var(--sans);font-weight:600;font-size:.875rem;line-height:1.35;margin:0}
+.body{font-size:.9375rem}
+.small{font-size:.8125rem;color:var(--muted)}
+.tiny{font-size:.6875rem;color:var(--muted)}
+.lede{font-family:var(--sans);font-weight:300;font-size:1.0625rem;line-height:1.6;color:var(--ink-2);max-width:64ch}
+.inst{font-family:var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.01em;font-feature-settings:"zero" 1}
+.label{font-family:var(--mono);font-size:.625rem;letter-spacing:.13em;text-transform:uppercase;color:var(--muted-2);font-weight:500}
+.money{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;letter-spacing:-.02em}
+em.note{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:1.02em}
+
+/* ---- 2. THE RULE (the one classic element) ------------------------------- */
+.rule-hair{height:1px;background:var(--rule);border:0;margin:0}
+.rule-single{height:1px;background:var(--rule-strong);border:0;margin:0}
+.rule-double{height:4px;border:0;margin:0;
+  background:linear-gradient(to bottom,var(--rule-ink) 0 1px,transparent 1px 3px,var(--rule-ink) 3px 4px)}
+.rule-double.thin{background:linear-gradient(to bottom,var(--rule-strong) 0 1px,transparent 1px 3px,var(--rule-strong) 3px 4px)}
+.rule-dashed{height:0;border:0;border-top:1px dashed var(--rule-strong);margin:0}
+
+/* the ruled margin: a double vertical rule + a numbered gutter (pleading paper) */
+.ruled{--g:var(--gutter)}
+.ruled .rrow{display:grid;grid-template-columns:var(--g) 1fr;align-items:stretch}
+.ruled .gut{
+  position:relative;font-family:var(--mono);font-size:.625rem;color:var(--muted-2);
+  padding:.85rem .7rem 0 0;text-align:right;user-select:none;letter-spacing:.02em;
+}
+.ruled .gut::after{
+  content:"";position:absolute;top:0;bottom:0;right:0;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px);
+}
+.ruled .rrow:first-child .gut::after{top:.35rem}
+.ruled .rrow:last-child .gut::after{bottom:.35rem}
+.ruled .cell{padding:.7rem 0 .7rem 1rem;min-width:0}
+
+/* ---- layout -------------------------------------------------------------- */
+.wrap{max-width:1180px;margin:0 auto;padding:0 clamp(1rem,3vw,2.5rem)}
+section.sheet{padding:clamp(2.25rem,4vw,3.5rem) 0;border-top:1px solid var(--rule)}
+section.sheet:first-of-type{border-top:0}
+.sec-head{display:flex;gap:1rem;align-items:baseline;flex-wrap:wrap;margin-bottom:1.6rem}
+.sec-no{font-family:var(--mono);font-size:.6875rem;font-weight:600;color:var(--accent);
+  border:1px solid var(--accent-edge);background:var(--accent-wash);
+  padding:.15rem .42rem;border-radius:2px;letter-spacing:.04em;flex:none}
+.sec-note{color:var(--muted);font-size:.8125rem;max-width:56ch}
+.grid{display:grid;gap:1.1rem}
+.g2{grid-template-columns:repeat(auto-fit,minmax(280px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(158px,1fr))}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center}
+.stack{display:flex;flex-direction:column;gap:.9rem}
+
+.card{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);
+  box-shadow:var(--lift-1),var(--inset-top)}
+.card.raised{box-shadow:var(--lift-2),var(--inset-top)}
+.card-hd{display:flex;align-items:center;justify-content:space-between;gap:.75rem;
+  padding:.7rem .95rem;border-bottom:1px solid var(--rule);background:var(--surface-2);
+  border-radius:var(--radius-lg) var(--radius-lg) 0 0;flex-wrap:wrap}
+.card-bd{padding:.95rem}
+.spec{background:var(--surface-2);border:1px dashed var(--rule-strong);border-radius:var(--radius);
+  padding:.7rem .8rem;font-size:.8125rem;color:var(--muted)}
+
+/* ---- masthead ------------------------------------------------------------ */
+.mast{position:relative;padding:clamp(2.5rem,6vw,5rem) 0 clamp(2rem,4vw,3rem);overflow:hidden}
+.mast::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:
+    repeating-linear-gradient(to bottom,transparent 0 27px,var(--rule) 27px 28px);
+  -webkit-mask-image:linear-gradient(to bottom,#000 0%,transparent 82%);
+  mask-image:linear-gradient(to bottom,#000 0%,transparent 82%);
+}
+.mast .wrap{position:relative;z-index:1}
+.angle-tag{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.6875rem;
+  letter-spacing:.18em;text-transform:uppercase;color:var(--accent-deep);
+  background:var(--accent-wash);border:1px solid var(--accent-edge);border-radius:2px;
+  padding:.3rem .6rem;font-weight:600}
+.angle-tag i{width:14px;height:4px;background:linear-gradient(to bottom,currentColor 0 1px,transparent 1px 3px,currentColor 3px 4px);display:block}
+.mast-title{margin:1.1rem 0 .2rem}
+.mast-title b{font-weight:400;font-style:italic}
+.mast-meta{display:flex;gap:1.4rem;flex-wrap:wrap;margin-top:1.4rem;padding-top:1rem;border-top:1px solid var(--rule)}
+.mast-meta div{min-width:150px}
+
+/* ---- 3. BUTTONS ---------------------------------------------------------- */
+.btn{
+  font-family:var(--sans);font-size:.8125rem;font-weight:600;letter-spacing:.005em;
+  padding:.5rem .95rem;border-radius:var(--radius);cursor:pointer;
+  display:inline-flex;align-items:center;gap:.45rem;
+  border:1px solid transparent;background:transparent;color:var(--ink);
+  transition:background var(--t-fast) var(--ease),border-color var(--t-fast) var(--ease),
+             box-shadow var(--t-fast) var(--ease),transform var(--t-fast) var(--ease),color var(--t-fast) var(--ease);
+  position:relative;
+}
+.btn:focus{outline:none}
+.btn:focus-visible,.foc:focus-visible{
+  outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--radius)}
+.btn--primary{background:var(--accent);border-color:var(--accent-deep);color:#fff;
+  box-shadow:0 1px 0 rgba(20,55,103,.5),inset 0 1px 0 rgba(255,255,255,.22)}
+.btn--primary:hover{background:var(--accent-lift);transform:translateY(-1px);
+  box-shadow:0 2px 0 rgba(20,55,103,.45),0 4px 10px -4px rgba(20,55,103,.5),inset 0 1px 0 rgba(255,255,255,.24)}
+.btn--primary:active{transform:translateY(0);box-shadow:inset 0 1px 3px rgba(0,0,0,.28)}
+.btn--secondary{background:var(--surface);border-color:var(--rule-strong);color:var(--ink);
+  box-shadow:var(--lift-1),var(--inset-top)}
+.btn--secondary:hover{background:#fff;border-color:var(--ink-2);transform:translateY(-1px);box-shadow:var(--lift-2),var(--inset-top)}
+.btn--secondary:active{transform:translateY(0);box-shadow:inset 0 1px 2px rgba(25,24,20,.12)}
+.btn--destructive{background:var(--surface);border-color:var(--oxblood-edge);color:var(--oxblood);
+  box-shadow:var(--lift-1),var(--inset-top)}
+.btn--destructive:hover{background:var(--oxblood);border-color:#6E2A1F;color:#fff;transform:translateY(-1px);
+  box-shadow:0 2px 0 rgba(110,42,31,.4),0 4px 10px -4px rgba(110,42,31,.5)}
+.btn--destructive:active{transform:translateY(0)}
+.btn--ghost{color:var(--accent-deep);padding-inline:.5rem}
+.btn--ghost::after{content:"";position:absolute;left:.5rem;right:.5rem;bottom:.34rem;height:1px;
+  background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform var(--t) var(--ease)}
+.btn--ghost:hover{background:var(--accent-wash)}
+.btn--ghost:hover::after{transform:scaleX(1)}
+.btn--sm{font-size:.75rem;padding:.34rem .6rem}
+.btn[disabled],.btn[aria-disabled="true"]{
+  cursor:not-allowed;opacity:1;background:var(--paper-sunk);border-color:var(--rule);
+  color:var(--muted-2);box-shadow:none;transform:none;text-decoration:none}
+.btn[disabled]:hover{transform:none;background:var(--paper-sunk);border-color:var(--rule);color:var(--muted-2)}
+.btn-state{display:grid;grid-template-columns:auto 1fr;gap:.55rem .8rem;align-items:center}
+
+/* ---- 4. STATUS BADGES ---------------------------------------------------- */
+/* one language: a mono label carrying a leading RULE. rule weight = finality. */
+.badge{
+  display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.625rem;
+  font-weight:600;letter-spacing:.11em;text-transform:uppercase;padding:.28rem .55rem .28rem .5rem;
+  border-radius:2px;border:1px solid var(--rule);background:var(--surface);color:var(--muted);
+  white-space:nowrap;box-shadow:var(--inset-top);
+}
+.mk{width:13px;height:5px;flex:none;display:block}
+.chip .mk{width:11px}
+/* rule marks */
+.mk--dash{background:linear-gradient(to right,currentColor 0 3px,transparent 3px 5px,currentColor 5px 8px,transparent 8px 10px,currentColor 10px 13px);height:1px;align-self:center}
+.mk--single{background:currentColor;height:1px;align-self:center}
+.mk--double{background:linear-gradient(to bottom,currentColor 0 1px,transparent 1px 3px,currentColor 3px 4px);height:4px}
+.mk--struck{background:currentColor;height:1px;align-self:center;position:relative}
+.mk--struck::after{content:"";position:absolute;inset:-4px 5px;border-left:1px solid currentColor;transform:rotate(24deg)}
+.mk--live{width:7px;height:7px;border-radius:50%;background:currentColor;align-self:center;position:relative}
+.mk--live::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:1px solid currentColor;opacity:.5;animation:pulse 2.4s var(--ease) infinite}
+@keyframes pulse{0%{transform:scale(.7);opacity:.7}70%{transform:scale(1.5);opacity:0}100%{opacity:0}}
+
+.b--draft{color:var(--muted);background:var(--graphite-wash);border-color:var(--rule)}
+.b--negotiating{color:var(--accent);background:var(--accent-wash);border-color:var(--accent-edge)}
+.b--agreed{color:var(--accent-deep);background:var(--accent-wash);border-color:var(--accent-edge)}
+.b--signing{color:var(--ochre);background:var(--ochre-wash);border-color:var(--ochre-edge)}
+.b--signed{color:var(--seal);background:var(--seal-wash);border-color:var(--seal-edge)}
+.b--active{color:var(--seal);background:var(--seal-wash);border-color:var(--seal-edge)}
+.b--complete{color:var(--graphite);background:var(--graphite-wash);border-color:var(--rule-strong)}
+.b--cancelled{color:var(--muted-2);background:transparent;border-color:var(--rule);
+  border-style:dashed;text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--muted-2)}
+
+.legend{display:grid;grid-template-columns:auto 1fr;gap:.35rem .8rem;align-items:center;
+  font-size:.75rem;color:var(--muted)}
+
+/* ---- 5. REVIEW CHIPS ----------------------------------------------------- */
+.chip{display:inline-flex;align-items:center;gap:.45rem;font-family:var(--mono);font-size:.625rem;
+  font-weight:600;letter-spacing:.1em;text-transform:uppercase;padding:.24rem .5rem;border-radius:2px;
+  border:1px solid;white-space:nowrap}
+.c--settled{color:var(--seal);background:var(--seal-wash);border-color:var(--seal-edge)}
+.c--mine{color:var(--accent);background:var(--accent-wash);border-color:var(--accent-edge)}
+.c--theirs{color:var(--ochre);background:var(--ochre-wash);border-color:var(--ochre-edge);border-style:dashed}
+.c--countered{color:var(--oxblood);background:var(--oxblood-wash);border-color:var(--oxblood-edge)}
+.c--admin{color:var(--graphite);border-color:var(--rule-strong);
+  background:repeating-linear-gradient(-45deg,var(--graphite-wash) 0 4px,transparent 4px 8px)}
+.c--proj{color:var(--muted);border-color:transparent;background:transparent;padding-left:0;
+  text-transform:none;letter-spacing:.02em;font-size:.6875rem;
+  border-bottom:1px dotted var(--rule-strong);border-radius:0}
+
+/* ---- 6. INPUTS ----------------------------------------------------------- */
+.field{display:flex;flex-direction:column;gap:.32rem}
+.field > label{font-family:var(--mono);font-size:.625rem;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--muted);font-weight:500;display:flex;align-items:center;gap:.4rem;flex-wrap:wrap}
+.req{color:var(--accent);font-size:.75rem;line-height:1}
+.opt{font-size:.5625rem;letter-spacing:.1em;color:var(--muted-2);border:1px solid var(--rule);
+  border-radius:2px;padding:0 .25rem;font-weight:500}
+.inp{
+  font-family:var(--sans);font-size:.9375rem;color:var(--ink);
+  background:var(--surface);border:1px solid var(--rule-strong);border-radius:var(--radius);
+  padding:.52rem .62rem;width:100%;
+  box-shadow:inset 0 1px 2px rgba(25,24,20,.055);
+  transition:border-color var(--t-fast) var(--ease),box-shadow var(--t-fast) var(--ease),background var(--t-fast) var(--ease);
+}
+.inp::placeholder{color:var(--muted-2)}
+.inp:hover{border-color:var(--ink-2)}
+.inp:focus{outline:none;border-color:var(--accent);background:#fff;
+  box-shadow:inset 0 1px 2px rgba(25,24,20,.05),0 0 0 3px rgba(31,74,143,.15)}
+.inp:focus-visible{outline:none}
+.inp.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+textarea.inp{resize:vertical;min-height:5.2rem;line-height:1.5;display:block}
+.inp[readonly]{background:var(--paper-sunk);border-style:dashed;color:var(--muted);
+  box-shadow:none;cursor:default}
+.inp[readonly]:hover{border-color:var(--rule-strong)}
+.inp[disabled]{background:var(--paper-sunk);color:var(--muted-2);box-shadow:none;cursor:not-allowed}
+.inp[aria-invalid="true"]{border-color:var(--oxblood);background:var(--oxblood-wash);
+  box-shadow:inset 0 1px 2px rgba(142,58,44,.1)}
+.inp[aria-invalid="true"]:focus{box-shadow:inset 0 1px 2px rgba(142,58,44,.1),0 0 0 3px rgba(142,58,44,.16)}
+.err{font-size:.75rem;line-height:1.45;color:var(--oxblood);display:flex;gap:.35rem;
+  flex-wrap:wrap;align-items:baseline;min-height:1.1rem}
+.err b{font-family:var(--mono);font-size:.6875rem;font-weight:600;letter-spacing:.05em}
+.hint{font-size:.75rem;color:var(--muted)}
+.money-wrap{position:relative;display:flex;align-items:stretch}
+.money-wrap .cur{font-family:var(--mono);font-size:.8125rem;color:var(--muted);
+  border:1px solid var(--rule-strong);border-right:0;border-radius:var(--radius) 0 0 var(--radius);
+  background:var(--surface-2);padding:.52rem .5rem;display:flex;align-items:center}
+.money-wrap .inp{border-radius:0 var(--radius) var(--radius) 0;text-align:right;font-family:var(--mono);font-weight:500}
+.money-wrap:focus-within .cur{border-color:var(--accent)}
+
+/* ---- 7. FIELD-REVIEW ROW (hero) ------------------------------------------ */
+.frow{background:var(--surface);border:1px solid var(--rule);border-radius:var(--radius-lg);
+  box-shadow:var(--lift-1),var(--inset-top);overflow:hidden;
+  transition:box-shadow var(--t) var(--ease),border-color var(--t) var(--ease),opacity var(--t) var(--ease)}
+.frow:hover{box-shadow:var(--lift-2),var(--inset-top)}
+.frow[data-state="settled"]{border-color:var(--seal-edge)}
+.frow[data-state="countered"]{border-color:var(--oxblood-edge)}
+.frow-hd{display:flex;align-items:center;gap:.7rem;justify-content:space-between;flex-wrap:wrap;
+  padding:.6rem .85rem;border-bottom:1px solid var(--rule);background:var(--surface-2)}
+.fname{font-family:var(--mono);font-size:.8125rem;font-weight:600;color:var(--ink)}
+.frow-bd{padding:.9rem .85rem}
+.diff{display:grid;grid-template-columns:1fr auto 1fr;gap:.7rem;align-items:stretch}
+.diff-cell{border:1px solid var(--rule);border-radius:var(--radius);padding:.5rem .6rem;background:var(--paper-sunk);min-width:0}
+.diff-cell.new{background:var(--accent-wash);border-color:var(--accent-edge)}
+.diff-cell .label{margin-bottom:.22rem;display:block}
+.diff-cell .val{font-size:.875rem;line-height:1.45;overflow-wrap:anywhere}
+.diff-cell.old .val{color:var(--muted);text-decoration:line-through;
+  text-decoration-color:var(--rule-strong);text-decoration-thickness:1px}
+.diff-arrow{align-self:center;color:var(--rule-strong);font-family:var(--mono);font-size:1rem;flex:none}
+.reason{margin-top:.75rem;padding-left:.9rem;position:relative}
+.reason::before{content:"";position:absolute;left:0;top:.15rem;bottom:.15rem;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)}
+.reason .who{font-family:var(--mono);font-size:.625rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2)}
+.reason p{margin:.2rem 0 0;font-family:var(--serif);font-size:1.0625rem;line-height:1.45;color:var(--ink-2)}
+.frow-ft{display:flex;gap:.5rem;align-items:center;justify-content:flex-end;flex-wrap:wrap;
+  padding:.6rem .85rem;border-top:1px solid var(--rule);background:var(--surface-2)}
+.frow-ft .spacer{margin-right:auto;font-size:.75rem;color:var(--muted)}
+/* the payoff: approving rules the field off */
+.ruleoff{height:4px;width:0;margin:.7rem 0 0;
+  background:linear-gradient(to bottom,var(--seal) 0 1px,transparent 1px 3px,var(--seal) 3px 4px);
+  transition:width var(--t-slow) var(--ease-out)}
+.frow[data-state="settled"] .ruleoff{width:100%}
+.counter-box{margin-top:.7rem;display:none}
+.frow[data-mode="countering"] .counter-box{display:block}
+
+/* ---- 8. ROSTER / JOB LIST ------------------------------------------------ */
+.roster{border:1px solid var(--rule);border-radius:var(--radius-lg);overflow:hidden;background:var(--surface);
+  box-shadow:var(--lift-1),var(--inset-top)}
+.rline{display:grid;grid-template-columns:var(--gutter) 1fr;border-top:1px solid var(--rule)}
+.rline:first-of-type{border-top:0}
+.client{display:grid;grid-template-columns:1fr auto;gap:.5rem 1rem;align-items:center;
+  padding:.75rem .9rem .75rem 1rem;cursor:pointer;
+  transition:background var(--t-fast) var(--ease)}
+.client:hover{background:var(--accent-wash)}
+.client:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cname{font-weight:650;font-size:.9375rem}
+.cbiz{font-size:.8125rem;color:var(--muted)}
+.jcount{font-family:var(--mono);font-size:.6875rem;color:var(--muted);
+  border:1px solid var(--rule);border-radius:2px;padding:.12rem .38rem;white-space:nowrap}
+.jobs{border-top:1px dashed var(--rule);background:var(--surface-2)}
+.job{display:grid;grid-template-columns:1fr auto auto;gap:.6rem 1rem;align-items:center;
+  padding:.55rem .9rem .55rem 1rem;border-top:1px solid var(--rule);font-size:.875rem;
+  transition:background var(--t-fast) var(--ease)}
+.job:first-child{border-top:0}
+.job:hover{background:var(--surface)}
+.job .jname{display:flex;flex-direction:column;min-width:0}
+.job .jname span{font-size:.6875rem;color:var(--muted);font-family:var(--mono)}
+.leader{flex:1;border-bottom:1px dotted var(--rule-strong);min-width:1.5rem;margin:0 .1rem .28rem}
+
+/* ---- 9. CREDENTIAL REVEAL ------------------------------------------------ */
+.cred{border:1px solid var(--ochre-edge);border-radius:var(--radius-lg);background:var(--surface);
+  box-shadow:var(--lift-2),var(--inset-top);overflow:hidden;max-width:520px}
+.cred-hd{background:var(--ochre-wash);border-bottom:1px solid var(--ochre-edge);padding:.7rem .9rem;
+  display:flex;align-items:center;gap:.55rem}
+.cred-hd .lock{width:15px;height:15px;flex:none;color:var(--ochre)}
+.cred-bd{padding:.95rem}
+.cred-slot{position:relative;border:1px dashed var(--rule-strong);border-radius:var(--radius);
+  background:var(--paper-sunk);padding:.85rem .8rem;text-align:center;overflow:hidden}
+.cred-slot .pw{font-family:var(--mono);font-size:1.125rem;font-weight:600;letter-spacing:.08em;
+  color:var(--ink);filter:blur(7px);transition:filter var(--t-slow) var(--ease);user-select:none}
+.cred[data-revealed="1"] .cred-slot .pw{filter:blur(0);user-select:all}
+.cred[data-burned="1"] .cred-slot .pw{filter:blur(9px);opacity:.35;user-select:none}
+.cred-veil{position:absolute;inset:0;display:grid;place-items:center;background:rgba(241,238,229,.75);
+  transition:opacity var(--t) var(--ease)}
+.cred[data-revealed="1"] .cred-veil{opacity:0;pointer-events:none}
+.burn{margin-top:.7rem;display:none;font-size:.75rem;color:var(--oxblood);
+  font-family:var(--mono);letter-spacing:.04em}
+.cred[data-burned="1"] .burn{display:block}
+.warn{display:flex;gap:.6rem;align-items:flex-start;margin-top:.8rem;padding:.6rem .7rem;
+  background:var(--ochre-wash);border:1px solid var(--ochre-edge);border-radius:var(--radius);
+  font-size:.8125rem;color:#6C500F;line-height:1.45}
+
+/* ---- 10. OUTLINE --------------------------------------------------------- */
+.outline{border:1px solid var(--rule);border-radius:var(--radius-lg);background:var(--surface);
+  box-shadow:var(--lift-1),var(--inset-top);overflow:hidden}
+.oitem{display:grid;grid-template-columns:auto var(--gutter) 1fr auto;gap:0;align-items:center;
+  border-top:1px solid var(--rule);background:var(--surface);
+  transition:background var(--t-fast) var(--ease),box-shadow var(--t) var(--ease),opacity var(--t) var(--ease)}
+.oitem:first-child{border-top:0}
+.oitem:hover{background:var(--surface-2)}
+.oitem.sub .onum{padding-left:1.4rem}
+.oitem.sub .otitle{padding-left:1.4rem;font-size:.875rem;font-weight:500;color:var(--ink-2)}
+.oitem.dragging{opacity:.45;box-shadow:var(--lift-3)}
+.oitem.over{box-shadow:inset 0 2px 0 var(--accent)}
+.grip{width:26px;display:grid;place-items:center;cursor:grab;color:var(--rule-strong);
+  align-self:stretch;background:none;border:0;padding:0;
+  transition:color var(--t-fast) var(--ease)}
+.grip:hover{color:var(--ink-2)}
+.grip:active{cursor:grabbing}
+.grip:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.onum{font-family:var(--mono);font-size:.75rem;font-weight:600;color:var(--accent);
+  padding:.7rem .6rem .7rem 0;text-align:right;position:relative;white-space:nowrap}
+.onum::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)}
+.otitle{padding:.7rem 1rem;font-weight:600;font-size:.9375rem;min-width:0}
+.oact{padding-right:.6rem;display:flex;gap:.25rem;opacity:0;transition:opacity var(--t-fast) var(--ease)}
+.oitem:hover .oact,.oitem:focus-within .oact{opacity:1}
+.insert{display:grid;grid-template-columns:auto 1fr auto;gap:.5rem;align-items:center;
+  padding:0 .6rem;height:0;overflow:hidden;background:var(--accent-wash);
+  transition:height var(--t) var(--ease)}
+.insert-zone{height:10px;position:relative;margin:-5px 0;z-index:2}
+.insert-zone:hover + .insert,.insert:hover,.insert:focus-within{height:34px}
+.insert .line{height:1px;background:var(--accent-edge)}
+.ins-btn{font-family:var(--mono);font-size:.625rem;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent-deep);background:var(--surface);border:1px solid var(--accent-edge);
+  border-radius:2px;padding:.2rem .45rem;cursor:pointer;white-space:nowrap}
+.ins-btn:hover{background:var(--accent);color:#fff;border-color:var(--accent-deep)}
+
+/* ---- 11. MODAL ----------------------------------------------------------- */
+.scrim{position:fixed;inset:0;background:rgba(25,24,20,.42);backdrop-filter:blur(1.5px);
+  display:grid;place-items:center;padding:1rem;z-index:60;opacity:0;pointer-events:none;
+  transition:opacity var(--t) var(--ease)}
+.scrim[data-open="1"]{opacity:1;pointer-events:auto}
+.modal{width:min(720px,100%);max-height:88vh;overflow:auto;background:var(--surface);
+  border:1px solid var(--rule-strong);border-radius:6px;box-shadow:var(--lift-3);
+  transform:translateY(10px) scale(.995);transition:transform var(--t-slow) var(--ease-out)}
+.scrim[data-open="1"] .modal{transform:none}
+.modal-hd{position:sticky;top:0;background:var(--surface-2);border-bottom:1px solid var(--rule);
+  padding:.85rem 1rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;z-index:1}
+.modal-bd{padding:1rem}
+.vrow{display:grid;grid-template-columns:1fr auto;gap:.6rem 1rem;align-items:center;
+  padding:.7rem 0;border-top:1px dotted var(--rule)}
+.vrow:first-child{border-top:0}
+.vrow .vlab{display:flex;flex-direction:column;gap:.2rem;min-width:0}
+.vrow .vctl{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;justify-content:flex-end}
+.vrow .vctl .inp{width:auto;min-width:112px}
+.modal-ft{position:sticky;bottom:0;background:var(--surface-2);border-top:1px solid var(--rule);
+  padding:.75rem 1rem;display:flex;gap:.6rem;justify-content:flex-end;flex-wrap:wrap}
+
+/* ---- 12. MONEY / METER --------------------------------------------------- */
+.ledger{border:1px solid var(--rule);border-radius:var(--radius-lg);background:var(--surface);
+  box-shadow:var(--lift-2),var(--inset-top);overflow:hidden}
+.pline{display:grid;grid-template-columns:var(--gutter) 1fr auto;align-items:center;
+  border-top:1px solid var(--rule);transition:background var(--t-fast) var(--ease)}
+.pline:hover{background:var(--surface-2)}
+.pline .pg{font-family:var(--mono);font-size:.625rem;color:var(--muted-2);text-align:right;
+  padding:.75rem .6rem .75rem 0;position:relative;align-self:stretch;display:flex;
+  align-items:center;justify-content:flex-end}
+.pline .pg::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)}
+.pline .pmid{padding:.6rem 1rem;display:flex;flex-direction:column;gap:.15rem;min-width:0}
+.pline .pamt{padding:.6rem .9rem .6rem 0;display:flex;align-items:center;gap:.6rem}
+.pkind{font-family:var(--mono);font-size:.5625rem;letter-spacing:.12em;text-transform:uppercase;
+  color:var(--accent-deep);background:var(--accent-wash);border:1px solid var(--accent-edge);
+  border-radius:2px;padding:.05rem .3rem;align-self:flex-start}
+.pkind.ms{color:var(--muted);background:var(--graphite-wash);border-color:var(--rule)}
+
+.meter-wrap{padding:1rem .9rem 1.1rem;background:var(--surface-2);border-top:1px solid var(--rule-strong)}
+.meter-top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;flex-wrap:wrap;margin-bottom:.6rem}
+.meter-frame{position:relative;padding-top:1.15rem}
+.meter{position:relative;height:34px;border:1px solid var(--rule-strong);border-radius:2px;
+  background:
+    repeating-linear-gradient(to right,transparent 0 calc(10% - 1px),var(--rule) calc(10% - 1px) 10%),
+    var(--paper-sunk);
+  box-shadow:inset 0 1px 3px rgba(25,24,20,.09);overflow:hidden}
+.mseg{position:absolute;top:0;bottom:0;transition:left var(--t-slow) var(--ease),width var(--t-slow) var(--ease),background var(--t) var(--ease)}
+.mseg.s1{background:var(--accent-deep)}
+.mseg.s2{background:var(--accent)}
+.mseg.s3{background:var(--accent-lift)}
+.mseg::after{content:"";position:absolute;inset:0;border-right:1px solid rgba(251,250,246,.45)}
+.mseg span{position:absolute;left:6px;top:50%;transform:translateY(-50%);color:#fff;
+  font-family:var(--mono);font-size:.5625rem;letter-spacing:.08em;text-transform:uppercase;
+  white-space:nowrap;opacity:.9;pointer-events:none}
+.mover{position:absolute;top:0;bottom:0;left:0;
+  background:repeating-linear-gradient(-45deg,rgba(142,58,44,.26) 0 5px,rgba(142,58,44,.08) 5px 10px);
+  border-left:1px dashed var(--oxblood);border-right:1px dashed var(--oxblood);
+  transition:left var(--t-slow) var(--ease),width var(--t-slow) var(--ease),opacity var(--t) var(--ease)}
+.mtick{position:absolute;top:.55rem;bottom:-4px;width:0;border-left:2px solid var(--ink);
+  transition:left var(--t-slow) var(--ease);pointer-events:none;margin-left:-1px}
+.mtick::after{content:"NET OWED $4,500.00";position:absolute;top:-.95rem;left:0;
+  transform:translateX(-100%);padding-right:.35rem;
+  font-family:var(--mono);font-size:.5rem;font-weight:600;letter-spacing:.11em;color:var(--ink);white-space:nowrap}
+.meter-legend{display:flex;gap:1rem;flex-wrap:wrap;margin-top:.85rem;align-items:center}
+.mkey{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.625rem;color:var(--muted)}
+.mkey i{width:11px;height:11px;border-radius:2px;display:block;flex:none}
+
+.meter-foot{display:grid;grid-template-columns:minmax(220px,1fr) minmax(280px,360px);
+  gap:1.4rem;align-items:end;margin-top:1.1rem;padding-top:1rem;border-top:1px dashed var(--rule-strong)}
+@media (max-width:700px){.meter-foot{grid-template-columns:1fr}}
+.totals{width:100%}
+.trow{display:flex;align-items:baseline;gap:.4rem;padding:.2rem 0;font-size:.8125rem}
+.trow .tk{color:var(--muted);white-space:nowrap}
+.trow .tv{font-family:var(--mono);font-variant-numeric:tabular-nums;font-weight:500;white-space:nowrap}
+.trow.grand{font-size:1rem}
+.trow.grand .tv{font-size:1.0625rem;font-weight:600}
+.delta-v.neg{color:var(--oxblood)}
+.delta-v.pos{color:var(--ochre)}
+.delta-v.zero{color:var(--seal)}
+.ruleoff-total{height:4px;width:0;margin-top:.4rem;margin-left:auto;
+  background:linear-gradient(to bottom,var(--ink) 0 1px,transparent 1px 3px,var(--ink) 3px 4px);
+  transition:width 620ms var(--ease-out)}
+[data-balanced="1"] .ruleoff-total{width:100%}
+
+.stamp{
+  display:inline-flex;align-items:center;gap:.5rem;font-family:var(--mono);font-size:.6875rem;
+  letter-spacing:.16em;text-transform:uppercase;font-weight:600;color:var(--seal);
+  border:1.5px solid var(--seal);border-radius:2px;padding:.32rem .6rem;
+  opacity:0;transform:translateY(3px);
+  transition:opacity var(--t-slow) var(--ease-out),transform var(--t-slow) var(--ease-out);
+  box-shadow:inset 0 0 0 1px rgba(46,102,80,.18)}
+[data-balanced="1"] .stamp{opacity:1;transform:none}
+.stamp .seal{width:15px;height:15px;flex:none}
+
+/* ---- 13. ADDRESS --------------------------------------------------------- */
+.ac{position:relative;max-width:520px}
+.ac-list{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);
+  border:1px solid var(--rule-strong);border-radius:var(--radius);box-shadow:var(--lift-3);
+  overflow:hidden;display:none}
+.ac[data-open="1"] .ac-list{display:block}
+.ac-opt{display:block;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--rule);
+  padding:.55rem .7rem;font-family:var(--sans);font-size:.875rem;color:var(--ink);cursor:pointer}
+.ac-opt:first-child{border-top:0}
+.ac-opt:hover,.ac-opt[aria-selected="true"]{background:var(--accent-wash)}
+.ac-opt:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ac-opt small{display:block;color:var(--muted);font-family:var(--mono);font-size:.6875rem}
+.ac-fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  margin-top:.9rem;padding-top:.85rem;border-top:1px dashed var(--rule-strong)}
+.ac-fields .field{opacity:0;transform:translateY(-4px);
+  transition:opacity var(--t) var(--ease),transform var(--t) var(--ease)}
+.ac-fields.shown .field{opacity:1;transform:none}
+.ac-fields.shown .field:nth-child(1){transition-delay:0ms}
+.ac-fields.shown .field:nth-child(2){transition-delay:45ms}
+.ac-fields.shown .field:nth-child(3){transition-delay:90ms}
+.ac-fields.shown .field:nth-child(4){transition-delay:135ms}
+.ac-fields.shown .field:nth-child(5){transition-delay:180ms}
+
+/* ---- 14. FEED ------------------------------------------------------------ */
+.feed{border:1px solid var(--rule);border-radius:var(--radius-lg);background:var(--surface);
+  box-shadow:var(--lift-1),var(--inset-top);overflow:hidden;max-height:420px;overflow-y:auto}
+.fitem{display:grid;grid-template-columns:var(--gutter) 1fr;border-top:1px solid var(--rule)}
+.fitem:first-child{border-top:0}
+.fitem .fg{position:relative;padding:.7rem .6rem 0 0;text-align:right;
+  font-family:var(--mono);font-size:.5625rem;color:var(--muted-2)}
+.fitem .fg::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)}
+.fitem .fb{padding:.65rem 1rem .7rem}
+.fitem .ft{font-size:.875rem;line-height:1.45}
+.fitem .ft code{font-family:var(--mono);font-size:.8125rem;background:var(--paper-sunk);
+  border:1px solid var(--rule);border-radius:2px;padding:0 .22rem}
+.fitem .fm{font-family:var(--mono);font-size:.625rem;color:var(--muted-2);margin-top:.2rem;
+  display:flex;gap:.6rem;flex-wrap:wrap}
+.fitem.fresh{animation:settle var(--t-slow) var(--ease-out)}
+@keyframes settle{from{background:var(--accent-wash);transform:translateY(-3px)}to{background:transparent;transform:none}}
+
+/* ---- 15. EMPTY ----------------------------------------------------------- */
+.empty{border:1px dashed var(--rule-strong);border-radius:var(--radius-lg);background:var(--surface-2);
+  padding:2.2rem 1.2rem;text-align:center;display:flex;flex-direction:column;align-items:center;gap:.55rem}
+.empty .lines{width:132px;height:52px;opacity:.55}
+
+/* ---- 16. SHELL ----------------------------------------------------------- */
+.shell{display:grid;grid-template-columns:224px 1fr;border:1px solid var(--rule-strong);
+  border-radius:6px;overflow:hidden;box-shadow:var(--lift-2);background:var(--surface);min-height:330px}
+.side{background:var(--surface-2);border-right:1px solid var(--rule-strong);
+  display:flex;flex-direction:column;position:relative}
+.side::after{content:"";position:absolute;top:0;bottom:0;right:0;width:3px;
+  background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)}
+.brand{padding:.9rem .9rem .8rem;border-bottom:1px solid var(--rule);display:flex;gap:.55rem;align-items:center}
+.brand .bm{width:20px;height:20px;flex:none;color:var(--accent)}
+.brand b{font-family:var(--serif);font-weight:400;font-size:1.0625rem;letter-spacing:-.01em}
+.nav{padding:.55rem;display:flex;flex-direction:column;gap:1px;flex:1}
+.nav a{display:flex;align-items:center;gap:.55rem;padding:.42rem .55rem;border-radius:var(--radius);
+  font-size:.875rem;color:var(--ink-2);text-decoration:none;position:relative;
+  transition:background var(--t-fast) var(--ease),color var(--t-fast) var(--ease)}
+.nav a .n{font-family:var(--mono);font-size:.625rem;color:var(--muted-2);margin-left:auto}
+.nav a:hover{background:var(--surface);color:var(--ink)}
+.nav a[aria-current="page"]{background:var(--surface);color:var(--accent-deep);font-weight:650;
+  box-shadow:var(--lift-1)}
+.nav a[aria-current="page"]::before{content:"";position:absolute;left:-.55rem;top:.3rem;bottom:.3rem;
+  width:3px;background:linear-gradient(to right,var(--accent) 0 1px,transparent 1px 2px,var(--accent) 2px 3px)}
+.nav a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.side-ft{padding:.7rem .9rem;border-top:1px solid var(--rule);font-size:.75rem;color:var(--muted)}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.7rem .95rem;
+  border-bottom:1px solid var(--rule);background:var(--surface);flex-wrap:wrap}
+.crumbs{display:flex;align-items:center;gap:.45rem;font-size:.8125rem;color:var(--muted);flex-wrap:wrap}
+.crumbs b{color:var(--ink);font-weight:600}
+.shell-bd{padding:1rem;background:var(--paper);min-height:200px}
+
+.login{max-width:400px;border:1px solid var(--rule-strong);border-radius:6px;background:var(--surface);
+  box-shadow:var(--lift-3),var(--inset-top);overflow:hidden}
+.login-hd{position:relative;padding:1.5rem 1.2rem 1.1rem;border-bottom:1px solid var(--rule);
+  text-align:center;background:var(--surface-2);overflow:hidden}
+.login-hd::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.6;
+  background:repeating-linear-gradient(to bottom,transparent 0 25px,var(--rule) 25px 26px);
+  -webkit-mask-image:linear-gradient(to bottom,#000,transparent 78%);
+  mask-image:linear-gradient(to bottom,#000,transparent 78%)}
+.login-hd > *{position:relative}
+.login-bd{padding:1.1rem 1.2rem 1.2rem;display:flex;flex-direction:column;gap:.85rem}
+.login-ft{padding:.7rem 1.2rem;border-top:1px solid var(--rule);background:var(--surface-2);
+  display:flex;align-items:center;gap:.5rem;font-size:.75rem;color:var(--muted)}
+
+/* ---- utility ------------------------------------------------------------- */
+.sw{border:1px solid var(--rule);border-radius:var(--radius);overflow:hidden;background:var(--surface);
+  box-shadow:var(--lift-1)}
+.sw .chip-c{height:56px;display:block}
+.sw .meta{padding:.45rem .55rem;display:flex;flex-direction:column;gap:.05rem}
+.sw code{font-family:var(--mono);font-size:.6875rem;color:var(--ink)}
+.sw small{font-family:var(--mono);font-size:.625rem;color:var(--muted-2)}
+.type-spec{display:flex;flex-direction:column;gap:.15rem;padding:.75rem 0;border-top:1px dotted var(--rule)}
+.type-spec:first-child{border-top:0}
+.skip{position:absolute;left:-9999px;top:0;background:var(--accent);color:#fff;padding:.6rem 1rem;z-index:200;border-radius:0 0 4px 0}
+.skip:focus{left:0}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.foot{padding:2.5rem 0 3.5rem;border-top:1px solid var(--rule);color:var(--muted);font-size:.8125rem}
+
+/* ---- responsive ---------------------------------------------------------- */
+@media (max-width:760px){
+  /* the ruled margin narrows but never disappears — the numbers are the component */
+  :root{--gutter:2.4rem}
+  .ruled .gut,.pline .pg,.fitem .fg{font-size:.5625rem;padding-right:.45rem;white-space:nowrap}
+  .onum{font-size:.625rem;padding-right:.6rem}
+  .diff{grid-template-columns:1fr}
+  .diff-arrow{transform:rotate(90deg);justify-self:start;padding-left:.3rem}
+  .shell{grid-template-columns:1fr}
+  .side{border-right:0;border-bottom:1px solid var(--rule-strong)}
+  .side::after{display:none}
+  .nav{flex-direction:row;flex-wrap:wrap;gap:.3rem}
+  .nav a[aria-current="page"]::before{display:none}
+  .job{grid-template-columns:1fr auto}
+  /* outline drops its actions to a second row so titles keep full measure */
+  .oitem{grid-template-columns:auto var(--gutter) 1fr;
+    grid-template-areas:"grip num title" ". . act"}
+  .grip{grid-area:grip}
+  .onum{grid-area:num}
+  .otitle{grid-area:title;padding:.7rem .8rem .35rem}
+  .oitem.sub .otitle{padding-left:.9rem}
+  .oact{grid-area:act;opacity:1;justify-content:flex-end;padding:0 .7rem .55rem}
+  .totals{max-width:none}
+}
+@media (max-width:460px){
+  .vrow{grid-template-columns:1fr}
+  .vrow .vctl{justify-content:flex-start}
+  .frow-ft{justify-content:stretch}
+  .frow-ft .btn{flex:1;justify-content:center}
+}
+
+/* ---- reduced motion: real, not a no-op ----------------------------------- */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.001ms !important;animation-iteration-count:1 !important;
+    transition-duration:.001ms !important;scroll-behavior:auto !important}
+  .mk--live::after{display:none}
+  .btn--primary:hover,.btn--secondary:hover,.btn--destructive:hover{transform:none}
+  .ruleoff,.ruleoff-total{transition:none}
+  .stamp{transform:none}
+  .cred-slot .pw{transition:none}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#sheet">Skip to component sheet</a>
+
+<!-- ======================= MASTHEAD ======================= -->
+<header class="mast">
+  <div class="wrap">
+    <span class="angle-tag"><i></i> Angle — Margin Rule</span>
+    <h1 class="display mast-title">Structural linework as the interface.<br><b>The rule is the whole idea.</b></h1>
+    <p class="lede">One classic element carries this system: <strong>the rule</strong> — the ruled margin of pleading paper, the hairline of a printed contract, and the accountant&rsquo;s single and double underline. Its <em class="note">weight encodes finality</em>: dashed is provisional, single is in motion, double means ruled off and closed. Everything else stays quiet so that one device can speak.</p>
+    <div class="mast-meta">
+      <div><span class="label">Product</span><div class="body">contract-payments</div><div class="small">contract.august.style · Slice 1</div></div>
+      <div><span class="label">2026 trend drawn on</span><div class="body">Grids as foreground</div><div class="small">mono-aligned to data logic</div></div>
+      <div><span class="label">Classic element</span><div class="body">The rule</div><div class="small">single = subtotal · double = final</div></div>
+      <div><span class="label">Structural accent</span><div class="body">Signature blue</div><div class="small">the ink an original is signed in</div></div>
+    </div>
+  </div>
+</header>
+
+<main id="sheet">
+<div class="wrap">
+
+<!-- ======================= 1. FOUNDATION ======================= -->
+<section class="sheet" id="s1">
+  <div class="sec-head">
+    <span class="sec-no">01</span>
+    <h2 class="h1">Foundation</h2>
+    <p class="sec-note">Warm laid paper instead of screen-white; ink instead of black. One structural accent, one small semantic set. Depth is real but restrained &mdash; Mint&rsquo;s dimensional layering, not floaty soft-UI.</p>
+  </div>
+
+  <h3 class="label" style="margin-bottom:.6rem">Palette &mdash; core tokens</h3>
+  <div class="grid g4" style="margin-bottom:1.6rem">
+    <div class="sw"><span class="chip-c" style="background:var(--paper)"></span><div class="meta"><code>--paper</code><small>#F1EEE5 · background</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--surface)"></span><div class="meta"><code>--surface</code><small>#FBFAF6 · card</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--ink)"></span><div class="meta"><code>--ink</code><small>#191814 · text</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--muted)"></span><div class="meta"><code>--muted</code><small>#6E695C · secondary</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--rule-strong)"></span><div class="meta"><code>--rule-strong</code><small>#B6AE99 · the rule</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--accent)"></span><div class="meta"><code>--accent</code><small>#1F4A8F · signature blue</small></div></div>
+  </div>
+
+  <h3 class="label" style="margin-bottom:.6rem">Semantic set &mdash; four inks, no traffic lights</h3>
+  <div class="grid g4" style="margin-bottom:.7rem">
+    <div class="sw"><span class="chip-c" style="background:var(--seal)"></span><div class="meta"><code>--seal</code><small>#2E6650 · settled, signed</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--ochre)"></span><div class="meta"><code>--ochre</code><small>#8A681C · with them</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--oxblood)"></span><div class="meta"><code>--oxblood</code><small>#8E3A2C · countered</small></div></div>
+    <div class="sw"><span class="chip-c" style="background:var(--graphite)"></span><div class="meta"><code>--graphite</code><small>#4A4740 · closed, archival</small></div></div>
+  </div>
+  <p class="small" style="max-width:62ch;margin:0 0 1.8rem">Oxblood, not alarm red. A rejection here is a counter-offer, and the palette must not shout &ldquo;error&rdquo; at a client who simply wants 45-day terms.</p>
+
+  <hr class="rule-hair" style="margin-bottom:1.6rem">
+
+  <div class="grid g2">
+    <div>
+      <h3 class="label" style="margin-bottom:.8rem">Type scale &mdash; three voices</h3>
+      <div class="type-spec"><span class="label">Display · Instrument Serif 400</span><span class="display" style="font-size:2.2rem">Brand Identity &amp; Web Refresh</span></div>
+      <div class="type-spec"><span class="label">Heading · Public Sans 650</span><span class="h2">1. Services and Compensation</span></div>
+      <div class="type-spec"><span class="label">Body · Public Sans 400 / 300</span><span class="body">Contractor shall deliver a full brand identity system and a five-page marketing site for Ruiz Creative LLC.</span></div>
+      <div class="type-spec"><span class="label">Instrument · IBM Plex Mono 500 · tabular</span><span class="money" style="font-size:1.5rem">$4,800.00</span><span class="inst small">job_a41f7c · net_payment_days · 2026-08-11</span></div>
+      <p class="small" style="margin-top:.8rem;max-width:60ch">Public Sans is the typeface of the U.S. Web Design System &mdash; the face of American public documents. The serif carries authorship (a person wrote this clause); the mono carries instrumentation (a machine will hold you to this number).</p>
+    </div>
+    <div>
+      <h3 class="label" style="margin-bottom:.8rem">The rule system &mdash; weight encodes finality</h3>
+      <div class="card"><div class="card-bd stack">
+        <div><span class="label">Dashed &mdash; provisional</span><hr class="rule-dashed" style="margin-top:.4rem"></div>
+        <div><span class="label">Hairline &mdash; structure</span><hr class="rule-hair" style="margin-top:.4rem"></div>
+        <div><span class="label">Single &mdash; subtotal, still moving</span><hr class="rule-single" style="margin-top:.4rem"></div>
+        <div><span class="label">Double &mdash; ruled off, final</span><hr class="rule-double" style="margin-top:.4rem"></div>
+        <div><span class="label">Ruled margin &mdash; the vertical double rule</span>
+          <div class="ruled" style="margin-top:.4rem">
+            <div class="rrow"><div class="gut">14</div><div class="cell small">Net payment days &mdash; 30</div></div>
+            <div class="rrow"><div class="gut">15</div><div class="cell small">Late fee &mdash; 1.5% monthly</div></div>
+          </div>
+        </div>
+      </div></div>
+      <p class="small" style="margin-top:.8rem;max-width:60ch">In bookkeeping, a single underline means &ldquo;a subtotal follows&rdquo; and a <strong>double</strong> underline means the account is closed and no further entries will be made. That convention is borrowed here wholesale: nothing gets a double rule until it is genuinely settled.</p>
+    </div>
+  </div>
+
+  <div class="spec" style="margin-top:1.4rem">
+    <strong>Texture &amp; depth.</strong> A 5%-opacity multiplied fractal-noise grain over everything (paper tooth, not film grain), a horizontal ruled wash on the masthead and login, and three elevation steps. Elevation separates <em class="note">sections</em>, never decorates them &mdash; the point is that you can never mis-click from one clause into another.
+  </div>
+</section>
+
+<!-- ======================= 2. BUTTONS ======================= -->
+<section class="sheet" id="s2">
+  <div class="sec-head">
+    <span class="sec-no">02</span>
+    <h2 class="h1">Buttons</h2>
+    <p class="sec-note">Four ranks. Every state is visibly distinct and reachable by keyboard &mdash; tab through them.</p>
+  </div>
+  <div class="card"><div class="card-bd">
+    <div class="btn-state">
+      <span class="label" style="justify-self:end">Default</span>
+      <div class="row">
+        <button class="btn btn--primary">Send for review</button>
+        <button class="btn btn--secondary">Save draft</button>
+        <button class="btn btn--destructive">Cancel job</button>
+        <button class="btn btn--ghost">View history</button>
+      </div>
+      <span class="label" style="justify-self:end">Hover</span>
+      <div class="row"><span class="small">Hover any button above &mdash; primary and secondary lift 1px with weight, never bounce; destructive fills to oxblood only on intent.</span></div>
+      <span class="label" style="justify-self:end">Focus</span>
+      <div class="row"><span class="small">2px signature-blue ring, 2px offset, on <code class="inst">:focus-visible</code> only &mdash; mouse users never see it, keyboard users never lose it.</span></div>
+      <span class="label" style="justify-self:end">Disabled</span>
+      <div class="row">
+        <button class="btn btn--primary" disabled>Send for review</button>
+        <button class="btn btn--secondary" disabled>Save draft</button>
+        <button class="btn btn--destructive" disabled>Cancel job</button>
+        <button class="btn btn--ghost" disabled>View history</button>
+      </div>
+      <span class="label" style="justify-self:end">Small</span>
+      <div class="row">
+        <button class="btn btn--primary btn--sm">Approve</button>
+        <button class="btn btn--secondary btn--sm">Edit</button>
+        <button class="btn btn--destructive btn--sm">Counter</button>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ======================= 3. STATUS BADGES ======================= -->
+<section class="sheet" id="s3">
+  <div class="sec-head">
+    <span class="sec-no">03</span>
+    <h2 class="h1">Job status &mdash; all eight</h2>
+    <p class="sec-note">One language, not eight tags. Each badge is a mono label carrying a <strong>rule mark</strong>, and the mark&rsquo;s weight tells you how final the state is before you read the word.</p>
+  </div>
+  <div class="card"><div class="card-bd">
+    <div class="row" style="gap:.55rem">
+      <span class="badge b--draft"><i class="mk mk--dash"></i>draft</span>
+      <span class="badge b--negotiating"><i class="mk mk--single"></i>negotiating</span>
+      <span class="badge b--agreed"><i class="mk mk--double"></i>agreed</span>
+      <span class="badge b--signing"><i class="mk mk--single"></i>signing</span>
+      <span class="badge b--signed"><i class="mk mk--double"></i>signed</span>
+      <span class="badge b--active"><i class="mk mk--live"></i>active</span>
+      <span class="badge b--complete"><i class="mk mk--double"></i>complete</span>
+      <span class="badge b--cancelled"><i class="mk mk--struck"></i>cancelled</span>
+    </div>
+    <hr class="rule-hair" style="margin:1.1rem 0">
+    <div class="legend">
+      <span class="badge b--draft" style="pointer-events:none"><i class="mk mk--dash"></i>dashed</span><span>Provisional &mdash; nothing is committed yet. <code class="inst">draft</code>.</span>
+      <span class="badge b--negotiating" style="pointer-events:none"><i class="mk mk--single"></i>single</span><span>In motion &mdash; a subtotal, more entries expected. <code class="inst">negotiating</code>, <code class="inst">signing</code>.</span>
+      <span class="badge b--signed" style="pointer-events:none"><i class="mk mk--double"></i>double</span><span>Ruled off &mdash; closed, no further entries. <code class="inst">agreed</code>, <code class="inst">signed</code>, <code class="inst">complete</code>.</span>
+      <span class="badge b--active" style="pointer-events:none"><i class="mk mk--live"></i>live</span><span>Running now &mdash; the only pulse in the system. <code class="inst">active</code>.</span>
+      <span class="badge b--cancelled" style="pointer-events:none"><i class="mk mk--struck"></i>struck</span><span>Void &mdash; struck through, dashed border, no fill. <code class="inst">cancelled</code>.</span>
+    </div>
+    <p class="small" style="margin:1rem 0 0;max-width:64ch">Colour is the second signal, never the only one: the marks survive greyscale, and the words survive both. <code class="inst">agreed</code> and <code class="inst">signed</code> read as one family on purpose &mdash; the client has stopped negotiating and started committing.</p>
+  </div></div>
+</section>
+
+<!-- ======================= 4. REVIEW CHIPS ======================= -->
+<section class="sheet" id="s4">
+  <div class="sec-head">
+    <span class="sec-no">04</span>
+    <h2 class="h1">Field-review state &mdash; all four, plus two variants</h2>
+    <p class="sec-note">The same rule grammar, one step quieter, because these sit inline against real values dozens at a time.</p>
+  </div>
+  <div class="card"><div class="card-bd">
+    <div class="grid g2">
+      <div class="stack">
+        <div class="row"><span class="chip c--settled"><i class="mk mk--double"></i>settled</span><span class="small">Both parties done. Double rule &mdash; ruled off.</span></div>
+        <div class="row"><span class="chip c--mine"><i class="mk mk--live"></i>needs my review</span><span class="small">The ball is with you. The only pulsing chip.</span></div>
+        <div class="row"><span class="chip c--theirs"><i class="mk mk--dash"></i>awaiting their review</span><span class="small">Sent to Jordan. Dashed border &mdash; out of your hands.</span></div>
+        <div class="row"><span class="chip c--countered"><i class="mk mk--single"></i>countered back</span><span class="small">A counter-offer arrived &mdash; not an error.</span></div>
+      </div>
+      <div class="stack">
+        <div class="row"><span class="chip c--admin">admin only</span><span class="small">Hatched fill. Jordan never sees this field.</span></div>
+        <div class="row"><span class="chip c--proj">projected · read-only</span><span class="small">Dotted underline, no box. Derived, not negotiated.</span></div>
+        <hr class="rule-hair">
+        <div class="card" style="box-shadow:none">
+          <div class="card-bd" style="padding:.7rem .8rem">
+            <span class="label">Read-only projections in situ</span>
+            <div style="margin-top:.5rem;display:flex;flex-direction:column;gap:.45rem">
+              <div class="row" style="gap:.5rem"><span class="inst small" style="min-width:112px">client_email</span><span class="leader"></span><span class="inst" style="font-size:.8125rem">jordan@ruizcreative.co</span><span class="chip c--proj">read-only</span></div>
+              <div class="row" style="gap:.5rem"><span class="inst small" style="min-width:112px">project_title</span><span class="leader"></span><span class="inst" style="font-size:.8125rem">Brand Identity &amp; Web Refresh</span><span class="chip c--proj">read-only</span></div>
+              <div class="row" style="gap:.5rem"><span class="inst small" style="min-width:112px">contract_total</span><span class="leader"></span><span class="money" style="font-size:.8125rem">$4,800.00</span><span class="chip c--proj">from schedule</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ======================= 5. INPUTS ======================= -->
+<section class="sheet" id="s5">
+  <div class="sec-head">
+    <span class="sec-no">05</span>
+    <h2 class="h1">Inputs &mdash; all seven types</h2>
+    <p class="sec-note">Inset shadow so a field reads as a slot cut into the page, not a raised chip. Required is marked at the label with a blue asterisk; optional carries a small mono tag &mdash; never both, never neither.</p>
+  </div>
+  <div class="card"><div class="card-bd">
+    <form class="grid g2" id="inputForm" novalidate>
+      <div class="field">
+        <label for="i-name">client_name <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <input class="inp" id="i-name" type="text" value="Jordan Ruiz" autocomplete="off">
+        <span class="hint">Text &mdash; legal name as it will appear in the signature block.</span>
+      </div>
+      <div class="field">
+        <label for="i-biz">client_business <span class="opt">optional</span></label>
+        <input class="inp" id="i-biz" type="text" value="Ruiz Creative LLC" autocomplete="off">
+        <span class="hint">Text &mdash; entity name, if they contract as one.</span>
+      </div>
+      <div class="field" style="grid-column:1/-1">
+        <label for="i-scope">project_scope <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <textarea class="inp" id="i-scope" rows="3">Full brand identity system (wordmark, palette, type system, usage guide) plus a five-page marketing site built on the agreed design.</textarea>
+        <span class="hint">Textarea &mdash; drag the corner to resize. Grows with the clause, never scrolls a client blind.</span>
+      </div>
+      <div class="field">
+        <label for="i-email">client_email <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <input class="inp" id="i-email" type="email" value="jordan@ruizcreative" aria-invalid="true" aria-describedby="i-email-err" autocomplete="off">
+        <span class="err" id="i-email-err" role="status"><b>NOT&nbsp;VALID</b> Missing a domain suffix &mdash; try <code class="inst">jordan@ruizcreative.co</code></span>
+      </div>
+      <div class="field">
+        <label for="i-tel">client_phone <span class="opt">optional</span></label>
+        <input class="inp mono" id="i-tel" type="tel" value="+1 (503) 555-0148" autocomplete="off">
+        <span class="hint">Tel &mdash; mono, because a phone number is an identifier, not prose.</span>
+      </div>
+      <div class="field">
+        <label for="i-date">work_start <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <input class="inp mono" id="i-date" type="date" value="2026-08-11">
+        <span class="hint">Date &mdash; ISO in the field, long-form in the rendered clause.</span>
+      </div>
+      <div class="field">
+        <label for="i-money">revision_day_rate <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <div class="money-wrap"><span class="cur">USD&nbsp;$</span><input class="inp" id="i-money" type="text" inputmode="decimal" value="650.00" data-money></div>
+        <span class="hint">Money &mdash; formats to two places on blur; stored in cents.</span>
+      </div>
+      <div class="field">
+        <label for="i-num">net_payment_days <span class="req" aria-hidden="true">&#42;</span><span class="vh">required</span></label>
+        <input class="inp mono" id="i-num" type="number" value="30" min="0" max="120" step="1">
+        <span class="hint">Number &mdash; bounded 0&ndash;120, stepped by 1.</span>
+      </div>
+      <div class="field">
+        <label for="i-ro">client_email <span class="chip c--proj" style="border:0">projection</span></label>
+        <input class="inp mono" id="i-ro" type="text" value="jordan@ruizcreative.co" readonly>
+        <span class="hint">Read-only projection &mdash; dashed border, sunk fill, still selectable and still tabbable.</span>
+      </div>
+      <div class="field">
+        <label for="i-dis">exclusivity_months <span class="chip c--admin" style="font-size:.5625rem">admin only</span></label>
+        <input class="inp mono" id="i-dis" type="number" value="6" disabled>
+        <span class="hint">Disabled &mdash; locked until the job leaves <code class="inst">draft</code>.</span>
+      </div>
+    </form>
+  </div></div>
+</section>
+
+<!-- ======================= 6. FIELD-REVIEW ROW ======================= -->
+<section class="sheet" id="s6">
+  <div class="sec-head">
+    <span class="sec-no">06</span>
+    <h2 class="h1">The field-review row</h2>
+    <p class="sec-note">The most important component in the product. Old&nbsp;&rarr;&nbsp;new, the author&rsquo;s required reasoning set in the serif so it reads as a person talking, and three inline verbs. <strong>Approve and the field is ruled off in front of you.</strong> Try it.</p>
+  </div>
+
+  <div class="stack">
+    <article class="frow" data-state="mine" data-field="net_payment_days">
+      <div class="frow-hd">
+        <div class="row" style="gap:.6rem">
+          <span class="fname">net_payment_days</span>
+          <span class="small">2. Payment Terms</span>
+        </div>
+        <span class="chip c--mine" data-chip><i class="mk mk--live"></i>needs my review</span>
+      </div>
+      <div class="frow-bd">
+        <div class="diff">
+          <div class="diff-cell old"><span class="label">Current</span><div class="val inst">30 days</div></div>
+          <div class="diff-arrow" aria-hidden="true">&rarr;</div>
+          <div class="diff-cell new"><span class="label">Proposed by Jordan Ruiz</span><div class="val inst">45 days</div></div>
+        </div>
+        <div class="reason">
+          <span class="who">Jordan Ruiz &middot; Ruiz Creative LLC &middot; reasoning required</span>
+          <p>&ldquo;Our bookkeeper runs payables on the first Friday of the month, so 30 days lands us late through no fault of ours. 45 gives us one clean cycle.&rdquo;</p>
+        </div>
+        <div class="counter-box">
+          <hr class="rule-dashed" style="margin:.2rem 0 .7rem">
+          <div class="field">
+            <label for="counter-1">Your counter &mdash; reasoning is required both ways <span class="req" aria-hidden="true">&#42;</span></label>
+            <textarea class="inp" id="counter-1" rows="2" placeholder="e.g. 45 works if the booking payment moves to 35% &mdash; that keeps my cash flow whole."></textarea>
+          </div>
+          <div class="row" style="margin-top:.55rem;justify-content:flex-end">
+            <button class="btn btn--ghost btn--sm" data-act="cancel-counter">Never mind</button>
+            <button class="btn btn--primary btn--sm" data-act="send-counter">Send counter to Jordan</button>
+          </div>
+        </div>
+        <div class="ruleoff" aria-hidden="true"></div>
+      </div>
+      <div class="frow-ft">
+        <span class="spacer" data-status-line>Changed 2 hours ago &middot; you have not responded</span>
+        <button class="btn btn--destructive btn--sm" data-act="counter">Counter</button>
+        <button class="btn btn--secondary btn--sm" data-act="edit">Edit value</button>
+        <button class="btn btn--primary btn--sm" data-act="approve">Approve 45 days</button>
+      </div>
+    </article>
+
+    <article class="frow" data-state="settled" data-field="late_fee">
+      <div class="frow-hd">
+        <div class="row" style="gap:.6rem">
+          <span class="fname">late_fee</span>
+          <span class="small">2. Payment Terms</span>
+        </div>
+        <span class="chip c--settled" data-chip><i class="mk mk--double"></i>settled</span>
+      </div>
+      <div class="frow-bd">
+        <div class="diff">
+          <div class="diff-cell old"><span class="label">Was</span><div class="val inst">2.0% monthly</div></div>
+          <div class="diff-arrow" aria-hidden="true">&rarr;</div>
+          <div class="diff-cell new"><span class="label">Agreed</span><div class="val inst">1.5% monthly</div></div>
+        </div>
+        <div class="reason">
+          <span class="who">You &middot; reasoning required</span>
+          <p>&ldquo;Happy to meet you here &mdash; 1.5% is the standard I use for retainers, and it keeps us both out of a conversation neither of us wants.&rdquo;</p>
+        </div>
+        <div class="ruleoff" aria-hidden="true"></div>
+      </div>
+      <div class="frow-ft"><span class="spacer">Settled by Jordan Ruiz &middot; 11 Aug, 4:12&nbsp;pm</span>
+        <button class="btn btn--ghost btn--sm">Reopen</button></div>
+    </article>
+
+    <article class="frow" data-state="theirs" data-field="revision_day_rate">
+      <div class="frow-hd">
+        <div class="row" style="gap:.6rem">
+          <span class="fname">revision_day_rate</span>
+          <span class="small">1.1 Scope of Work</span>
+        </div>
+        <span class="chip c--theirs" data-chip><i class="mk mk--dash"></i>awaiting their review</span>
+      </div>
+      <div class="frow-bd">
+        <div class="diff">
+          <div class="diff-cell old"><span class="label">Was</span><div class="val money">$550.00 / day</div></div>
+          <div class="diff-arrow" aria-hidden="true">&rarr;</div>
+          <div class="diff-cell new"><span class="label">Proposed by you</span><div class="val money">$650.00 / day</div></div>
+        </div>
+        <div class="reason">
+          <span class="who">You &middot; reasoning required</span>
+          <p>&ldquo;Revisions past the two included rounds get scheduled around other work, so the day rate reflects the disruption rather than the hours.&rdquo;</p>
+        </div>
+        <div class="ruleoff" aria-hidden="true"></div>
+      </div>
+      <div class="frow-ft"><span class="spacer">Sent to Jordan 40 minutes ago</span>
+        <button class="btn btn--ghost btn--sm">Withdraw proposal</button>
+        <button class="btn btn--secondary btn--sm">Nudge Jordan</button></div>
+    </article>
+  </div>
+</section>
+
+<!-- ======================= 7. ROSTER ======================= -->
+<section class="sheet" id="s7">
+  <div class="sec-head">
+    <span class="sec-no">07</span>
+    <h2 class="h1">Client roster &amp; job rows</h2>
+    <p class="sec-note">The admin&rsquo;s home surface. The ruled margin runs down the whole roster so a long list still reads as one instrument &mdash; and leader dots carry the eye to the money the way an invoice does.</p>
+  </div>
+  <div class="roster" id="roster">
+    <div class="rline">
+      <div class="gut-fill" style="position:relative"><span style="position:absolute;top:.85rem;right:.6rem;font-family:var(--mono);font-size:.625rem;color:var(--muted-2)">01</span>
+        <span style="position:absolute;top:0;bottom:0;right:0;width:3px;background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)"></span></div>
+      <div>
+        <div class="client" tabindex="0" role="button" aria-expanded="true" aria-controls="jobs-ruiz">
+          <div><div class="cname">Jordan Ruiz</div><div class="cbiz">Ruiz Creative LLC</div></div>
+          <div class="row" style="gap:.5rem"><span class="jcount">2 jobs</span><span class="badge b--negotiating"><i class="mk mk--single"></i>negotiating</span></div>
+        </div>
+        <div class="jobs" id="jobs-ruiz">
+          <div class="job">
+            <div class="jname"><strong>Brand Identity &amp; Web Refresh</strong><span>job_a41f7c &middot; started 04 Aug 2026</span></div>
+            <span class="badge b--negotiating"><i class="mk mk--single"></i>negotiating</span>
+            <span class="money">$4,800.00</span>
+          </div>
+          <div class="job">
+            <div class="jname"><strong>Quarterly Social Templates</strong><span>job_9d02b1 &middot; started 12 Jun 2026</span></div>
+            <span class="badge b--complete"><i class="mk mk--double"></i>complete</span>
+            <span class="money">$1,200.00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="rline">
+      <div class="gut-fill" style="position:relative"><span style="position:absolute;top:.85rem;right:.6rem;font-family:var(--mono);font-size:.625rem;color:var(--muted-2)">02</span>
+        <span style="position:absolute;top:0;bottom:0;right:0;width:3px;background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)"></span></div>
+      <div>
+        <div class="client" tabindex="0" role="button" aria-expanded="false">
+          <div><div class="cname">Priya Anand</div><div class="cbiz">Northbound Cycles</div></div>
+          <div class="row" style="gap:.5rem"><span class="jcount">1 job</span><span class="badge b--active"><i class="mk mk--live"></i>active</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="rline">
+      <div class="gut-fill" style="position:relative"><span style="position:absolute;top:.85rem;right:.6rem;font-family:var(--mono);font-size:.625rem;color:var(--muted-2)">03</span>
+        <span style="position:absolute;top:0;bottom:0;right:0;width:3px;background:linear-gradient(to right,var(--rule-strong) 0 1px,transparent 1px 2px,var(--rule) 2px 3px)"></span></div>
+      <div>
+        <div class="client" tabindex="0" role="button" aria-expanded="false">
+          <div><div class="cname">Marcus Feld</div><div class="cbiz">Feld &amp; Daughters Cabinetry</div></div>
+          <div class="row" style="gap:.5rem"><span class="jcount">3 jobs</span><span class="badge b--draft"><i class="mk mk--dash"></i>draft</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 8. CREDENTIAL ======================= -->
+<section class="sheet" id="s8">
+  <div class="sec-head">
+    <span class="sec-no">08</span>
+    <h2 class="h1">One-time credential reveal</h2>
+    <p class="sec-note">A deliberately un-pretty moment. It is blurred until you commit to looking, and once you close it, it visibly burns &mdash; the UI itself becomes the proof that it will not come back.</p>
+  </div>
+  <div class="cred" id="cred" data-revealed="0" data-burned="0">
+    <div class="cred-hd">
+      <svg class="lock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2.5" y="7" width="11" height="7.5" rx="1"/><path d="M5 7V4.8a3 3 0 0 1 6 0V7"/></svg>
+      <div><div class="h3">Temporary password for Jordan Ruiz</div><div class="tiny">jordan@ruizcreative.co &middot; expires in 72 hours</div></div>
+    </div>
+    <div class="cred-bd">
+      <div class="cred-slot">
+        <span class="label">Shown once</span>
+        <div class="pw" id="pwText">rule-otter-9143-vellum</div>
+        <div class="cred-veil"><button class="btn btn--secondary btn--sm" id="revealBtn">Reveal password</button></div>
+      </div>
+      <div class="burn" id="burnLine">&#9632;&#9632;&#9632; DESTROYED &mdash; this value no longer exists anywhere in the system.</div>
+      <div class="warn">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" style="flex:none;margin-top:1px" aria-hidden="true"><path d="M8 2.5 14.5 13.5h-13z"/><path d="M8 6.5v3.2M8 11.6v.1"/></svg>
+        <div><strong>This will not be shown again.</strong> Deliver it to Jordan by hand, by phone, or in person &mdash; never in the same email as the login link. Closing this panel destroys the value.</div>
+      </div>
+      <div class="row" style="margin-top:.85rem;justify-content:flex-end">
+        <button class="btn btn--ghost btn--sm" id="copyBtn">Copy to clipboard</button>
+        <button class="btn btn--primary btn--sm" id="burnBtn">I&rsquo;ve saved it &mdash; close &amp; destroy</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 9. OUTLINE ======================= -->
+<section class="sheet" id="s9">
+  <div class="sec-head">
+    <span class="sec-no">09</span>
+    <h2 class="h1">Contract outline &mdash; two tiers, live numbering</h2>
+    <p class="sec-note">Numbers are never typed. Drag a handle (or focus it and press &uarr;/&darr;) and the whole instrument renumbers. Hover between any two rows for the insert affordance.</p>
+  </div>
+  <div class="outline" id="outline">
+    <!-- rows injected + managed by JS -->
+  </div>
+  <p class="small" style="margin-top:.7rem">Keyboard: <code class="inst">Tab</code> to a handle, then <code class="inst">&uarr;</code> / <code class="inst">&darr;</code> to move the row. Numbering is derived from position on every change &mdash; the same function the PDF renderer uses.</p>
+</section>
+
+<!-- ======================= 10. VALUES MODAL ======================= -->
+<section class="sheet" id="s10">
+  <div class="sec-head">
+    <span class="sec-no">10</span>
+    <h2 class="h1">The values modal</h2>
+    <p class="sec-note">Several negotiable terms at once, each carrying its own review chip, so a client can settle four things in one sitting instead of four emails.</p>
+  </div>
+  <div class="row">
+    <button class="btn btn--primary" id="openValues">Open negotiable terms</button>
+    <span class="small">Opens a dialog &mdash; <code class="inst">Esc</code> closes, focus returns to this button.</span>
+  </div>
+</section>
+
+<!-- ======================= 11 + 16. MONEY / SIGNATURE ======================= -->
+<section class="sheet" id="s11" data-balanced="0">
+  <div class="sec-head">
+    <span class="sec-no">11</span>
+    <h2 class="h1">Payment schedule &amp; the live balance meter</h2>
+    <p class="sec-note">A booking payment and two milestones against the net owed. Edit any amount &mdash; or drag the slider &mdash; and the meter moves under your hand.</p>
+  </div>
+
+  <div class="ledger" id="ledger">
+    <div class="card-hd" style="border-radius:5px 5px 0 0">
+      <div class="row" style="gap:.6rem"><strong class="h2">Brand Identity &amp; Web Refresh</strong><span class="badge b--negotiating"><i class="mk mk--single"></i>negotiating</span></div>
+      <span class="inst tiny">job_a41f7c</span>
+    </div>
+
+    <div class="pline">
+      <div class="pg">01</div>
+      <div class="pmid"><span class="pkind">Booking payment</span><strong style="font-size:.9375rem">Due on signature</strong><span class="small">Non-refundable, holds the 11 Aug start date</span></div>
+      <div class="pamt">
+        <div class="money-wrap" style="width:150px"><span class="cur">$</span>
+          <input class="inp" type="text" inputmode="decimal" value="1,350.00" data-money data-pay="booking" aria-label="Booking payment amount"></div>
+      </div>
+    </div>
+    <div class="pline">
+      <div class="pg">02</div>
+      <div class="pmid"><span class="pkind ms">Milestone 1</span><strong style="font-size:.9375rem">Identity system approved</strong><span class="small">Wordmark, palette, type system, usage guide</span></div>
+      <div class="pamt">
+        <div class="money-wrap" style="width:150px"><span class="cur">$</span>
+          <input class="inp" type="text" inputmode="decimal" value="1,575.00" data-money data-pay="ms1" aria-label="Milestone 1 amount"></div>
+      </div>
+    </div>
+    <div class="pline">
+      <div class="pg">03</div>
+      <div class="pmid"><span class="pkind ms">Milestone 2</span><strong style="font-size:.9375rem">Site live on client domain</strong><span class="small">Five pages, handover recording, 30-day warranty</span></div>
+      <div class="pamt">
+        <div class="money-wrap" style="width:150px"><span class="cur">$</span>
+          <input class="inp" type="text" inputmode="decimal" value="1,425.00" data-money data-pay="ms2" aria-label="Milestone 2 amount"></div>
+      </div>
+    </div>
+
+    <div class="meter-wrap">
+      <div class="meter-top">
+        <div>
+          <span class="label">Scheduled against net owed</span>
+          <div class="row" style="gap:.6rem;margin-top:.2rem;align-items:baseline">
+            <span class="money" id="schedText" style="font-size:1.35rem">$4,350.00</span>
+            <span class="small">of</span>
+            <span class="money" id="netText" style="font-size:1.35rem">$4,500.00</span>
+          </div>
+        </div>
+        <div class="stamp" id="stamp" role="status">
+          <svg class="seal" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">
+            <circle cx="8" cy="8" r="6.2"/><circle cx="8" cy="8" r="4.4" stroke-dasharray="1.6 1.4"/><path d="M5.9 8.2 7.3 9.7l2.9-3.4"/>
+          </svg>
+          Balanced &mdash; ruled off
+        </div>
+      </div>
+
+      <div class="meter-frame">
+        <div class="meter" id="meter" role="img" aria-label="Payment schedule against net owed">
+          <div class="mseg s1" data-seg="booking"><span>Booking</span></div>
+          <div class="mseg s2" data-seg="ms1"><span>MS&nbsp;1</span></div>
+          <div class="mseg s3" data-seg="ms2"><span>MS&nbsp;2</span></div>
+          <div class="mover" id="mover" hidden></div>
+        </div>
+        <div class="mtick" id="mtick"></div>
+      </div>
+
+      <div class="meter-legend">
+        <span class="mkey"><i style="background:var(--accent-deep)"></i>booking</span>
+        <span class="mkey"><i style="background:var(--accent)"></i>milestone 1</span>
+        <span class="mkey"><i style="background:var(--accent-lift)"></i>milestone 2</span>
+        <span class="mkey"><i style="background:repeating-linear-gradient(-45deg,rgba(142,58,44,.5) 0 4px,rgba(142,58,44,.15) 4px 8px);border:1px solid var(--oxblood)"></i>over / unscheduled</span>
+      </div>
+
+      <div class="meter-foot">
+      <div class="dragbox">
+        <label class="label" for="ms2Range" style="display:block;margin-bottom:.35rem">Drag milestone 2 &mdash; watch the rule</label>
+        <input type="range" id="ms2Range" min="0" max="3000" step="25" value="1425" style="width:100%;accent-color:var(--accent)">
+        <p class="small" style="margin:.55rem 0 0;max-width:34ch">Nothing here validates on submit. The schedule is either ruled off or it isn&rsquo;t, and you can see which from across the room.</p>
+      </div>
+
+      <div class="totals" role="status" aria-live="polite">
+        <div class="trow"><span class="tk">Contract total</span><span class="leader"></span><span class="tv">$4,800.00</span></div>
+        <div class="trow"><span class="tk">Goodwill discount</span><span class="leader"></span><span class="tv" style="color:var(--seal)">&minus;$300.00</span></div>
+        <hr class="rule-single" style="margin:.25rem 0 .3rem">
+        <div class="trow"><span class="tk">Net owed</span><span class="leader"></span><span class="tv">$4,500.00</span></div>
+        <div class="trow"><span class="tk">Scheduled</span><span class="leader"></span><span class="tv" id="schedTotal">$4,350.00</span></div>
+        <div class="trow grand"><span class="tk">Delta</span><span class="leader"></span><span class="tv delta-v neg" id="deltaText">&minus;$150.00 unscheduled</span></div>
+        <div class="ruleoff-total" aria-hidden="true"></div>
+      </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sheet" id="s16">
+  <div class="sec-head">
+    <span class="sec-no">16</span>
+    <h2 class="h1">Signature moment &mdash; <em class="note" style="font-size:1em">ruling off</em></h2>
+    <p class="sec-note">The one place the angle is allowed to perform. When scheduled meets net owed, the meter settles, the delta lands on zero, and a <strong>double rule draws left-to-right under the total</strong> &mdash; the four-hundred-year-old bookkeeping sign that an account is closed. No confetti, no bounce, no sound. One line, drawn with weight, and it means something exact.</p>
+  </div>
+  <div class="card"><div class="card-bd">
+    <div class="row" style="gap:.7rem">
+      <button class="btn btn--primary" id="balanceBtn">Balance the schedule</button>
+      <button class="btn btn--secondary" id="unbalanceBtn">Knock it out of balance</button>
+      <span class="small" id="momentHint">Drives the meter in section 11 &mdash; scroll up as you press, or watch the readout below.</span>
+    </div>
+    <hr class="rule-hair" style="margin:1rem 0">
+    <div class="grid g2">
+      <div class="stack">
+        <div><span class="label">Why this moment and not another</span>
+          <p class="small" style="margin:.3rem 0 0;max-width:58ch">Agreement, signature and completion all already carry a double rule in the badge system. Making the <em class="note">balance</em> draw one live is what welds the static language to the live one &mdash; the same mark, earned in real time.</p></div>
+        <div><span class="label">Motion budget spent here</span>
+          <p class="small" style="margin:.3rem 0 0;max-width:58ch">460&ndash;620ms, one easing curve (<code class="inst">cubic-bezier(.16,.84,.44,1)</code>), zero overshoot. Segments translate; the rule draws; a small engraved seal fades up. That is the entire spend.</p></div>
+      </div>
+      <div class="spec">
+        <strong>Reduced motion is real here.</strong> With <code class="inst">prefers-reduced-motion: reduce</code> the segments jump to position, the rule appears at full width with no draw, the seal appears with no fade, and the pulse on <code class="inst">active</code> / <code class="inst">needs&nbsp;my&nbsp;review</code> stops entirely. The information is identical; only the theatre is removed.
+        <div style="margin-top:.6rem" id="rmState"></div>
+      </div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ======================= 12. ADDRESS ======================= -->
+<section class="sheet" id="s12">
+  <div class="sec-head">
+    <span class="sec-no">12</span>
+    <h2 class="h1">Address autocomplete</h2>
+    <p class="sec-note">Mint&rsquo;s fourth principle, honoured literally: one lookup does the typing, and the five structured fields reveal beneath it already filled &mdash; visible and editable, never hidden magic.</p>
+  </div>
+  <div class="card" style="max-width:620px"><div class="card-bd">
+    <div class="ac" id="ac" data-open="0">
+      <div class="field">
+        <label for="acInput">Find the billing address for Ruiz Creative LLC <span class="req" aria-hidden="true">&#42;</span></label>
+        <input class="inp" id="acInput" type="text" placeholder="Start typing &mdash; try &ldquo;114&rdquo;" autocomplete="off"
+               role="combobox" aria-expanded="false" aria-controls="acList" aria-autocomplete="list">
+      </div>
+      <div class="ac-list" id="acList" role="listbox" aria-label="Address matches"></div>
+    </div>
+    <div class="ac-fields" id="acFields">
+      <div class="field" style="grid-column:1/-1"><label for="a1">address_line1</label><input class="inp" id="a1" type="text"></div>
+      <div class="field"><label for="a2">city</label><input class="inp" id="a2" type="text"></div>
+      <div class="field"><label for="a3">state</label><input class="inp mono" id="a3" type="text"></div>
+      <div class="field"><label for="a4">postal_code</label><input class="inp mono" id="a4" type="text"></div>
+      <div class="field"><label for="a5">country</label><input class="inp mono" id="a5" type="text"></div>
+    </div>
+  </div></div>
+</section>
+
+<!-- ======================= 13. FEED ======================= -->
+<section class="sheet" id="s13">
+  <div class="sec-head">
+    <span class="sec-no">13</span>
+    <h2 class="h1">Change &amp; event feed</h2>
+    <p class="sec-note">Newest first, numbered down the ruled margin like a docket. Approve a field up in section 06 and the entry lands here.</p>
+  </div>
+  <div class="feed" id="feed">
+    <div class="fitem"><div class="fg">04</div><div class="fb">
+      <div class="ft"><strong>Jordan Ruiz</strong> proposed <code>net_payment_days</code> &mdash; <span class="inst">30</span> &rarr; <span class="inst">45</span></div>
+      <div class="fm"><span>2 hours ago</span><span>2. Payment Terms</span><span class="chip c--mine" style="font-size:.5rem"><i class="mk mk--live"></i>needs my review</span></div>
+    </div></div>
+    <div class="fitem"><div class="fg">03</div><div class="fb">
+      <div class="ft"><strong>You</strong> proposed <code>revision_day_rate</code> &mdash; <span class="money">$550.00</span> &rarr; <span class="money">$650.00</span></div>
+      <div class="fm"><span>40 minutes ago</span><span>1.1 Scope of Work</span><span class="chip c--theirs" style="font-size:.5rem"><i class="mk mk--dash"></i>with Jordan</span></div>
+    </div></div>
+    <div class="fitem"><div class="fg">02</div><div class="fb">
+      <div class="ft"><strong>Jordan Ruiz</strong> approved <code>late_fee</code> at <span class="inst">1.5% monthly</span></div>
+      <div class="fm"><span>11 Aug, 4:12 pm</span><span>2. Payment Terms</span><span class="chip c--settled" style="font-size:.5rem"><i class="mk mk--double"></i>settled</span></div>
+    </div></div>
+    <div class="fitem"><div class="fg">01</div><div class="fb">
+      <div class="ft"><strong>You</strong> opened <code>job_a41f7c</code> &mdash; Brand Identity &amp; Web Refresh</div>
+      <div class="fm"><span>04 Aug, 9:02 am</span><span class="badge b--draft" style="font-size:.5rem"><i class="mk mk--dash"></i>draft</span></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- ======================= 14. EMPTY ======================= -->
+<section class="sheet" id="s14">
+  <div class="sec-head">
+    <span class="sec-no">14</span>
+    <h2 class="h1">Empty state</h2>
+    <p class="sec-note">Even the void is ruled. Blank pleading paper is the most honest picture of &ldquo;nothing here yet&rdquo; this product could draw.</p>
+  </div>
+  <div class="empty" style="max-width:560px">
+    <svg class="lines" viewBox="0 0 132 52" aria-hidden="true">
+      <path d="M14 2v48M17 2v48" stroke="#B6AE99" stroke-width="1"/>
+      <g stroke="#D9D3C3" stroke-width="1">
+        <path d="M24 10h96M24 20h96M24 30h72M24 40h84"/>
+      </g>
+      <g fill="#8C8676" font-family="monospace" font-size="5">
+        <text x="10" y="12" text-anchor="end">1</text><text x="10" y="22" text-anchor="end">2</text>
+        <text x="10" y="32" text-anchor="end">3</text><text x="10" y="42" text-anchor="end">4</text>
+      </g>
+    </svg>
+    <div class="h2">No clients yet.</div>
+    <p class="small" style="max-width:44ch;margin:0">Add your first client and this roster starts filling in. You&rsquo;ll get a one-time password to hand them &mdash; nothing goes out by email until you say so.</p>
+    <div class="row" style="justify-content:center;margin-top:.35rem">
+      <button class="btn btn--primary">Add first client</button>
+      <button class="btn btn--ghost">Import from a past invoice</button>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= 15. SHELL ======================= -->
+<section class="sheet" id="s15">
+  <div class="sec-head">
+    <span class="sec-no">15</span>
+    <h2 class="h1">Shell chrome &amp; login</h2>
+    <p class="sec-note">The double rule leaves the page and becomes the architecture: it is the sidebar&rsquo;s edge, the active-item marker, and the horizontal wash behind the login header.</p>
+  </div>
+
+  <div class="shell">
+    <aside class="side">
+      <div class="brand">
+        <svg class="bm" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+          <path d="M3 2v16M5.4 2v16" stroke="currentColor" stroke-width="1.4"/>
+          <path d="M8.5 5.5h9M8.5 9h9M8.5 12.5h6" stroke="#B6AE99" stroke-width="1.3"/>
+          <path d="M8.5 16h9M8.5 17.6h9" stroke="currentColor" stroke-width="1"/>
+        </svg>
+        <b>contract&middot;payments</b>
+      </div>
+      <nav class="nav" aria-label="Main">
+        <a href="#s7" aria-current="page">Clients<span class="n">3</span></a>
+        <a href="#s11">Jobs<span class="n">6</span></a>
+        <a href="#s6">Reviews<span class="n">1</span></a>
+        <a href="#s11">Payments<span class="n">2</span></a>
+        <a href="#s13">Activity</a>
+        <a href="#s1">Settings</a>
+      </nav>
+      <div class="side-ft"><span class="inst tiny">v0.9.2 &middot; self-hosted</span></div>
+    </aside>
+    <div>
+      <div class="topbar">
+        <div class="crumbs">Clients <span aria-hidden="true">/</span> <b>Jordan Ruiz</b> <span aria-hidden="true">/</span> <b>Brand Identity &amp; Web Refresh</b>
+          <span class="badge b--negotiating"><i class="mk mk--single"></i>negotiating</span></div>
+        <div class="row"><button class="btn btn--ghost btn--sm">Preview PDF</button><button class="btn btn--primary btn--sm">Send for review</button></div>
+      </div>
+      <div class="shell-bd">
+        <div class="grid g2">
+          <div class="card"><div class="card-hd"><span class="h3">Open reviews</span><span class="chip c--mine"><i class="mk mk--live"></i>1 with you</span></div>
+            <div class="card-bd"><div class="row" style="gap:.5rem"><span class="inst small">net_payment_days</span><span class="leader"></span><span class="inst small">30 &rarr; 45</span></div>
+            <div class="row" style="gap:.5rem;margin-top:.4rem"><span class="inst small">revision_day_rate</span><span class="leader"></span><span class="inst small">$550 &rarr; $650</span></div></div></div>
+          <div class="card"><div class="card-hd"><span class="h3">Money</span><span class="chip c--proj">projection</span></div>
+            <div class="card-bd">
+              <div class="trow"><span class="tk">Net owed</span><span class="leader"></span><span class="tv">$4,500.00</span></div>
+              <div class="trow"><span class="tk">Scheduled</span><span class="leader"></span><span class="tv" data-mirror-sched>$4,350.00</span></div>
+              <hr class="rule-single" style="margin:.3rem 0">
+              <div class="trow"><span class="tk">Delta</span><span class="leader"></span><span class="tv delta-v neg" data-mirror-delta>&minus;$150.00</span></div>
+            </div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <h3 class="label" style="margin:1.8rem 0 .7rem">Login &mdash; same language, single task</h3>
+  <div class="login">
+    <div class="login-hd">
+      <svg width="24" height="24" viewBox="0 0 20 20" fill="none" aria-hidden="true" style="color:var(--accent)">
+        <path d="M3 2v16M5.4 2v16" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M8.5 5.5h9M8.5 9h9M8.5 12.5h6" stroke="#B6AE99" stroke-width="1.3"/>
+        <path d="M8.5 16h9M8.5 17.6h9" stroke="currentColor" stroke-width="1"/>
+      </svg>
+      <div class="h1" style="font-size:1.5rem;margin-top:.35rem">Sign in to your contract</div>
+      <p class="small" style="margin:.25rem 0 0">Ruiz Creative LLC &middot; Brand Identity &amp; Web Refresh</p>
+    </div>
+    <form class="login-bd" onsubmit="return false">
+      <div class="field"><label for="l-email">Email</label><input class="inp" id="l-email" type="email" value="jordan@ruizcreative.co" autocomplete="username"></div>
+      <div class="field"><label for="l-pw">Password</label><input class="inp" id="l-pw" type="password" value="ruleotter9143" autocomplete="current-password"></div>
+      <button class="btn btn--primary" style="justify-content:center;width:100%" type="submit">Continue</button>
+      <p class="tiny" style="margin:0;text-align:center">Your contractor gave you a temporary password by hand. You&rsquo;ll set your own on the next screen.</p>
+    </form>
+    <div class="login-ft">
+      <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="2.5" y="7" width="11" height="7.5" rx="1"/><path d="M5 7V4.8a3 3 0 0 1 6 0V7"/></svg>
+      Self-hosted &middot; your contract is never stored on a third-party server
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <hr class="rule-double" style="margin-bottom:1.2rem">
+  <div class="row" style="justify-content:space-between;align-items:flex-start;gap:1.5rem">
+    <div style="max-width:52ch">
+      <strong class="h2">Margin Rule</strong>
+      <p class="small" style="margin:.35rem 0 0">Component sheet for <code class="inst">contract-payments</code> Slice 1 &mdash; client management and structured contract negotiation. Vanilla HTML/CSS/JS, no build step, no framework.</p>
+    </div>
+    <div class="small inst">Instrument Serif &middot; Public Sans &middot; IBM Plex Mono</div>
+  </div>
+</footer>
+</div>
+</main>
+
+<!-- ======================= MODAL ======================= -->
+<div class="scrim" id="scrim" data-open="0">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="valTitle" id="valModal">
+    <div class="modal-hd">
+      <div>
+        <div class="h2" id="valTitle">Negotiable terms</div>
+        <div class="tiny">Brand Identity &amp; Web Refresh &middot; <span class="inst">job_a41f7c</span></div>
+      </div>
+      <button class="btn btn--ghost btn--sm" id="closeValues" aria-label="Close dialog">Close &times;</button>
+    </div>
+    <div class="modal-bd">
+      <p class="small" style="margin:0 0 .6rem;max-width:60ch">Change anything here and it goes to Jordan as a proposal with your reasoning attached &mdash; nothing changes the contract until he responds.</p>
+      <hr class="rule-hair" style="margin-bottom:.3rem">
+
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">net_payment_days</span>
+          <span class="small">Days after invoice before payment is late</span></div>
+        <div class="vctl"><span class="chip c--mine"><i class="mk mk--live"></i>needs my review</span>
+          <input class="inp mono" type="number" value="45" min="0" max="120" aria-label="net payment days"></div>
+      </div>
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">late_fee</span>
+          <span class="small">Monthly charge on an overdue balance</span></div>
+        <div class="vctl"><span class="chip c--settled"><i class="mk mk--double"></i>settled</span>
+          <input class="inp mono" type="text" value="1.5%" aria-label="late fee"></div>
+      </div>
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">work_start</span>
+          <span class="small">First day of billable work</span></div>
+        <div class="vctl"><span class="chip c--theirs"><i class="mk mk--dash"></i>awaiting their review</span>
+          <input class="inp mono" type="date" value="2026-08-11" aria-label="work start"></div>
+      </div>
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">legal_jurisdiction</span>
+          <span class="small">Where a dispute would be heard</span></div>
+        <div class="vctl"><span class="chip c--countered"><i class="mk mk--single"></i>countered back</span>
+          <input class="inp" type="text" value="Multnomah County, Oregon" aria-label="legal jurisdiction" style="min-width:190px"></div>
+      </div>
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">exclusivity_months</span>
+          <span class="small">Months you won&rsquo;t take a directly competing client</span></div>
+        <div class="vctl"><span class="chip c--admin">admin only</span>
+          <input class="inp mono" type="number" value="6" aria-label="exclusivity months"></div>
+      </div>
+      <div class="vrow">
+        <div class="vlab"><span class="inst" style="font-size:.875rem;font-weight:600">contract_total</span>
+          <span class="small">Derived from the payment schedule</span></div>
+        <div class="vctl"><span class="chip c--proj">read-only projection</span>
+          <span class="money" style="font-size:1rem">$4,800.00</span></div>
+      </div>
+
+      <div class="field" style="margin-top:1rem">
+        <label for="valReason">Reasoning for everything you changed <span class="req" aria-hidden="true">&#42;</span></label>
+        <textarea class="inp" id="valReason" rows="2" placeholder="One note covering the whole batch &mdash; Jordan sees it beside each change."></textarea>
+      </div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn btn--ghost" id="cancelValues">Discard changes</button>
+      <button class="btn btn--secondary">Save without sending</button>
+      <button class="btn btn--primary">Send 3 proposals to Jordan</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+var RM = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : {matches:false};
+
+/* ---------- money helpers ---------- */
+function fmt(n){
+  return "$" + Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+function parseMoney(s){
+  var n = parseFloat(String(s).replace(/[^0-9.\-]/g,""));
+  return isNaN(n) ? 0 : n;
+}
+function fmtPlain(n){
+  return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+
+/* ---------- 05: money inputs format on blur ---------- */
+document.querySelectorAll("[data-money]").forEach(function(el){
+  el.addEventListener("blur", function(){ el.value = fmtPlain(parseMoney(el.value)); });
+  el.addEventListener("focus", function(){ el.select(); });
+});
+
+/* ---------- 05: live email validation ---------- */
+var email = document.getElementById("i-email");
+var emailErr = document.getElementById("i-email-err");
+if(email){
+  email.addEventListener("input", function(){
+    var ok = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email.value.trim());
+    email.setAttribute("aria-invalid", ok ? "false" : "true");
+    emailErr.innerHTML = ok
+      ? '<b style="color:var(--seal)">VALID</b> <span style="color:var(--muted)">Login link will go here.</span>'
+      : '<b>NOT&nbsp;VALID</b> Missing a domain suffix &mdash; try <code class="inst">jordan@ruizcreative.co</code>';
+    emailErr.style.color = ok ? "var(--seal)" : "var(--oxblood)";
+  });
+}
+
+/* ---------- 13: feed ---------- */
+var feed = document.getElementById("feed");
+var feedN = 4;
+function pushFeed(html, meta){
+  if(!feed) return;
+  feedN++;
+  var d = document.createElement("div");
+  d.className = "fitem fresh";
+  d.innerHTML = '<div class="fg">' + String(feedN).padStart(2,"0") + '</div><div class="fb">' +
+                '<div class="ft">' + html + '</div><div class="fm">' + meta + '</div></div>';
+  feed.insertBefore(d, feed.firstChild);
+  feed.scrollTop = 0;
+  setTimeout(function(){ d.classList.remove("fresh"); }, 900);
+}
+
+/* ---------- 06: field-review row behaviour ---------- */
+var CHIP = {
+  settled:  '<i class="mk mk--double"></i>settled',
+  mine:     '<i class="mk mk--live"></i>needs my review',
+  theirs:   '<i class="mk mk--dash"></i>awaiting their review',
+  countered:'<i class="mk mk--single"></i>countered back'
+};
+var CHIPC = {settled:"c--settled",mine:"c--mine",theirs:"c--theirs",countered:"c--countered"};
+
+function setRowState(row, state, statusLine){
+  row.dataset.state = state;
+  var chip = row.querySelector("[data-chip]");
+  if(chip){
+    chip.className = "chip " + CHIPC[state];
+    chip.setAttribute("data-chip","");
+    chip.innerHTML = CHIP[state];
+  }
+  var sl = row.querySelector("[data-status-line]");
+  if(sl && statusLine) sl.textContent = statusLine;
+}
+
+document.querySelectorAll(".frow").forEach(function(row){
+  row.addEventListener("click", function(e){
+    var b = e.target.closest("[data-act]"); if(!b) return;
+    var act = b.dataset.act;
+    var field = row.dataset.field;
+
+    if(act === "approve"){
+      setRowState(row,"settled","Settled by you &middot; just now");
+      row.dataset.mode = "";
+      row.querySelector(".frow-ft").innerHTML =
+        '<span class="spacer">Settled by you &middot; just now</span>' +
+        '<button class="btn btn--ghost btn--sm">Reopen</button>';
+      pushFeed('<strong>You</strong> approved <code>'+field+'</code> at <span class="inst">45 days</span>',
+        '<span>just now</span><span>2. Payment Terms</span><span class="chip c--settled" style="font-size:.5rem"><i class="mk mk--double"></i>settled</span>');
+    }
+    if(act === "counter"){
+      row.dataset.mode = "countering";
+      var ta = row.querySelector(".counter-box textarea");
+      if(ta) ta.focus();
+    }
+    if(act === "cancel-counter"){ row.dataset.mode = ""; }
+    if(act === "send-counter"){
+      var t = row.querySelector(".counter-box textarea");
+      if(t && !t.value.trim()){
+        t.setAttribute("aria-invalid","true");
+        t.placeholder = "Reasoning is required — Jordan sees exactly what you write here.";
+        t.focus();
+        return;
+      }
+      row.dataset.mode = "";
+      setRowState(row,"theirs","Countered &middot; sent to Jordan just now");
+      row.querySelector(".frow-ft").innerHTML =
+        '<span class="spacer" data-status-line>Countered &middot; sent to Jordan just now</span>' +
+        '<button class="btn btn--ghost btn--sm">Withdraw counter</button>';
+      pushFeed('<strong>You</strong> countered <code>'+field+'</code> &mdash; back to Jordan',
+        '<span>just now</span><span>2. Payment Terms</span><span class="chip c--theirs" style="font-size:.5rem"><i class="mk mk--dash"></i>with Jordan</span>');
+    }
+    if(act === "edit"){
+      var cell = row.querySelector(".diff-cell.new .val");
+      if(!cell || cell.querySelector("input")) return;
+      var cur = cell.textContent.trim();
+      cell.innerHTML = '<input class="inp mono" value="'+cur+'" aria-label="Edit proposed value" style="padding:.25rem .4rem;font-size:.875rem">';
+      var inp = cell.querySelector("input"); inp.focus(); inp.select();
+      inp.addEventListener("blur", function(){ cell.textContent = inp.value; });
+      inp.addEventListener("keydown", function(ev){ if(ev.key === "Enter"){ ev.preventDefault(); inp.blur(); }});
+    }
+  });
+});
+
+/* ---------- 07: roster expand ---------- */
+document.querySelectorAll(".client").forEach(function(c){
+  function toggle(){
+    var open = c.getAttribute("aria-expanded") === "true";
+    c.setAttribute("aria-expanded", open ? "false" : "true");
+    var jobs = c.parentElement.querySelector(".jobs");
+    if(jobs) jobs.style.display = open ? "none" : "";
+  }
+  c.addEventListener("click", toggle);
+  c.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){ e.preventDefault(); toggle(); }
+  });
+});
+
+/* ---------- 08: credential ---------- */
+var cred = document.getElementById("cred");
+if(cred){
+  document.getElementById("revealBtn").addEventListener("click", function(){
+    cred.dataset.revealed = "1";
+    document.getElementById("copyBtn").focus();
+  });
+  document.getElementById("copyBtn").addEventListener("click", function(){
+    var btn = this, txt = document.getElementById("pwText").textContent;
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).catch(function(){});
+    var old = btn.textContent; btn.textContent = "Copied ✓";
+    setTimeout(function(){ btn.textContent = old; }, 1600);
+  });
+  document.getElementById("burnBtn").addEventListener("click", function(){
+    cred.dataset.burned = "1"; cred.dataset.revealed = "0";
+    document.getElementById("pwText").textContent = "••••••••••••••••••••";
+    this.disabled = true; this.textContent = "Destroyed";
+    document.getElementById("copyBtn").disabled = true;
+    document.getElementById("revealBtn").disabled = true;
+    document.getElementById("revealBtn").textContent = "No longer available";
+    pushFeed('<strong>You</strong> issued a temporary password for <code>jordan@ruizcreative.co</code>',
+      '<span>just now</span><span>one-time credential &mdash; destroyed after display</span>');
+  });
+}
+
+/* ---------- 09: outline with live numbering ---------- */
+var outlineData = [
+  {t:"Services and Compensation", sub:false},
+  {t:"Scope of Work", sub:true},
+  {t:"Deliverables and Acceptance", sub:true},
+  {t:"Payment Terms", sub:false},
+  {t:"Milestones and Booking Payment", sub:true},
+  {t:"Late Payment and Suspension", sub:true},
+  {t:"Intellectual Property", sub:false}
+];
+var outline = document.getElementById("outline");
+
+function renumber(){
+  var major = 0, minor = 0;
+  outline.querySelectorAll(".oitem").forEach(function(el){
+    if(el.classList.contains("sub")){
+      if(major === 0){ major = 1; minor = 0; }
+      minor++;
+      el.querySelector(".onum").textContent = major + "." + minor;
+    } else {
+      major++; minor = 0;
+      el.querySelector(".onum").textContent = major + ".";
+    }
+  });
+}
+
+function makeItem(d){
+  var el = document.createElement("div");
+  el.className = "oitem" + (d.sub ? " sub" : "");
+  el.draggable = false;
+  el.innerHTML =
+    '<button class="grip" draggable="true" aria-label="Reorder: ' + d.t + '. Use arrow up and arrow down to move.">' +
+      '<svg width="10" height="16" viewBox="0 0 10 16" aria-hidden="true"><g fill="currentColor">' +
+      '<rect x="1" y="3" width="8" height="1"/><rect x="1" y="6" width="8" height="1"/>' +
+      '<rect x="1" y="9" width="8" height="1"/><rect x="1" y="12" width="8" height="1"/></g></svg>' +
+    '</button>' +
+    '<div class="onum"></div>' +
+    '<div class="otitle" contenteditable="true" spellcheck="false" role="textbox" aria-label="Section title">' + d.t + '</div>' +
+    '<div class="oact">' +
+      '<button class="btn btn--ghost btn--sm" data-o="promote" aria-label="Change tier">' + (d.sub ? "&#8592; Promote" : "Demote &#8594;") + '</button>' +
+      '<button class="btn btn--ghost btn--sm" data-o="del" aria-label="Delete section" style="color:var(--oxblood)">Delete</button>' +
+    '</div>';
+  return el;
+}
+
+function insertAffordance(){
+  var z = document.createElement("div"); z.className = "insert-zone"; z.setAttribute("aria-hidden","true");
+  var i = document.createElement("div"); i.className = "insert";
+  i.innerHTML = '<button class="ins-btn" data-ins="section">+ Section</button><div class="line"></div><button class="ins-btn" data-ins="sub">+ Subsection</button>';
+  return [z,i];
+}
+
+function buildOutline(){
+  outline.innerHTML = "";
+  outlineData.forEach(function(d,idx){
+    if(idx > 0){ insertAffordance().forEach(function(n){ outline.appendChild(n); }); }
+    outline.appendChild(makeItem(d));
+  });
+  renumber();
+}
+buildOutline();
+
+outline.addEventListener("click", function(e){
+  var ins = e.target.closest("[data-ins]");
+  if(ins){
+    var block = ins.closest(".insert");
+    var el = makeItem({t: ins.dataset.ins === "sub" ? "New subsection" : "New section", sub: ins.dataset.ins === "sub"});
+    outline.insertBefore(el, block.nextSibling);
+    var pair = insertAffordance();
+    outline.insertBefore(pair[1], el.nextSibling);
+    outline.insertBefore(pair[0], el.nextSibling);
+    renumber();
+    el.querySelector(".otitle").focus();
+    return;
+  }
+  var act = e.target.closest("[data-o]");
+  if(act){
+    var item = act.closest(".oitem");
+    if(act.dataset.o === "promote"){
+      item.classList.toggle("sub");
+      act.innerHTML = item.classList.contains("sub") ? "&#8592; Promote" : "Demote &#8594;";
+    } else {
+      var prev = item.previousElementSibling, prev2 = prev && prev.previousElementSibling;
+      item.remove();
+      if(prev && prev.classList.contains("insert")) prev.remove();
+      if(prev2 && prev2.classList.contains("insert-zone")) prev2.remove();
+    }
+    renumber();
+  }
+});
+
+/* drag reorder */
+var dragEl = null;
+outline.addEventListener("dragstart", function(e){
+  var g = e.target.closest(".grip"); if(!g) return;
+  dragEl = g.closest(".oitem");
+  dragEl.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+  try{ e.dataTransfer.setData("text/plain","move"); }catch(err){}
+});
+outline.addEventListener("dragover", function(e){
+  if(!dragEl) return;
+  e.preventDefault();
+  var over = e.target.closest(".oitem");
+  outline.querySelectorAll(".oitem.over").forEach(function(n){ n.classList.remove("over"); });
+  if(over && over !== dragEl) over.classList.add("over");
+});
+outline.addEventListener("drop", function(e){
+  if(!dragEl) return;
+  e.preventDefault();
+  var over = e.target.closest(".oitem");
+  if(over && over !== dragEl) outline.insertBefore(dragEl, over);
+  outline.querySelectorAll(".oitem.over").forEach(function(n){ n.classList.remove("over"); });
+  renumber();
+});
+outline.addEventListener("dragend", function(){
+  if(dragEl) dragEl.classList.remove("dragging");
+  outline.querySelectorAll(".oitem.over").forEach(function(n){ n.classList.remove("over"); });
+  dragEl = null;
+});
+/* keyboard reorder */
+outline.addEventListener("keydown", function(e){
+  var g = e.target.closest(".grip"); if(!g) return;
+  if(e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+  e.preventDefault();
+  var item = g.closest(".oitem");
+  var items = Array.prototype.slice.call(outline.querySelectorAll(".oitem"));
+  var i = items.indexOf(item);
+  var target = e.key === "ArrowUp" ? items[i-1] : items[i+1];
+  if(!target) return;
+  if(e.key === "ArrowUp") outline.insertBefore(item, target);
+  else outline.insertBefore(target, item);
+  renumber();
+  g.focus();
+});
+
+/* ---------- 10: modal ---------- */
+var scrim = document.getElementById("scrim"),
+    openV = document.getElementById("openValues"),
+    modal = document.getElementById("valModal");
+function closeModal(){
+  scrim.dataset.open = "0";
+  scrim.setAttribute("aria-hidden","true");
+  openV.focus();
+}
+function openModal(){
+  scrim.dataset.open = "1";
+  scrim.removeAttribute("aria-hidden");
+  var f = modal.querySelector("input,button,textarea");
+  if(f) f.focus();
+}
+openV.addEventListener("click", openModal);
+document.getElementById("closeValues").addEventListener("click", closeModal);
+document.getElementById("cancelValues").addEventListener("click", closeModal);
+scrim.addEventListener("mousedown", function(e){ if(e.target === scrim) closeModal(); });
+document.addEventListener("keydown", function(e){
+  if(e.key === "Escape" && scrim.dataset.open === "1") closeModal();
+  if(e.key === "Tab" && scrim.dataset.open === "1"){
+    var f = modal.querySelectorAll('button,input,textarea,[href],[tabindex]:not([tabindex="-1"])');
+    if(!f.length) return;
+    var first = f[0], last = f[f.length-1];
+    if(e.shiftKey && document.activeElement === first){ e.preventDefault(); last.focus(); }
+    else if(!e.shiftKey && document.activeElement === last){ e.preventDefault(); first.focus(); }
+  }
+});
+scrim.setAttribute("aria-hidden","true");
+
+/* ---------- 11 + 16: the balance meter / ruling off ---------- */
+var NET = 4500;
+var moneySec = document.getElementById("s11");
+var meter = document.getElementById("meter");
+var segs = {
+  booking: meter.querySelector('[data-seg="booking"]'),
+  ms1:     meter.querySelector('[data-seg="ms1"]'),
+  ms2:     meter.querySelector('[data-seg="ms2"]')
+};
+var mover = document.getElementById("mover"),
+    mtick = document.getElementById("mtick"),
+    schedText = document.getElementById("schedText"),
+    schedTotal = document.getElementById("schedTotal"),
+    deltaText = document.getElementById("deltaText"),
+    ms2Range = document.getElementById("ms2Range"),
+    stamp = document.getElementById("stamp");
+var mirrorS = document.querySelector("[data-mirror-sched]"),
+    mirrorD = document.querySelector("[data-mirror-delta]");
+
+function payInputs(){
+  return {
+    booking: document.querySelector('[data-pay="booking"]'),
+    ms1:     document.querySelector('[data-pay="ms1"]'),
+    ms2:     document.querySelector('[data-pay="ms2"]')
+  };
+}
+
+var wasBalanced = false;
+
+function render(){
+  var p = payInputs();
+  var v = {
+    booking: parseMoney(p.booking.value),
+    ms1:     parseMoney(p.ms1.value),
+    ms2:     parseMoney(p.ms2.value)
+  };
+  var sched = v.booking + v.ms1 + v.ms2;
+  var delta = sched - NET;
+  var span = Math.max(NET, sched);
+
+  var cursor = 0;
+  ["booking","ms1","ms2"].forEach(function(k){
+    var w = span > 0 ? (v[k]/span)*100 : 0;
+    segs[k].style.left = cursor + "%";
+    segs[k].style.width = w + "%";
+    segs[k].querySelector("span").style.display = w > 11 ? "" : "none";
+    cursor += w;
+  });
+
+  mtick.style.left = (span > 0 ? (NET/span)*100 : 0) + "%";
+
+  /* the hatched region is the gap in EITHER direction: over net owed, or still unscheduled */
+  if(Math.abs(delta) > 0.004 && span > 0){
+    mover.hidden = false;
+    mover.style.left  = ((Math.min(sched, NET)/span)*100) + "%";
+    mover.style.width = ((Math.abs(delta)/span)*100) + "%";
+  } else {
+    mover.hidden = true;
+  }
+
+  schedText.textContent  = fmt(sched);
+  schedTotal.textContent = fmt(sched);
+  if(mirrorS) mirrorS.textContent = fmt(sched);
+
+  var balanced = Math.abs(delta) < 0.005;
+  deltaText.className = "tv delta-v " + (balanced ? "zero" : (delta < 0 ? "neg" : "pos"));
+  deltaText.textContent = balanced ? "$0.00 — balanced"
+    : (delta < 0 ? "−" + fmt(delta) + " unscheduled" : "+" + fmt(delta) + " over net owed");
+  if(mirrorD){
+    mirrorD.className = "tv delta-v " + (balanced ? "zero" : (delta < 0 ? "neg" : "pos"));
+    mirrorD.textContent = balanced ? "$0.00" : (delta < 0 ? "−" + fmt(delta) : "+" + fmt(delta));
+  }
+
+  moneySec.setAttribute("data-balanced", balanced ? "1" : "0");
+
+  if(balanced && !wasBalanced){
+    pushFeed('<strong>Schedule balanced</strong> &mdash; <span class="money">'+fmt(sched)+'</span> scheduled against <span class="money">'+fmt(NET)+'</span> net owed',
+      '<span>just now</span><span>ruled off</span><span class="chip c--settled" style="font-size:.5rem"><i class="mk mk--double"></i>balanced</span>');
+  }
+  wasBalanced = balanced;
+
+  if(ms2Range && document.activeElement !== ms2Range){
+    ms2Range.value = Math.min(3000, Math.round(v.ms2));
+  }
+}
+
+["booking","ms1","ms2"].forEach(function(k){
+  var el = document.querySelector('[data-pay="'+k+'"]');
+  el.addEventListener("input", render);
+  el.addEventListener("blur", render);
+});
+ms2Range.addEventListener("input", function(){
+  document.querySelector('[data-pay="ms2"]').value = fmtPlain(parseFloat(ms2Range.value));
+  render();
+});
+document.getElementById("balanceBtn").addEventListener("click", function(){
+  var p = payInputs();
+  var rest = parseMoney(p.booking.value) + parseMoney(p.ms1.value);
+  p.ms2.value = fmtPlain(Math.max(0, NET - rest));
+  render();
+});
+document.getElementById("unbalanceBtn").addEventListener("click", function(){
+  var p = payInputs();
+  p.ms2.value = fmtPlain(Math.max(0, parseMoney(p.ms2.value) - 150));
+  render();
+});
+render();
+wasBalanced = false;
+
+/* ---------- 12: address autocomplete ---------- */
+var ADDR = [
+  {l1:"114 SE Morrison St, Suite 300", c:"Portland", s:"OR", p:"97214", n:"United States"},
+  {l1:"1140 NW Everett St",            c:"Portland", s:"OR", p:"97209", n:"United States"},
+  {l1:"114 N Fairfield Ave",           c:"Bend",     s:"OR", p:"97701", n:"United States"}
+];
+var ac = document.getElementById("ac"),
+    acInput = document.getElementById("acInput"),
+    acList = document.getElementById("acList"),
+    acFields = document.getElementById("acFields");
+
+function renderAC(q){
+  var hits = ADDR.filter(function(a){
+    return (a.l1 + " " + a.c + " " + a.p).toLowerCase().indexOf(q.toLowerCase()) > -1;
+  });
+  acList.innerHTML = "";
+  if(!q.trim() || !hits.length){
+    ac.dataset.open = "0"; acInput.setAttribute("aria-expanded","false"); return;
+  }
+  hits.forEach(function(a,i){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "ac-opt"; b.setAttribute("role","option");
+    b.innerHTML = a.l1 + "<small>" + a.c + ", " + a.s + " " + a.p + " &middot; " + a.n + "</small>";
+    b.addEventListener("click", function(){ pick(a); });
+    acList.appendChild(b);
+  });
+  ac.dataset.open = "1"; acInput.setAttribute("aria-expanded","true");
+}
+function pick(a){
+  acInput.value = a.l1 + ", " + a.c;
+  ac.dataset.open = "0"; acInput.setAttribute("aria-expanded","false");
+  document.getElementById("a1").value = a.l1;
+  document.getElementById("a2").value = a.c;
+  document.getElementById("a3").value = a.s;
+  document.getElementById("a4").value = a.p;
+  document.getElementById("a5").value = a.n;
+  acFields.classList.add("shown");
+}
+acInput.addEventListener("input", function(){ renderAC(acInput.value); });
+acInput.addEventListener("keydown", function(e){
+  if(e.key === "Escape"){ ac.dataset.open = "0"; acInput.setAttribute("aria-expanded","false"); }
+  if(e.key === "ArrowDown"){
+    var f = acList.querySelector(".ac-opt"); if(f){ e.preventDefault(); f.focus(); }
+  }
+});
+document.addEventListener("click", function(e){
+  if(!ac.contains(e.target)){ ac.dataset.open = "0"; acInput.setAttribute("aria-expanded","false"); }
+});
+
+/* ---------- 16: reduced-motion readout ---------- */
+var rmState = document.getElementById("rmState");
+function paintRM(){
+  if(!rmState) return;
+  rmState.innerHTML = '<span class="label">Detected on this machine</span> <span class="inst" style="font-size:.75rem;color:' +
+    (RM.matches ? "var(--seal)" : "var(--muted)") + '">prefers-reduced-motion: ' + (RM.matches ? "reduce — motion is off" : "no-preference — motion is on") + '</span>';
+}
+paintRM();
+if(RM.addEventListener) RM.addEventListener("change", paintRM);
+
+/* ---------- smooth in-page nav, motion-aware ---------- */
+document.querySelectorAll('.nav a[href^="#"]').forEach(function(a){
+  a.addEventListener("click", function(e){
+    var t = document.querySelector(a.getAttribute("href"));
+    if(!t) return;
+    e.preventDefault();
+    t.scrollIntoView({behavior: RM.matches ? "auto" : "smooth", block: "start"});
+    document.querySelectorAll(".nav a").forEach(function(n){ n.removeAttribute("aria-current"); });
+    a.setAttribute("aria-current","page");
+  });
+});
+})();
+</script>
+</body>
+</html>

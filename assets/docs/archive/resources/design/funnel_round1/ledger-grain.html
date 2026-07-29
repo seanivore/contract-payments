@@ -1,0 +1,1390 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>contract-payments — Component Sheet — Angle: Ledger Grain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500;1,9..144,600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   LEDGER GRAIN — contract-payments component sheet
+   Angle: a double-entry ledger's typographic tradition (hairline
+   rules, tabular figures, a wax-stamp completion mark) as the
+   classic backbone, with 2026's tactile-grain + kinetic-digit +
+   neo-serif/mono pairing mixed in as the "cool feeling."
+   ============================================================ */
+
+:root{
+  /* Foundation tokens */
+  --paper:        #F4EEE1;
+  --paper-deep:   #ECE3D0;
+  --surface:      #FBF8F0;
+  --ink:          #211D16;
+  --ink-soft:     #4C463A;
+  --muted:        #8A8271;
+  --hairline:     rgba(33,29,22,0.16);
+  --hairline-soft:rgba(33,29,22,0.09);
+  --accent:       #24344F;   /* ledger ink indigo — the one structural accent */
+  --accent-deep:  #16223A;
+  --accent-soft:  rgba(36,52,79,0.10);
+  --accent-soft-2:rgba(36,52,79,0.18);
+  --focus-ring:   #24344F;
+
+  /* Semantic — 8 job statuses */
+  --st-draft:        #8A8271;
+  --st-negotiating:  #B5792A;
+  --st-agreed:       #5C7A3F;
+  --st-signing:      #3F6AA8;
+  --st-signed:       #2F5044;
+  --st-active:       #24344F;
+  --st-complete:     #8A6B23;
+  --st-cancelled:    #9C3B2E;
+
+  /* Semantic — field-review states */
+  --rv-settled:      #5C7A3F;
+  --rv-needs-mine:   #B5792A;
+  --rv-awaiting:     #5B6B7A;
+  --rv-countered:    #9C3B2E;
+  --rv-admin:        #211D16;
+  --rv-readonly:     #8A8271;
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 14px;
+  --shadow-card: 0 1px 2px rgba(33,29,22,0.06), 0 6px 18px -8px rgba(33,29,22,0.22);
+  --shadow-lift: 0 2px 4px rgba(33,29,22,0.08), 0 14px 34px -14px rgba(33,29,22,0.30);
+
+  --ease-weight: cubic-bezier(.16,1,.30,1);
+  --dur-micro: 90ms;
+  --dur-snap: 200ms;
+  --dur-reveal: 480ms;
+}
+
+*,*::before,*::after{ box-sizing: border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{
+  margin:0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family:'IBM Plex Sans', system-ui, sans-serif;
+  font-size:16px;
+  line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+  position: relative;
+  min-height:100vh;
+}
+img,svg{ display:block; max-width:100%; }
+h1,h2,h3,h4,p,ul,ol,dl,dd{ margin:0; }
+ul{ list-style:none; padding:0; }
+a{ color: var(--accent); }
+button{ font: inherit; color: inherit; }
+input,textarea,select{ font: inherit; color: inherit; }
+
+/* ---------- grain + ledger-line texture (fixed, calm, non-animated) ---------- */
+.grain{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  opacity:.045; mix-blend-mode:multiply;
+}
+.ledger-lines{
+  position:fixed; inset:0; z-index:0; pointer-events:none;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0, transparent 27px,
+    var(--hairline-soft) 27px, var(--hairline-soft) 28px
+  );
+  opacity:.5;
+}
+
+/* ---------- focus ---------- */
+:focus{ outline:none; }
+:focus-visible{
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-s);
+}
+
+/* ---------- layout shell ---------- */
+.app-shell{
+  position:relative; z-index:1;
+  display:grid;
+  grid-template-columns: 264px 1fr;
+  min-height:100vh;
+}
+.sidebar{
+  background: var(--surface);
+  border-right:1px solid var(--hairline);
+  padding: 28px 20px;
+  display:flex; flex-direction:column; gap:28px;
+  position: sticky; top:0; height:100vh; overflow-y:auto;
+}
+.brand{
+  display:flex; align-items:baseline; gap:2px;
+  font-family:'Fraunces', serif; font-weight:600; font-size:1.4rem;
+  color: var(--accent-deep);
+}
+.brand em{ font-style:italic; font-weight:500; color: var(--muted); font-size:.6em; margin-left:4px; }
+.side-nav{ display:flex; flex-direction:column; gap:2px; }
+.side-nav a{
+  display:flex; align-items:center; gap:10px;
+  padding:9px 10px; border-radius: var(--radius-m);
+  color: var(--ink-soft); text-decoration:none; font-size:.9rem; font-weight:500;
+  transition: background var(--dur-micro) var(--ease-weight), color var(--dur-micro) var(--ease-weight);
+}
+.side-nav a svg{ width:16px; height:16px; opacity:.75; flex-shrink:0; }
+.side-nav a:hover{ background: var(--accent-soft); color: var(--accent-deep); }
+.side-nav a.is-active{ background: var(--accent); color: var(--surface); }
+.side-nav a.is-active svg{ opacity:1; }
+.side-foot{
+  margin-top:auto; padding-top:16px; border-top:1px solid var(--hairline);
+  display:flex; align-items:center; gap:10px; font-size:.82rem; color:var(--muted);
+}
+.avatar-chip{
+  width:30px; height:30px; border-radius:50%; background:var(--accent);
+  color:var(--surface); display:flex; align-items:center; justify-content:center;
+  font-family:'Fraunces',serif; font-weight:600; font-size:.85rem; flex-shrink:0;
+}
+
+.mobile-topbar{
+  display:none; position:sticky; top:0; z-index:20;
+  background: var(--surface); border-bottom:1px solid var(--hairline);
+  padding:14px 18px; align-items:center; justify-content:space-between;
+}
+.hamburger{
+  background:none; border:1px solid var(--hairline); border-radius:var(--radius-m);
+  width:38px; height:38px; display:flex; align-items:center; justify-content:center; cursor:pointer;
+}
+.hamburger svg{ width:18px; height:18px; }
+
+main{ padding: 40px 48px 120px; max-width: 1180px; }
+
+.tag-strip{
+  display:flex; flex-wrap:wrap; align-items:center; gap:10px;
+  margin-bottom:10px;
+}
+.angle-tag{
+  display:inline-flex; align-items:center; gap:8px;
+  background: var(--accent); color: var(--surface);
+  font-family:'IBM Plex Mono', monospace; font-size:.72rem; letter-spacing:.06em; text-transform:uppercase;
+  padding:6px 12px; border-radius: 999px;
+}
+.angle-tag .dot{ width:6px; height:6px; border-radius:50%; background: var(--surface); opacity:.8; }
+.round-tag{
+  font-family:'IBM Plex Mono', monospace; font-size:.72rem; color:var(--muted);
+  border:1px solid var(--hairline); padding:5px 11px; border-radius:999px;
+}
+.page-hero{
+  padding: 4px 0 36px; border-bottom:1px solid var(--hairline); margin-bottom:44px;
+}
+.page-hero h1{
+  font-family:'Fraunces', serif; font-weight:600; font-size: clamp(2.1rem, 3.4vw, 3rem);
+  color: var(--accent-deep); letter-spacing:-.01em; margin-bottom:12px;
+}
+.page-hero p{ max-width:64ch; color: var(--ink-soft); font-size:1.02rem; }
+
+section.sheet-section{ margin-bottom:64px; scroll-margin-top: 24px; }
+.section-eyebrow{
+  font-family:'IBM Plex Mono', monospace; font-size:.74rem; letter-spacing:.09em; text-transform:uppercase;
+  color: var(--muted); margin-bottom:8px; display:flex; align-items:center; gap:10px;
+}
+.section-eyebrow::after{ content:''; flex:1; height:1px; background: var(--hairline); }
+.section-title{
+  font-family:'Fraunces', serif; font-weight:600; font-size:1.7rem; color:var(--ink);
+  margin-bottom:6px;
+}
+.section-desc{ color: var(--ink-soft); max-width:70ch; margin-bottom:26px; font-size:.97rem; }
+
+.card{
+  background: var(--surface);
+  border:1px solid var(--hairline);
+  border-radius: var(--radius-l);
+  box-shadow: var(--shadow-card);
+  padding:24px;
+}
+.grid-2{ display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+.grid-3{ display:grid; grid-template-columns:repeat(3,1fr); gap:16px; }
+.subhead{
+  font-size:.72rem; letter-spacing:.08em; text-transform:uppercase; color:var(--muted);
+  font-weight:600; margin-bottom:14px;
+}
+
+/* ---------- 1. Foundation ---------- */
+.swatches{ display:flex; flex-wrap:wrap; gap:14px; }
+.swatch{ width:132px; }
+.swatch-chip{
+  height:64px; border-radius:var(--radius-m); border:1px solid var(--hairline);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.15);
+}
+.swatch-label{ font-size:.78rem; font-weight:600; margin-top:8px; }
+.swatch-hex{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); }
+
+.type-scale-row{ display:flex; flex-direction:column; gap:22px; }
+.type-row{ display:grid; grid-template-columns:150px 1fr; gap:20px; align-items:baseline; border-bottom:1px dashed var(--hairline); padding-bottom:18px; }
+.type-row:last-child{ border-bottom:none; }
+.type-tag{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); text-transform:uppercase; letter-spacing:.06em; }
+.t-display{ font-family:'Fraunces',serif; font-weight:600; font-size:2.5rem; letter-spacing:-.01em; }
+.t-h{ font-family:'Fraunces',serif; font-weight:600; font-size:1.5rem; }
+.t-body{ font-family:'IBM Plex Sans'; font-size:1.05rem; color:var(--ink-soft); }
+.t-mono{ font-family:'IBM Plex Mono',monospace; font-size:1.1rem; font-variant-numeric: tabular-nums; letter-spacing:.01em; }
+
+/* ---------- 2. Buttons ---------- */
+.btn-row{ display:flex; flex-wrap:wrap; gap:14px; align-items:center; }
+.btn{
+  appearance:none; border:1px solid transparent; cursor:pointer;
+  border-radius: var(--radius-m); padding:10px 18px; font-size:.92rem; font-weight:600;
+  display:inline-flex; align-items:center; gap:8px;
+  transition: background var(--dur-snap) var(--ease-weight), color var(--dur-snap) var(--ease-weight),
+              border-color var(--dur-snap) var(--ease-weight), transform var(--dur-micro) var(--ease-weight),
+              box-shadow var(--dur-snap) var(--ease-weight);
+}
+.btn:active{ transform: translateY(1px); }
+.btn-primary{ background: var(--accent); color: var(--surface); box-shadow: var(--shadow-card); }
+.btn-primary:hover{ background: var(--accent-deep); }
+.btn-secondary{ background: transparent; color: var(--accent-deep); border-color: var(--accent-soft-2); }
+.btn-secondary:hover{ background: var(--accent-soft); border-color: var(--accent); }
+.btn-ghost{ background:transparent; color: var(--ink-soft); padding-left:6px; padding-right:6px; text-decoration:underline; text-decoration-color:var(--hairline); text-underline-offset:3px; }
+.btn-ghost:hover{ color: var(--accent-deep); text-decoration-color: var(--accent); }
+.btn-destructive{ background:transparent; color: var(--st-cancelled); border-color: rgba(156,59,46,.35); }
+.btn-destructive:hover{ background: rgba(156,59,46,.08); border-color: var(--st-cancelled); }
+.btn-destructive.is-confirming{ background: var(--st-cancelled); color:var(--surface); border-color:var(--st-cancelled); }
+.btn[disabled]{ opacity:.4; cursor:not-allowed; box-shadow:none; }
+.btn svg{ width:15px; height:15px; }
+.state-caption{ font-family:'IBM Plex Mono',monospace; font-size:.72rem; color:var(--muted); margin-top:10px; }
+
+/* ---------- 3 & 4. Badges + chips ---------- */
+.badge-row{ display:flex; flex-wrap:wrap; gap:10px; }
+.badge{
+  display:inline-flex; align-items:center; gap:7px;
+  font-family:'IBM Plex Mono',monospace; font-size:.74rem; font-weight:500; letter-spacing:.02em;
+  padding:6px 12px; border-radius:999px; border:1px solid transparent;
+  background: color-mix(in srgb, var(--c) 12%, var(--surface));
+  color: color-mix(in srgb, var(--c) 78%, black);
+  border-color: color-mix(in srgb, var(--c) 40%, transparent);
+}
+.badge .dot{ width:7px; height:7px; border-radius:50%; background: var(--c); flex-shrink:0; }
+.badge.is-pulse .dot{ animation: pulse-dot 1.6s var(--ease-weight) infinite; }
+@keyframes pulse-dot{ 0%,100%{ opacity:1; transform:scale(1);} 50%{ opacity:.45; transform:scale(1.3);} }
+.badge.seal .dot{ width:11px; height:11px; background:none; border:2px solid var(--c); border-radius:50%; position:relative; }
+.badge.seal .dot::after{ content:''; position:absolute; inset:2px; border-radius:50%; background:var(--c); }
+
+.chip-row{ display:flex; flex-wrap:wrap; gap:10px; }
+.chip{
+  display:inline-flex; align-items:center; gap:6px;
+  font-size:.78rem; font-weight:600;
+  padding:5px 11px; border-radius:var(--radius-s);
+  border:1px solid color-mix(in srgb, var(--c) 45%, transparent);
+  color: color-mix(in srgb, var(--c) 75%, black);
+  background: color-mix(in srgb, var(--c) 9%, var(--surface));
+}
+.chip svg{ width:12px; height:12px; }
+.chip.ghost{
+  border-style:dashed; color:var(--muted); background:transparent; border-color:var(--hairline);
+}
+.chip.admin{ background:var(--rv-admin); color:var(--paper); border-color:var(--rv-admin); }
+
+/* ---------- 5. Inputs ---------- */
+.field{ display:flex; flex-direction:column; gap:6px; margin-bottom:18px; }
+.field-label-row{ display:flex; align-items:center; justify-content:space-between; }
+.field label{ font-size:.82rem; font-weight:600; color: var(--ink); }
+.field label .req{ color: var(--st-cancelled); margin-left:2px; }
+.field .opt-tag{ font-size:.7rem; color:var(--muted); font-style:italic; }
+.field input, .field textarea, .field select{
+  background: var(--paper); border:1px solid var(--hairline-soft); border-radius: var(--radius-m);
+  padding:10px 12px; font-size:.95rem; color:var(--ink);
+  transition: border-color var(--dur-snap) var(--ease-weight), background var(--dur-snap) var(--ease-weight);
+}
+.field input:hover, .field textarea:hover{ border-color: var(--hairline); }
+.field input:focus-visible, .field textarea:focus-visible, .field select:focus-visible{
+  border-color: var(--accent); background: var(--surface);
+}
+.field.is-money input{ font-family:'IBM Plex Mono',monospace; font-variant-numeric: tabular-nums; }
+.money-wrap{ position:relative; }
+.money-wrap::before{ content:'$'; position:absolute; left:12px; top:50%; transform:translateY(-50%); color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+.money-wrap input{ padding-left:22px; }
+.field textarea{ resize:vertical; min-height:78px; }
+.field.has-error input{ border-color: var(--st-cancelled); background: rgba(156,59,46,.05); }
+.error-msg{ font-size:.78rem; color: var(--st-cancelled); display:flex; align-items:center; gap:5px; }
+.error-msg svg{ width:13px; height:13px; }
+
+/* ---------- 6. field-review row ---------- */
+.review-row{
+  border:1px solid var(--hairline); border-radius: var(--radius-m);
+  padding:16px 18px; background: var(--paper); margin-bottom:14px;
+  transition: background var(--dur-reveal) var(--ease-weight);
+}
+.review-row.is-settled{ background: color-mix(in srgb, var(--rv-settled) 6%, var(--paper)); }
+.review-row.is-countered{ background: color-mix(in srgb, var(--rv-countered) 6%, var(--paper)); }
+.review-row-top{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px; flex-wrap:wrap; }
+.review-field-name{ font-family:'IBM Plex Mono',monospace; font-size:.82rem; color:var(--ink-soft); }
+.review-values{ display:flex; align-items:center; gap:10px; font-size:1rem; margin-bottom:10px; flex-wrap:wrap; }
+.old-val{ color:var(--muted); text-decoration:line-through; text-decoration-color: var(--st-cancelled); font-family:'IBM Plex Mono',monospace; }
+.arrow{ color:var(--muted); }
+.new-val{ font-weight:700; color:var(--accent-deep); font-family:'IBM Plex Mono',monospace; }
+.new-val input{ font-family:'IBM Plex Mono',monospace; font-weight:700; background:var(--surface); border:1px solid var(--accent); border-radius:var(--radius-s); padding:3px 8px; width:5ch; }
+.review-reason{ color: var(--ink-soft); font-size:.9rem; font-style:italic; margin-bottom:12px; padding-left:12px; border-left:2px solid var(--hairline); }
+.review-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+.icon-btn{
+  display:inline-flex; align-items:center; gap:6px; border:1px solid var(--hairline); background:var(--surface);
+  border-radius: var(--radius-m); padding:7px 13px; font-size:.82rem; font-weight:600; cursor:pointer;
+  transition: all var(--dur-snap) var(--ease-weight);
+}
+.icon-btn svg{ width:14px; height:14px; }
+.icon-btn.approve:hover{ background: color-mix(in srgb, var(--rv-settled) 14%, var(--surface)); border-color:var(--rv-settled); color: color-mix(in srgb, var(--rv-settled) 80%, black); }
+.icon-btn.reject:hover{ background: color-mix(in srgb, var(--rv-countered) 12%, var(--surface)); border-color:var(--rv-countered); color: color-mix(in srgb, var(--rv-countered) 80%, black); }
+.icon-btn.edit:hover{ background: var(--accent-soft); border-color: var(--accent); color:var(--accent-deep); }
+.icon-btn[disabled]{ opacity:.35; cursor:default; }
+.review-locked-note{ font-size:.82rem; color:var(--muted); font-family:'IBM Plex Mono',monospace; }
+
+/* ---------- 7. roster / job rows ---------- */
+.roster-row{
+  display:grid; grid-template-columns: 44px 1.4fr 1fr auto; align-items:center; gap:16px;
+  padding:16px 4px; border-bottom:1px solid var(--hairline);
+}
+.roster-row:last-of-type{ border-bottom:none; }
+.roster-avatar{
+  width:40px; height:40px; border-radius:50%; background: var(--accent-soft); color:var(--accent-deep);
+  display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:600;
+}
+.roster-name{ font-weight:600; }
+.roster-biz{ color:var(--muted); font-size:.86rem; }
+.roster-count{ font-family:'IBM Plex Mono',monospace; color:var(--ink-soft); font-size:.86rem; }
+.job-row{
+  display:grid; grid-template-columns: 1fr auto auto; align-items:center; gap:14px;
+  padding:12px 14px 12px 60px; font-size:.9rem; border-top:1px dashed var(--hairline-soft);
+}
+.job-title{ color:var(--ink-soft); }
+.job-total{ font-family:'IBM Plex Mono',monospace; font-variant-numeric: tabular-nums; font-weight:600; }
+
+/* ---------- 8. credential reveal ---------- */
+.credential-card{
+  border:1px solid var(--hairline); border-radius:var(--radius-l); background:var(--surface);
+  padding:26px; max-width:460px; box-shadow: var(--shadow-lift); position:relative; overflow:hidden;
+}
+.credential-card::before{
+  content:''; position:absolute; inset:0 0 auto 0; height:4px; background: var(--accent);
+}
+.credential-label{ font-size:.78rem; color:var(--muted); margin-bottom:6px; }
+.credential-value-row{ display:flex; align-items:center; gap:10px; margin-bottom:18px; }
+.credential-value{
+  font-family:'IBM Plex Mono',monospace; font-size:1.3rem; font-weight:600; letter-spacing:.02em;
+  background: var(--paper); border:1px solid var(--hairline); border-radius:var(--radius-m); padding:10px 14px; flex:1;
+}
+.copy-btn{
+  border:1px solid var(--hairline); background:var(--surface); border-radius:var(--radius-m);
+  width:40px; height:40px; display:flex; align-items:center; justify-content:center; cursor:pointer; flex-shrink:0;
+  transition: background var(--dur-snap) var(--ease-weight);
+}
+.copy-btn:hover{ background: var(--accent-soft); }
+.copy-btn svg{ width:16px; height:16px; }
+.stamp-banner{
+  display:flex; gap:10px; align-items:flex-start;
+  border:1.5px dashed var(--st-negotiating); color: color-mix(in srgb, var(--st-negotiating) 82%, black);
+  background: color-mix(in srgb, var(--st-negotiating) 8%, var(--surface));
+  padding:12px 14px; border-radius: var(--radius-m); font-size:.84rem; font-weight:600;
+  transform: rotate(-.4deg);
+}
+.stamp-banner svg{ width:18px; height:18px; flex-shrink:0; margin-top:1px; }
+.credential-ack{ margin-top:16px; }
+
+/* ---------- 9. outline / contract editor ---------- */
+.outline-list{ display:flex; flex-direction:column; }
+.outline-row{
+  display:flex; align-items:center; gap:12px; padding:12px 8px; border-bottom:1px solid var(--hairline-soft);
+  position:relative;
+}
+.outline-row.level-2{ padding-left:36px; }
+.drag-handle{ cursor:grab; color:var(--muted); flex-shrink:0; touch-action:none; }
+.drag-handle svg{ width:14px; height:16px; }
+.drag-handle:active{ cursor:grabbing; }
+.outline-row[draggable="true"].dragging{ opacity:.4; }
+.outline-num{ font-family:'IBM Plex Mono',monospace; color:var(--accent-deep); font-weight:600; width:44px; flex-shrink:0; }
+.outline-row.level-2 .outline-num{ color: var(--ink-soft); font-weight:500; }
+.outline-name{ font-weight:600; flex:1; }
+.outline-row.level-2 .outline-name{ font-weight:400; color:var(--ink-soft); }
+.insert-between{ position:relative; height:0; }
+.insert-btn{
+  position:absolute; left:44px; top:-11px; width:22px; height:22px; border-radius:50%;
+  background:var(--accent); color:var(--surface); border:none; cursor:pointer;
+  display:flex; align-items:center; justify-content:center; opacity:0;
+  transition: opacity var(--dur-snap) var(--ease-weight), transform var(--dur-micro) var(--ease-weight);
+  z-index:2;
+}
+.insert-between:hover .insert-btn, .insert-btn:focus-visible{ opacity:1; }
+.insert-btn:hover{ transform:scale(1.1); }
+.insert-btn svg{ width:12px; height:12px; }
+.insert-between::before{
+  content:''; position:absolute; left:0; right:0; top:0; height:1px; background:transparent;
+}
+.insert-between:hover::before{ background: var(--accent-soft-2); }
+
+/* ---------- 10. values modal ---------- */
+.modal-trigger-wrap{ display:flex; gap:12px; }
+.modal-backdrop{
+  position:fixed; inset:0; background: rgba(33,29,22,.38); z-index:50;
+  display:flex; align-items:center; justify-content:center; padding:20px;
+  opacity:0; pointer-events:none; transition: opacity var(--dur-reveal) var(--ease-weight);
+}
+.modal-backdrop.is-open{ opacity:1; pointer-events:auto; }
+.values-modal{
+  background: var(--surface); border-radius: var(--radius-l); border:1px solid var(--hairline);
+  box-shadow: var(--shadow-lift); width:min(560px,100%); max-height:85vh; overflow-y:auto;
+  padding:26px; transform: translateY(10px) scale(.98); transition: transform var(--dur-reveal) var(--ease-weight);
+}
+.modal-backdrop.is-open .values-modal{ transform: translateY(0) scale(1); }
+.modal-head{ display:flex; align-items:center; justify-content:space-between; margin-bottom:6px; }
+.modal-head h3{ font-family:'Fraunces',serif; font-weight:600; font-size:1.3rem; }
+.modal-close{ background:none; border:none; cursor:pointer; color:var(--muted); padding:6px; border-radius:var(--radius-s); }
+.modal-close:hover{ color:var(--ink); background:var(--paper); }
+.modal-close svg{ width:18px; height:18px; }
+.modal-sub{ color:var(--muted); font-size:.86rem; margin-bottom:20px; }
+.value-line{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 0; border-bottom:1px solid var(--hairline-soft); }
+.value-line:last-child{ border-bottom:none; }
+.value-line-label{ font-size:.88rem; color:var(--ink-soft); }
+.value-line-val{ font-family:'IBM Plex Mono',monospace; font-weight:600; text-align:right; }
+
+/* ---------- 11. payment schedule + meter ---------- */
+.schedule-row{
+  display:grid; grid-template-columns: 1fr auto auto; align-items:center; gap:16px;
+  padding:14px 4px; border-bottom:1px dashed var(--hairline-soft);
+}
+.schedule-row:last-of-type{ border-bottom:none; }
+.schedule-name{ font-weight:600; }
+.schedule-sub{ color:var(--muted); font-size:.82rem; }
+.schedule-amt{ font-family:'IBM Plex Mono',monospace; font-weight:600; font-variant-numeric: tabular-nums; font-size:1.02rem; }
+.mark-received{
+  border:1px solid var(--hairline); background:transparent; border-radius:999px; padding:6px 13px; font-size:.78rem;
+  cursor:pointer; color:var(--ink-soft); transition: all var(--dur-snap) var(--ease-weight);
+}
+.mark-received:hover{ border-color:var(--st-agreed); color: color-mix(in srgb, var(--st-agreed) 80%, black); background: color-mix(in srgb, var(--st-agreed) 8%, transparent); }
+.mark-received.is-received{ background: var(--st-agreed); color:var(--surface); border-color:var(--st-agreed); }
+.discount-note{ display:flex; align-items:center; gap:10px; margin-top:2px; }
+.discount-tag{ font-size:.76rem; color: var(--st-negotiating); font-weight:600; }
+.apply-discount-btn{
+  font-size:.78rem; font-weight:600; color:var(--accent-deep); background:var(--accent-soft); border:1px solid var(--accent-soft-2);
+  border-radius:999px; padding:5px 11px; cursor:pointer; transition: all var(--dur-snap) var(--ease-weight);
+}
+.apply-discount-btn:hover{ background: var(--accent-soft-2); }
+.apply-discount-btn[disabled]{ opacity:.4; cursor:default; }
+
+.meter-card{
+  margin-top:22px; padding:24px; border-radius:var(--radius-l); background: var(--accent-deep); color: var(--paper);
+  position:relative; overflow:hidden;
+}
+.meter-grid{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:20px; position:relative; z-index:1; }
+.meter-label{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; color: rgba(244,238,225,.55); margin-bottom:8px; }
+.odometer{ display:inline-flex; font-family:'IBM Plex Mono',monospace; font-weight:600; font-size:1.5rem; font-variant-numeric: tabular-nums; }
+.odo-digit{ display:inline-block; width:.62em; height:1.2em; overflow:hidden; position:relative; }
+.odo-strip{ position:absolute; left:0; top:0; display:flex; flex-direction:column; transition: transform 640ms var(--ease-weight); }
+.odo-strip span{ height:1.2em; line-height:1.2em; display:block; text-align:center; }
+.odo-static{ display:inline-block; }
+.meter-delta{ display:flex; align-items:center; gap:8px; }
+.delta-pos{ color:#E8B86B; }
+.delta-zero{ color:#8FC17A; }
+.balance-flag{
+  margin-top:16px; display:flex; align-items:center; gap:10px; font-size:.86rem; color: rgba(244,238,225,.7);
+  position:relative; z-index:1;
+}
+.stamp{
+  display:inline-flex; align-items:center; gap:6px; font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:.78rem;
+  letter-spacing:.06em; text-transform:uppercase; color:#8FC17A; border:2px solid #8FC17A; border-radius:999px;
+  padding:5px 13px; transform: rotate(-6deg) scale(.6); opacity:0;
+  transition: transform 560ms var(--ease-weight), opacity 420ms var(--ease-weight);
+}
+.stamp.is-shown{ transform: rotate(-6deg) scale(1); opacity:1; }
+.stamp svg{ width:13px; height:13px; }
+.meter-note{ font-size:.82rem; color: rgba(244,238,225,.6); margin-top:14px; position:relative; z-index:1; }
+
+/* ---------- 12. address autocomplete ---------- */
+.addr-lookup-wrap{ position:relative; max-width:440px; }
+.addr-suggestions{
+  position:absolute; left:0; right:0; top:calc(100% + 4px); background:var(--surface); border:1px solid var(--hairline);
+  border-radius:var(--radius-m); box-shadow: var(--shadow-lift); z-index:5; overflow:hidden; display:none;
+}
+.addr-suggestions.is-open{ display:block; }
+.addr-suggestions button{
+  display:block; width:100%; text-align:left; padding:10px 14px; border:none; background:none; cursor:pointer; font-size:.88rem;
+  border-bottom:1px solid var(--hairline-soft);
+}
+.addr-suggestions button:last-child{ border-bottom:none; }
+.addr-suggestions button:hover, .addr-suggestions button:focus-visible{ background: var(--accent-soft); }
+.addr-fields{
+  max-width:440px; overflow:hidden; max-height:0; opacity:0; transition: max-height 480ms var(--ease-weight), opacity 400ms var(--ease-weight);
+}
+.addr-fields.is-open{ max-height:260px; opacity:1; margin-top:16px; }
+.addr-fields-grid{ display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+.addr-fields-grid .field.full{ grid-column:1/-1; }
+
+/* ---------- 13. feed ---------- */
+.feed-list{ display:flex; flex-direction:column; }
+.feed-item{
+  display:grid; grid-template-columns:30px 1fr auto; gap:12px; padding:13px 4px; border-bottom:1px solid var(--hairline-soft);
+  align-items:flex-start;
+}
+.feed-item:last-child{ border-bottom:none; }
+.feed-icon{
+  width:28px; height:28px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+  background: color-mix(in srgb, var(--c) 15%, var(--surface)); color: color-mix(in srgb, var(--c) 70%, black);
+}
+.feed-icon svg{ width:14px; height:14px; }
+.feed-text{ font-size:.92rem; }
+.feed-text b{ font-weight:600; }
+.feed-time{ font-family:'IBM Plex Mono',monospace; font-size:.76rem; color:var(--muted); white-space:nowrap; }
+.feed-item.is-new{ animation: feed-flash 1.8s var(--ease-weight); }
+@keyframes feed-flash{ 0%{ background: var(--accent-soft);} 100%{ background:transparent; } }
+
+/* ---------- 14. empty state ---------- */
+.empty-state{
+  display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px;
+  padding:56px 24px; border:1.5px dashed var(--hairline); border-radius: var(--radius-l);
+}
+.empty-state svg{ width:44px; height:44px; color: var(--muted); }
+.empty-state h4{ font-family:'Fraunces',serif; font-weight:600; font-size:1.2rem; }
+.empty-state p{ color:var(--muted); max-width:36ch; font-size:.9rem; }
+
+/* ---------- 15. shell / login mock ---------- */
+.login-mock{
+  border:1px solid var(--hairline); border-radius: var(--radius-l); overflow:hidden; box-shadow: var(--shadow-lift);
+  background: var(--paper-deep); padding:52px 24px; display:flex; justify-content:center;
+}
+.login-card{
+  width:min(360px,100%); background:var(--surface); border:1px solid var(--hairline); border-radius: var(--radius-l);
+  padding:32px 28px; box-shadow: var(--shadow-card);
+}
+.login-mark{ display:flex; justify-content:center; margin-bottom:6px; }
+.login-mark svg{ width:34px; height:34px; color:var(--accent); }
+.login-brand{ text-align:center; font-family:'Fraunces',serif; font-weight:600; font-size:1.3rem; margin-bottom:4px; }
+.login-sub{ text-align:center; color:var(--muted); font-size:.84rem; margin-bottom:22px; }
+.login-secure-note{ display:flex; align-items:center; gap:6px; justify-content:center; font-size:.74rem; color:var(--muted); margin-top:16px; }
+.login-secure-note svg{ width:12px; height:12px; }
+
+/* ---------- 16. signature demo section framing ---------- */
+.signature-frame{
+  border:1px solid var(--accent-soft-2); border-radius: var(--radius-l); padding:30px; background: var(--surface);
+  position:relative;
+}
+.signature-frame::before{
+  content:'SIGNATURE MOMENT'; position:absolute; top:-11px; left:24px; background:var(--accent); color:var(--surface);
+  font-family:'IBM Plex Mono',monospace; font-size:.65rem; letter-spacing:.1em; padding:3px 10px; border-radius:999px;
+}
+
+footer.sheet-footer{
+  border-top:1px solid var(--hairline); padding-top:24px; margin-top:20px; color:var(--muted); font-size:.82rem;
+  display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;
+}
+
+/* ---------- responsive ---------- */
+@media (max-width: 960px){
+  .app-shell{ grid-template-columns: 1fr; }
+  .sidebar{
+    position:fixed; left:0; top:0; height:100vh; width:250px; z-index:40;
+    transform: translateX(-100%); transition: transform var(--dur-reveal) var(--ease-weight);
+    box-shadow: var(--shadow-lift);
+  }
+  .sidebar.is-open{ transform: translateX(0); }
+  .mobile-topbar{ display:flex; }
+  main{ padding: 26px 18px 90px; }
+  .grid-2, .grid-3, .meter-grid, .addr-fields-grid{ grid-template-columns: 1fr; }
+  .roster-row{ grid-template-columns: 40px 1fr; row-gap:6px; }
+  .roster-row > :nth-child(3), .roster-row > :nth-child(4){ grid-column:2; }
+  .job-row{ grid-template-columns:1fr; padding-left:16px; row-gap:6px; }
+  .type-row{ grid-template-columns:1fr; gap:4px; }
+  .sidebar-scrim{ display:block; }
+}
+.sidebar-scrim{
+  display:none; position:fixed; inset:0; background:rgba(33,29,22,.4); z-index:39;
+  opacity:0; pointer-events:none; transition: opacity var(--dur-reveal) var(--ease-weight);
+}
+.sidebar-scrim.is-open{ opacity:1; pointer-events:auto; }
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce){
+  *, *::before, *::after{ animation-duration:.001ms !important; animation-iteration-count:1 !important; transition-duration:.001ms !important; scroll-behavior:auto !important; }
+  .odo-strip{ transition:none !important; }
+}
+</style>
+</head>
+<body>
+
+<div class="grain" aria-hidden="true">
+  <svg width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+    <filter id="noiseFilter"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 0"/></filter>
+    <rect width="100%" height="100%" filter="url(#noiseFilter)"/>
+  </svg>
+</div>
+<div class="ledger-lines" aria-hidden="true"></div>
+<div class="sidebar-scrim" id="scrim"></div>
+
+<div class="app-shell">
+  <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+    <div class="brand">contract<em>.august</em></div>
+    <nav class="side-nav" aria-label="Sections">
+      <a href="#foundation" class="is-active"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Dashboard</a>
+      <a href="#status-language"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/></svg>Clients</a>
+      <a href="#contract-editor"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h9l5 5v13H6z"/><path d="M15 3v5h5"/><path d="M9 12h6M9 16h6"/></svg>Contracts</a>
+      <a href="#money"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.5c0-1.4-1.3-2.5-3-2.5s-3 1-3 2.3c0 3 6 1.7 6 4.6 0 1.4-1.3 2.6-3 2.6s-3-1.1-3-2.5"/></svg>Payments</a>
+      <a href="#shell"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</a>
+    </nav>
+    <div class="side-foot">
+      <div class="avatar-chip">S</div>
+      <div>Sean · Admin</div>
+    </div>
+  </aside>
+
+  <div>
+    <header class="mobile-topbar">
+      <div class="brand" style="font-size:1.1rem;">contract<em>.august</em></div>
+      <button class="hamburger" id="hamburgerBtn" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </header>
+
+    <main>
+      <div class="tag-strip">
+        <span class="angle-tag"><span class="dot"></span>Angle: Ledger Grain</span>
+        <span class="round-tag">contract-payments · Round 1 · Component Sheet</span>
+      </div>
+      <div class="page-hero">
+        <h1>Ledger Grain</h1>
+        <p>A double-entry ledger's typographic discipline — hairline rules, tabular figures, a wax-stamp mark of completion — as the classic backbone. The 2026 layer mixed in tactfully: real paper-grain texture, a neo-serif (Fraunces) × mono (IBM Plex Mono) × humanist-sans (IBM Plex Sans) type system, and kinetic odometer-roll digits on the one number that matters most: what's owed.</p>
+      </div>
+
+      <!-- ============ 1. FOUNDATION ============ -->
+      <section class="sheet-section" id="foundation">
+        <div class="section-eyebrow">01 · Foundation</div>
+        <h2 class="section-title">Palette &amp; type scale</h2>
+        <p class="section-desc">One structural accent — ledger-ink indigo — does all the punctuation: primary actions, focus rings, numerals, the accent bar. Everything else is paper, ink, and quiet gray.</p>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">Tokens</div>
+          <div class="swatches">
+            <div class="swatch"><div class="swatch-chip" style="background:var(--paper)"></div><div class="swatch-label">background</div><div class="swatch-hex">#F4EEE1</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--surface)"></div><div class="swatch-label">surface</div><div class="swatch-hex">#FBF8F0</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--ink)"></div><div class="swatch-label">ink</div><div class="swatch-hex">#211D16</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--muted)"></div><div class="swatch-label">muted</div><div class="swatch-hex">#8A8271</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--accent)"></div><div class="swatch-label">accent (structural)</div><div class="swatch-hex">#24344F</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--st-negotiating)"></div><div class="swatch-label">semantic · amber</div><div class="swatch-hex">#B5792A</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--st-agreed)"></div><div class="swatch-label">semantic · moss</div><div class="swatch-hex">#5C7A3F</div></div>
+            <div class="swatch"><div class="swatch-chip" style="background:var(--st-cancelled)"></div><div class="swatch-label">semantic · oxide</div><div class="swatch-hex">#9C3B2E</div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="subhead">Type voices</div>
+          <div class="type-scale-row">
+            <div class="type-row"><div class="type-tag">Display · Fraunces 600</div><div class="t-display">Ruiz Creative LLC</div></div>
+            <div class="type-row"><div class="type-tag">Heading · Fraunces 600</div><div class="t-h">1. Services and Compensation</div></div>
+            <div class="type-row"><div class="type-tag">Body · Plex Sans</div><div class="t-body">Brand Identity &amp; Web Refresh, negotiated field-by-field, e-signed in-platform.</div></div>
+            <div class="type-row"><div class="type-tag">Instrument · Plex Mono</div><div class="t-mono">$4,800.00 · JOB-2291</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 2. ACTIONS & INPUTS ============ -->
+      <section class="sheet-section" id="actions-inputs">
+        <div class="section-eyebrow">02 · Actions &amp; Inputs</div>
+        <h2 class="section-title">Buttons &amp; form fields</h2>
+        <p class="section-desc">Weight, not bounce: every press settles, nothing overshoots. Disabled reads as quiet, not broken.</p>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">Buttons</div>
+          <div class="btn-row">
+            <button class="btn btn-primary">Send for review<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+            <button class="btn btn-secondary">Save draft</button>
+            <button class="btn btn-ghost">View history</button>
+            <button class="btn btn-destructive" id="cancelJobBtn">Cancel job</button>
+            <button class="btn btn-primary" disabled>Send for review</button>
+          </div>
+          <div class="state-caption" id="cancelCaption">default · hover · focus-visible · disabled all wired — try tabbing through, then click Cancel job twice to confirm</div>
+        </div>
+        <div class="card">
+          <div class="subhead">Field types</div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-label-row"><label for="f-name">Client name<span class="req">*</span></label></div>
+              <input id="f-name" type="text" value="Jordan Ruiz">
+            </div>
+            <div class="field">
+              <div class="field-label-row"><label for="f-biz">Business<span class="opt-tag">optional</span></label></div>
+              <input id="f-biz" type="text" value="Ruiz Creative LLC">
+            </div>
+            <div class="field">
+              <div class="field-label-row"><label for="f-email">Client email<span class="req">*</span></label></div>
+              <input id="f-email" type="email" value="jordan@ruizcreative.com">
+            </div>
+            <div class="field">
+              <div class="field-label-row"><label for="f-tel">Phone<span class="opt-tag">optional</span></label></div>
+              <input id="f-tel" type="tel" value="(503) 555-0148">
+            </div>
+            <div class="field">
+              <div class="field-label-row"><label for="f-date">Work start<span class="req">*</span></label></div>
+              <input id="f-date" type="date" value="2026-08-10">
+            </div>
+            <div class="field is-money">
+              <div class="field-label-row"><label for="f-fee">Late fee<span class="req">*</span></label></div>
+              <div class="money-wrap"><input id="f-fee" type="text" inputmode="decimal" value="35.00"></div>
+            </div>
+            <div class="field">
+              <div class="field-label-row"><label for="f-net">Net payment days<span class="req">*</span></label></div>
+              <input id="f-net" type="number" value="15" min="0">
+            </div>
+            <div class="field has-error">
+              <div class="field-label-row"><label for="f-excl">Exclusivity months<span class="req">*</span></label></div>
+              <input id="f-excl" type="number" value="-2">
+              <div class="error-msg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>Must be zero or more.</div>
+            </div>
+          </div>
+          <div class="field" style="margin-top:4px;">
+            <div class="field-label-row"><label for="f-scope">Scope of work<span class="req">*</span></label></div>
+            <textarea id="f-scope">Full brand identity (logotype, mark, color, type system) and a five-page marketing site refresh, delivered as Figma files and a Webflow build.</textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 3 & 4. STATUS LANGUAGE ============ -->
+      <section class="sheet-section" id="status-language">
+        <div class="section-eyebrow">03 · Status Language</div>
+        <h2 class="section-title">Job statuses &amp; field-review chips</h2>
+        <p class="section-desc">Nothing is hidden — one coherent visual vocabulary across eight job statuses and four review states, read at a glance by color and mark, never by red-alert alone.</p>
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">Job statuses (all 8)</div>
+          <div class="badge-row">
+            <span class="badge" style="--c:var(--st-draft)"><span class="dot"></span>draft</span>
+            <span class="badge is-pulse" style="--c:var(--st-negotiating)"><span class="dot"></span>negotiating</span>
+            <span class="badge" style="--c:var(--st-agreed)"><span class="dot"></span>agreed</span>
+            <span class="badge is-pulse" style="--c:var(--st-signing)"><span class="dot"></span>signing</span>
+            <span class="badge" style="--c:var(--st-signed)"><span class="dot"></span>signed</span>
+            <span class="badge" style="--c:var(--st-active)"><span class="dot"></span>active</span>
+            <span class="badge seal" style="--c:var(--st-complete)"><span class="dot"></span>complete</span>
+            <span class="badge" style="--c:var(--st-cancelled)"><span class="dot"></span>cancelled</span>
+          </div>
+        </div>
+        <div class="card">
+          <div class="subhead">Field-review states (all 4) + variants</div>
+          <div class="chip-row">
+            <span class="chip" style="--c:var(--rv-settled)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></svg>settled</span>
+            <span class="chip" style="--c:var(--rv-needs-mine)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/></svg>needs-my-review</span>
+            <span class="chip" style="--c:var(--rv-awaiting)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>awaiting-their-review</span>
+            <span class="chip" style="--c:var(--rv-countered)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 5 5v1"/></svg>rejected-back (countered)</span>
+            <span class="chip admin"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>admin-only</span>
+            <span class="chip ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.6"/></svg>read-only projection</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ DASHBOARD PIECES ============ -->
+      <section class="sheet-section" id="dashboard-pieces">
+        <div class="section-eyebrow">04 · Dashboard Pieces</div>
+        <h2 class="section-title">Roster, credential reveal, empty state</h2>
+        <p class="section-desc">The admin console reads like a ledger book: a client roster, a nested job row, a temp password handed over once, and the honest emptiness of a fresh account.</p>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">Client roster / job list</div>
+          <div class="roster-row">
+            <div class="roster-avatar">JR</div>
+            <div><div class="roster-name">Jordan Ruiz</div><div class="roster-biz">Ruiz Creative LLC</div></div>
+            <div class="roster-count">2 jobs</div>
+            <div><span class="badge" style="--c:var(--st-active)"><span class="dot"></span>active</span></div>
+          </div>
+          <div class="job-row">
+            <div class="job-title">Brand Identity &amp; Web Refresh</div>
+            <div><span class="badge" style="--c:var(--st-active)"><span class="dot"></span>active</span></div>
+            <div class="job-total">$4,800.00</div>
+          </div>
+          <div class="job-row">
+            <div class="job-title">Seasonal Email Templates</div>
+            <div><span class="badge seal" style="--c:var(--st-complete)"><span class="dot"></span>complete</span></div>
+            <div class="job-total">$1,150.00</div>
+          </div>
+          <div class="roster-row">
+            <div class="roster-avatar">ML</div>
+            <div><div class="roster-name">Morgan Lee</div><div class="roster-biz">Lee &amp; Co. Consulting</div></div>
+            <div class="roster-count">1 job</div>
+            <div><span class="badge" style="--c:var(--st-negotiating)"><span class="dot"></span>negotiating</span></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="subhead" style="margin-bottom:10px;">One-time credential reveal</div>
+            <div class="credential-card">
+              <div class="credential-label">Temporary password for Jordan Ruiz — Client ID CU-2291</div>
+              <div class="credential-value-row">
+                <div class="credential-value" id="credValue">trellis-42-harbor</div>
+                <button class="copy-btn" id="copyBtn" aria-label="Copy password" title="Copy">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                </button>
+              </div>
+              <div class="stamp-banner">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/></svg>
+                <span>This password will not be shown again. Deliver it by hand.</span>
+              </div>
+              <div class="credential-ack">
+                <button class="btn btn-secondary" id="ackBtn">I've delivered it — hide now</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="subhead" style="margin-bottom:10px;">Empty state</div>
+            <div class="empty-state">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8"/><path d="M2 2l20 20" opacity=".0"/></svg>
+              <h4>No clients yet.</h4>
+              <p>Every ledger starts on a blank page. Add your first client to open a job.</p>
+              <button class="btn btn-primary">Add a client</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTRACT EDITOR PIECES ============ -->
+      <section class="sheet-section" id="contract-editor">
+        <div class="section-eyebrow">05 · Contract Editor Pieces</div>
+        <h2 class="section-title">Outline, values modal, the field-review row</h2>
+        <p class="section-desc">Negotiation is a living conversation, not a battle — a rejection here is styled as a counter-offer, never an error.</p>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">Contract outline — drag to reorder, click + to insert a section (renumbers live)</div>
+          <div class="outline-list" id="outlineList">
+            <div class="outline-row level-1" draggable="true" data-level="1">
+              <span class="drag-handle" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></span>
+              <span class="outline-num" data-num>1.</span>
+              <span class="outline-name">Services and Compensation</span>
+            </div>
+            <div class="outline-row level-2" draggable="true" data-level="2">
+              <span class="drag-handle" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></span>
+              <span class="outline-num" data-num>1.1</span>
+              <span class="outline-name">Scope of Work</span>
+            </div>
+            <div class="insert-between">
+              <button class="insert-btn" id="insertBtn" title="Insert section here" aria-label="Insert a new section here">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><path d="M12 5v14M5 12h14"/></svg>
+              </button>
+            </div>
+            <div class="outline-row level-1" draggable="true" data-level="1">
+              <span class="drag-handle" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></span>
+              <span class="outline-num" data-num>2.</span>
+              <span class="outline-name">Payment Terms</span>
+            </div>
+            <div class="outline-row level-2" draggable="true" data-level="2">
+              <span class="drag-handle" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></span>
+              <span class="outline-num" data-num>2.1</span>
+              <span class="outline-name">Schedule of Payments</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:20px;">
+          <div class="subhead">The field-review row — old → new, reasoning, approve / edit / reject</div>
+          <div class="review-row" id="reviewRow">
+            <div class="review-row-top">
+              <span class="review-field-name">net_payment_days</span>
+              <span class="chip" style="--c:var(--rv-needs-mine)" id="reviewChip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/></svg>needs-my-review</span>
+            </div>
+            <div class="review-values" id="reviewValues">
+              <span class="old-val">30</span><span class="arrow">→</span><span class="new-val" id="newValDisplay">15</span>
+            </div>
+            <p class="review-reason">"We typically pay faster for smaller retainers — 15-day net keeps our AP cycle simpler on our end."</p>
+            <div class="review-actions" id="reviewActions">
+              <button class="icon-btn approve" data-action="approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg>Approve</button>
+              <button class="icon-btn edit" data-action="edit"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>Edit</button>
+              <button class="icon-btn reject" data-action="reject"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 5 5v1"/></svg>Counter</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="subhead">The values modal</div>
+          <div class="modal-trigger-wrap">
+            <button class="btn btn-secondary" id="openModalBtn">Review negotiable terms</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ MONEY ============ -->
+      <section class="sheet-section" id="money">
+        <div class="section-eyebrow">06 · Money</div>
+        <h2 class="section-title">Payment schedule &amp; the live balance meter</h2>
+        <p class="section-desc">Instant clarity, Mint's way: one number that matters — the delta between scheduled and net-owed — rendered as a mechanical ledger tally that rolls and settles.</p>
+        <div class="card">
+          <div class="subhead">Payment schedule — Brand Identity &amp; Web Refresh</div>
+          <div class="schedule-row">
+            <div><div class="schedule-name">Booking payment</div><div class="schedule-sub">Due on countersignature</div></div>
+            <div class="schedule-amt">$1,200.00</div>
+            <button class="mark-received is-received">Received ✓</button>
+          </div>
+          <div class="schedule-row">
+            <div><div class="schedule-name">Milestone 1</div><div class="schedule-sub">Concept approval</div></div>
+            <div class="schedule-amt">$1,800.00</div>
+            <button class="mark-received">Mark received</button>
+          </div>
+          <div class="schedule-row">
+            <div>
+              <div class="schedule-name">Milestone 2</div>
+              <div class="schedule-sub">Final delivery</div>
+              <div class="discount-note"><span class="discount-tag">Loyalty discount available · −$240.00</span><button class="apply-discount-btn" id="applyDiscountBtn">Apply to this milestone</button></div>
+            </div>
+            <div class="schedule-amt" id="m2Amount">$1,800.00</div>
+            <button class="mark-received">Mark received</button>
+          </div>
+
+          <div class="meter-card">
+            <div class="meter-grid">
+              <div>
+                <div class="meter-label">Scheduled</div>
+                <div class="odometer" id="odoScheduled">$4,800.00</div>
+              </div>
+              <div>
+                <div class="meter-label">Net owed (after discount)</div>
+                <div class="odometer" id="odoNet">$4,560.00</div>
+              </div>
+              <div>
+                <div class="meter-label">Delta</div>
+                <div class="meter-delta"><span class="odometer delta-pos" id="odoDelta">+$240.00</span></div>
+              </div>
+            </div>
+            <div class="balance-flag">
+              <span id="balanceCaption">Milestone 2 doesn't yet reflect the loyalty discount — apply it to balance the ledger.</span>
+              <span class="stamp" id="stampFlag"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>Balanced</span>
+            </div>
+            <div class="meter-note">Every figure above is real IBM Plex Mono tabular-figure type — nothing here is a screenshot.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CONTRACT: address autocomplete (kept with editor pieces per catalog) ============ -->
+      <section class="sheet-section" id="address">
+        <div class="section-eyebrow">06b · Contract Editor Pieces (cont.)</div>
+        <h2 class="section-title">Address-autocomplete pattern</h2>
+        <p class="section-desc">One lookup input; five structured fields reveal beneath once a real address is chosen.</p>
+        <div class="card">
+          <div class="field" style="margin-bottom:0;">
+            <label for="addrLookup">Business address</label>
+            <div class="addr-lookup-wrap">
+              <input id="addrLookup" type="text" placeholder="Start typing an address…" autocomplete="off">
+              <div class="addr-suggestions" id="addrSuggestions">
+                <button data-line1="118 SE Alder St, Suite 4" data-city="Portland" data-state="OR" data-postal="97214" data-country="United States">118 SE Alder St, Suite 4 — Portland, OR 97214</button>
+                <button data-line1="4420 N Interstate Ave" data-city="Portland" data-state="OR" data-postal="97217" data-country="United States">4420 N Interstate Ave — Portland, OR 97217</button>
+              </div>
+            </div>
+          </div>
+          <div class="addr-fields" id="addrFields">
+            <div class="addr-fields-grid">
+              <div class="field full"><label for="a-line1">Address line 1</label><input id="a-line1" type="text"></div>
+              <div class="field"><label for="a-city">City</label><input id="a-city" type="text"></div>
+              <div class="field"><label for="a-state">State</label><input id="a-state" type="text"></div>
+              <div class="field"><label for="a-postal">Postal code</label><input id="a-postal" type="text"></div>
+              <div class="field"><label for="a-country">Country</label><input id="a-country" type="text"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ FEED ============ -->
+      <section class="sheet-section" id="feed">
+        <div class="section-eyebrow">07 · Feed</div>
+        <h2 class="section-title">Change / event feed</h2>
+        <p class="section-desc">Newest first — the running ledger of every field change, review, and agreement.</p>
+        <div class="card">
+          <div class="feed-list" id="feedList">
+            <div class="feed-item">
+              <div class="feed-icon" style="--c:var(--rv-needs-mine)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></div>
+              <div class="feed-text"><b>Jordan Ruiz</b> proposed <b>net_payment_days</b>: 30 → 15</div>
+              <div class="feed-time">2 min ago</div>
+            </div>
+            <div class="feed-item">
+              <div class="feed-icon" style="--c:var(--rv-settled)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg></div>
+              <div class="feed-text">You approved <b>late_fee</b>: $25.00 → $35.00</div>
+              <div class="feed-time">Yesterday, 4:12 PM</div>
+            </div>
+            <div class="feed-item">
+              <div class="feed-icon" style="--c:var(--st-agreed)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div>
+              <div class="feed-text">Agreement reached on <b>1. Services and Compensation</b></div>
+              <div class="feed-time">Jul 24</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SHELL ============ -->
+      <section class="sheet-section" id="shell">
+        <div class="section-eyebrow">08 · Shell</div>
+        <h2 class="section-title">Chrome &amp; the login treatment</h2>
+        <p class="section-desc">The sidebar to your left <em>is</em> the shell — dashboard density on desktop, a slide-in drawer under 960px (try the hamburger above on a narrow window). Below, the same visual language carried into the client's front door.</p>
+        <div class="login-mock">
+          <div class="login-card">
+            <div class="login-mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg></div>
+            <div class="login-brand">contract<span style="font-style:italic; font-weight:500; color:var(--muted); font-size:.7em;">.august</span></div>
+            <div class="login-sub">Sign in to review your contract</div>
+            <div class="field"><label for="l-email">Email</label><input id="l-email" type="email" placeholder="you@business.com"></div>
+            <div class="field"><label for="l-pass">Password</label><input id="l-pass" type="password" placeholder="••••••••••"></div>
+            <button class="btn btn-primary" style="width:100%; justify-content:center;">Sign in</button>
+            <div class="login-secure-note"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Encrypted &amp; single-use — never emailed in plain text</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SIGNATURE MOMENT ============ -->
+      <section class="sheet-section" id="signature-moment">
+        <div class="section-eyebrow">09 · Signature Moment</div>
+        <h2 class="section-title">Ledger Grain's one moment — the tally rolls, the stamp lands</h2>
+        <p class="section-desc">Same meter as §06, staged on its own so the moment reads clearly: apply the discount and watch the scheduled total roll down to meet net-owed like a mechanical adding machine, then a wax-stamp "Balanced" mark settles into place — no bounce, one clean decelerate.</p>
+        <div class="signature-frame">
+          <div class="grid-2" style="margin-bottom:18px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="sig-m2">Milestone 2 amount</label>
+              <div class="money-wrap"><input id="sig-m2" type="text" value="1800.00" readonly></div>
+            </div>
+            <div style="display:flex; align-items:flex-end;">
+              <button class="btn btn-primary" id="sigApplyBtn" style="width:100%; justify-content:center;">Apply loyalty discount &amp; reconcile</button>
+            </div>
+          </div>
+          <div class="meter-card">
+            <div class="meter-grid">
+              <div><div class="meter-label">Scheduled</div><div class="odometer" id="sigOdoScheduled">$4,800.00</div></div>
+              <div><div class="meter-label">Net owed</div><div class="odometer" id="sigOdoNet">$4,560.00</div></div>
+              <div><div class="meter-label">Delta</div><div class="odometer delta-pos" id="sigOdoDelta">+$240.00</div></div>
+            </div>
+            <div class="balance-flag">
+              <span id="sigCaption">Not yet balanced.</span>
+              <span class="stamp" id="sigStamp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M5 13l4 4L19 7"/></svg>Balanced</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="sheet-footer">
+        <span>contract-payments — Design Funnel · Round 1 · Component Sheet</span>
+        <span>Angle: Ledger Grain</span>
+      </footer>
+    </main>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="values-modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle" id="valuesModal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Negotiable terms</h3>
+      <button class="modal-close" id="modalCloseBtn" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <p class="modal-sub">Brand Identity &amp; Web Refresh — Jordan Ruiz</p>
+    <div class="value-line">
+      <div><div class="value-line-label">Net payment days</div><span class="chip" style="--c:var(--rv-needs-mine); margin-top:4px; display:inline-flex;">needs-my-review</span></div>
+      <div class="value-line-val">30 → 15</div>
+    </div>
+    <div class="value-line">
+      <div><div class="value-line-label">Late fee</div><span class="chip" style="--c:var(--rv-settled); margin-top:4px; display:inline-flex;">settled</span></div>
+      <div class="value-line-val">$35.00</div>
+    </div>
+    <div class="value-line">
+      <div><div class="value-line-label">Work start</div><span class="chip" style="--c:var(--rv-awaiting); margin-top:4px; display:inline-flex;">awaiting-their-review</span></div>
+      <div class="value-line-val">Aug 10, 2026</div>
+    </div>
+    <div class="value-line">
+      <div><div class="value-line-label">Legal jurisdiction</div><span class="chip ghost" style="margin-top:4px; display:inline-flex;">read-only projection</span></div>
+      <div class="value-line-val">Multnomah County, OR</div>
+    </div>
+    <button class="btn btn-secondary" id="modalCloseBtn2" style="margin-top:18px; width:100%; justify-content:center;">Close</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- mobile sidebar ---------- */
+  var sidebar = document.getElementById('sidebar');
+  var hamburgerBtn = document.getElementById('hamburgerBtn');
+  var scrim = document.getElementById('scrim');
+  function closeSidebar(){
+    sidebar.classList.remove('is-open'); scrim.classList.remove('is-open');
+    hamburgerBtn.setAttribute('aria-expanded','false');
+  }
+  function toggleSidebar(){
+    var open = sidebar.classList.toggle('is-open');
+    scrim.classList.toggle('is-open', open);
+    hamburgerBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  hamburgerBtn.addEventListener('click', toggleSidebar);
+  scrim.addEventListener('click', closeSidebar);
+  document.querySelectorAll('.side-nav a').forEach(function(a){
+    a.addEventListener('click', function(){
+      document.querySelectorAll('.side-nav a').forEach(function(x){ x.classList.remove('is-active'); });
+      a.classList.add('is-active');
+      if (window.innerWidth <= 960) closeSidebar();
+    });
+  });
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'Escape' && sidebar.classList.contains('is-open')) closeSidebar();
+  });
+
+  /* ---------- destructive confirm ---------- */
+  var cancelBtn = document.getElementById('cancelJobBtn');
+  var cancelCaption = document.getElementById('cancelCaption');
+  var cancelArmed = false;
+  cancelBtn.addEventListener('click', function(){
+    if (!cancelArmed){
+      cancelArmed = true;
+      cancelBtn.textContent = 'Confirm cancel?';
+      cancelBtn.classList.add('is-confirming');
+      cancelCaption.textContent = 'Click once more to confirm — this cannot be undone.';
+      setTimeout(function(){
+        if (cancelArmed){
+          cancelArmed = false;
+          cancelBtn.textContent = 'Cancel job';
+          cancelBtn.classList.remove('is-confirming');
+          cancelCaption.textContent = 'Confirmation timed out — nothing was cancelled.';
+        }
+      }, 4000);
+    } else {
+      cancelArmed = false;
+      cancelBtn.textContent = 'Cancel job';
+      cancelBtn.classList.remove('is-confirming');
+      cancelBtn.disabled = true;
+      cancelCaption.textContent = 'Job cancelled — status would now read "cancelled".';
+    }
+  });
+
+  /* ---------- field-review row: approve / edit / reject ----------
+     Delegated on the never-replaced .review-row container so re-rendered
+     button markup (after Edit -> Cancel, etc.) always stays responsive. */
+  var reviewRow = document.getElementById('reviewRow');
+  var reviewChip = document.getElementById('reviewChip');
+  var reviewActions = document.getElementById('reviewActions');
+  var newValDisplay = document.getElementById('newValDisplay');
+
+  var ICON_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg>';
+  var ICON_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>';
+  var ICON_COUNTER = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 14l-5-5 5-5M4 9h11a5 5 0 0 1 5 5v1"/></svg>';
+  var ICON_CHECK_LG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M5 13l4 4L19 7"/></svg>';
+
+  function reviewRenderDefault(){
+    reviewActions.innerHTML =
+      '<button class="icon-btn approve" data-action="approve">' + ICON_CHECK + 'Approve</button>' +
+      '<button class="icon-btn edit" data-action="edit">' + ICON_EDIT + 'Edit</button>' +
+      '<button class="icon-btn reject" data-action="reject">' + ICON_COUNTER + 'Counter</button>';
+  }
+  function reviewSettle(){
+    reviewRow.classList.remove('is-countered');
+    reviewRow.classList.add('is-settled');
+    reviewChip.style.setProperty('--c','var(--rv-settled)');
+    reviewChip.innerHTML = ICON_CHECK_LG + 'settled';
+    reviewActions.innerHTML = '<span class="review-locked-note">Approved — field is now settled and locked.</span>';
+  }
+  function reviewCounter(){
+    reviewRow.classList.remove('is-settled');
+    reviewRow.classList.add('is-countered');
+    reviewChip.style.setProperty('--c','var(--rv-countered)');
+    reviewChip.innerHTML = ICON_COUNTER + 'rejected-back (countered)';
+    reviewActions.innerHTML = '<span class="review-locked-note">Countered — Jordan will see your reasoning and a new proposed value.</span>';
+  }
+  function reviewEdit(){
+    if (reviewRow.querySelector('#editInput')) return;
+    newValDisplay.innerHTML = '<input id="editInput" type="text" value="' + newValDisplay.textContent.trim() + '">';
+    var input = reviewRow.querySelector('#editInput');
+    input.focus(); input.select();
+    reviewActions.innerHTML =
+      '<button class="icon-btn approve" data-action="save-edit">' + ICON_CHECK + 'Save</button>' +
+      '<button class="icon-btn edit" data-action="cancel-edit">Cancel</button>';
+  }
+  function reviewSaveEdit(){
+    var input = reviewRow.querySelector('#editInput');
+    var v = (input && input.value) ? input.value : '15';
+    newValDisplay.textContent = v;
+    reviewActions.innerHTML = '<button class="icon-btn approve" data-action="approve">' + ICON_CHECK + 'Approve</button>';
+  }
+  function reviewCancelEdit(){
+    newValDisplay.textContent = '15';
+    reviewRenderDefault();
+  }
+  reviewRow.addEventListener('click', function(e){
+    var btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    var action = btn.dataset.action;
+    if (action === 'approve') reviewSettle();
+    else if (action === 'reject') reviewCounter();
+    else if (action === 'edit') reviewEdit();
+    else if (action === 'save-edit') reviewSaveEdit();
+    else if (action === 'cancel-edit') reviewCancelEdit();
+  });
+
+  /* ---------- credential reveal ---------- */
+  var copyBtn = document.getElementById('copyBtn');
+  var credValue = document.getElementById('credValue');
+  copyBtn.addEventListener('click', function(){
+    var text = credValue.textContent;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).catch(function(){});
+      }
+    } catch(e) {}
+    var original = copyBtn.innerHTML;
+    copyBtn.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 13l4 4L19 7"/></svg>';
+    setTimeout(function(){ copyBtn.innerHTML = original; }, 1400);
+  });
+  document.getElementById('ackBtn').addEventListener('click', function(){
+    var card = document.querySelector('.credential-card');
+    card.innerHTML = '<div class="credential-label">Password hidden — it will never be shown again in this session.</div>';
+  });
+
+  /* ---------- outline: drag reorder + insert + renumber ---------- */
+  var outlineList = document.getElementById('outlineList');
+  function renumber(){
+    var l1 = 0, l2 = 0;
+    Array.prototype.forEach.call(outlineList.querySelectorAll('.outline-row'), function(row){
+      if (row.dataset.level === '1'){ l1++; l2 = 0; row.querySelector('[data-num]').textContent = l1 + '.'; }
+      else { l2++; row.querySelector('[data-num]').textContent = l1 + '.' + l2; }
+    });
+  }
+  var dragged = null;
+  outlineList.querySelectorAll('.outline-row').forEach(function(row){
+    row.addEventListener('dragstart', function(){ dragged = row; row.classList.add('dragging'); });
+    row.addEventListener('dragend', function(){ row.classList.remove('dragging'); renumber(); });
+    row.addEventListener('dragover', function(e){ e.preventDefault(); });
+    row.addEventListener('drop', function(e){
+      e.preventDefault();
+      if (dragged && dragged !== row && row.dataset.level === dragged.dataset.level){
+        outlineList.insertBefore(dragged, row);
+        renumber();
+      }
+    });
+  });
+  document.getElementById('insertBtn').addEventListener('click', function(){
+    var insertPoint = document.getElementById('insertBtn').closest('.insert-between');
+    var newSection = document.createElement('div');
+    newSection.className = 'outline-row level-1';
+    newSection.draggable = true;
+    newSection.dataset.level = '1';
+    newSection.innerHTML = '<span class="drag-handle" aria-hidden="true"><svg viewBox="0 0 10 16" fill="currentColor"><circle cx="2" cy="2" r="1.4"/><circle cx="8" cy="2" r="1.4"/><circle cx="2" cy="8" r="1.4"/><circle cx="8" cy="8" r="1.4"/><circle cx="2" cy="14" r="1.4"/><circle cx="8" cy="14" r="1.4"/></svg></span><span class="outline-num" data-num></span><span class="outline-name">Deliverables &amp; Revisions</span>';
+    outlineList.insertBefore(newSection, insertPoint.nextSibling);
+    newSection.addEventListener('dragstart', function(){ dragged = newSection; newSection.classList.add('dragging'); });
+    newSection.addEventListener('dragend', function(){ newSection.classList.remove('dragging'); renumber(); });
+    newSection.addEventListener('dragover', function(e){ e.preventDefault(); });
+    newSection.addEventListener('drop', function(e){
+      e.preventDefault();
+      if (dragged && dragged !== newSection && newSection.dataset.level === dragged.dataset.level){
+        outlineList.insertBefore(dragged, newSection); renumber();
+      }
+    });
+    renumber();
+    insertPoint.remove();
+  });
+
+  /* ---------- values modal ---------- */
+  var modalBackdrop = document.getElementById('modalBackdrop');
+  var openModalBtn = document.getElementById('openModalBtn');
+  var lastFocused = null;
+  function openModal(){
+    lastFocused = document.activeElement;
+    modalBackdrop.classList.add('is-open');
+    document.getElementById('modalCloseBtn').focus();
+    document.addEventListener('keydown', trapEsc);
+  }
+  function closeModal(){
+    modalBackdrop.classList.remove('is-open');
+    document.removeEventListener('keydown', trapEsc);
+    if (lastFocused) lastFocused.focus();
+  }
+  function trapEsc(e){ if (e.key === 'Escape') closeModal(); }
+  openModalBtn.addEventListener('click', openModal);
+  document.getElementById('modalCloseBtn').addEventListener('click', closeModal);
+  document.getElementById('modalCloseBtn2').addEventListener('click', closeModal);
+  modalBackdrop.addEventListener('click', function(e){ if (e.target === modalBackdrop) closeModal(); });
+
+  /* ---------- odometer ---------- */
+  function buildOdometer(el, value){
+    el.innerHTML = '';
+    for (var i=0; i<value.length; i++){
+      var ch = value[i];
+      if (/[0-9]/.test(ch)){
+        var digit = document.createElement('span');
+        digit.className = 'odo-digit';
+        var strip = document.createElement('span');
+        strip.className = 'odo-strip';
+        for (var d=0; d<=9; d++){
+          var s = document.createElement('span');
+          s.textContent = d;
+          strip.appendChild(s);
+        }
+        digit.appendChild(strip);
+        el.appendChild(digit);
+        setDigit(digit, parseInt(ch,10), true);
+      } else {
+        var stat = document.createElement('span');
+        stat.className = 'odo-static';
+        stat.textContent = ch;
+        el.appendChild(stat);
+      }
+    }
+  }
+  function setDigit(digitEl, num, instant){
+    var strip = digitEl.querySelector('.odo-strip');
+    if (instant) strip.style.transition = 'none';
+    strip.style.transform = 'translateY(-' + (num * 1.2) + 'em)';
+    if (instant){ void strip.offsetHeight; strip.style.transition = ''; }
+  }
+  function updateOdometer(el, newValue){
+    var digits = el.querySelectorAll('.odo-digit');
+    var digitChars = newValue.split('').filter(function(c){ return /[0-9]/.test(c); });
+    var statics = el.querySelectorAll('.odo-static');
+    var staticChars = newValue.split('').filter(function(c){ return !/[0-9]/.test(c); });
+    if (digits.length === digitChars.length){
+      digits.forEach(function(d, i){ setDigit(d, parseInt(digitChars[i],10), reduceMotion); });
+      statics.forEach(function(s, i){ if (staticChars[i] !== undefined) s.textContent = staticChars[i]; });
+    } else {
+      buildOdometer(el, newValue);
+    }
+  }
+  ['odoScheduled','odoNet','odoDelta','sigOdoScheduled','sigOdoNet','sigOdoDelta'].forEach(function(id){
+    var el = document.getElementById(id);
+    buildOdometer(el, el.textContent.trim());
+  });
+
+  /* ---------- meter reconciliation demo (both §06 and signature section) ---------- */
+  function wireReconcile(prefix, m2AmountEl, m2InputEl, discountBtn, balanceCaptionEl, stampEl){
+    var applied = false;
+    discountBtn.addEventListener('click', function(){
+      if (applied) return;
+      applied = true;
+      discountBtn.disabled = true;
+      discountBtn.textContent = 'Applied';
+      if (m2AmountEl) m2AmountEl.textContent = '$1,560.00';
+      if (m2InputEl) m2InputEl.value = '1560.00';
+      updateOdometer(document.getElementById(prefix + 'Scheduled'), '$4,560.00');
+      updateOdometer(document.getElementById(prefix + 'Net'), '$4,560.00');
+      var deltaEl = document.getElementById(prefix + 'Delta');
+      updateOdometer(deltaEl, '$0.00');
+      deltaEl.classList.remove('delta-pos');
+      deltaEl.classList.add('delta-zero');
+      if (balanceCaptionEl) balanceCaptionEl.textContent = 'Scheduled now matches net-owed exactly.';
+      setTimeout(function(){ if (stampEl) stampEl.classList.add('is-shown'); }, reduceMotion ? 0 : 500);
+    });
+  }
+  wireReconcile('odo', document.getElementById('m2Amount'), null, document.getElementById('applyDiscountBtn'), document.getElementById('balanceCaption'), document.getElementById('stampFlag'));
+  wireReconcile('sigOdo', null, document.getElementById('sig-m2'), document.getElementById('sigApplyBtn'), document.getElementById('sigCaption'), document.getElementById('sigStamp'));
+
+  /* ---------- address autocomplete ---------- */
+  var addrLookup = document.getElementById('addrLookup');
+  var addrSuggestions = document.getElementById('addrSuggestions');
+  var addrFields = document.getElementById('addrFields');
+  addrLookup.addEventListener('focus', function(){ addrSuggestions.classList.add('is-open'); });
+  addrLookup.addEventListener('input', function(){ addrSuggestions.classList.add('is-open'); });
+  document.addEventListener('click', function(e){
+    if (!addrLookup.contains(e.target) && !addrSuggestions.contains(e.target)) addrSuggestions.classList.remove('is-open');
+  });
+  addrSuggestions.querySelectorAll('button').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      addrLookup.value = btn.textContent;
+      addrSuggestions.classList.remove('is-open');
+      document.getElementById('a-line1').value = btn.dataset.line1;
+      document.getElementById('a-city').value = btn.dataset.city;
+      document.getElementById('a-state').value = btn.dataset.state;
+      document.getElementById('a-postal').value = btn.dataset.postal;
+      document.getElementById('a-country').value = btn.dataset.country;
+      addrFields.classList.add('is-open');
+    });
+  });
+
+})();
+</script>
+</body>
+</html>

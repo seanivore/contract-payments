@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contract-Payments — Component Sheet — Security Print</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&display=swap');
+
+/* ============ TOKENS ============ */
+:root{
+  --paper:#f5f0e4;
+  --surface:#fdfbf4;
+  --surface-2:#ece5d3;
+  --ink:#1d2733;
+  --ink-soft:#3d4856;
+  --muted:#77705f;
+  --hairline:rgba(29,39,51,.30);
+  --hairline-soft:rgba(29,39,51,.13);
+  --accent:#24509f;          /* cobalt ledger ink */
+  --accent-deep:#173a7a;
+  --accent-tint:#e6ebf5;
+  --settled:#2e6b4f;  --settled-tint:#e4eee5;
+  --review:#96650f;   --review-tint:#f6ecd4;
+  --awaiting:#44618f; --awaiting-tint:#e8edf4;
+  --counter:#8d3f38;  --counter-tint:#f3e3dd;
+  --gold:#8f742f;     --gold-tint:#f2ebd6;
+  --shadow-1:0 1px 2px rgba(29,39,51,.08), 0 4px 14px rgba(29,39,51,.07);
+  --shadow-2:0 2px 4px rgba(29,39,51,.10), 0 10px 30px rgba(29,39,51,.12);
+  --font-display:"Fraunces",Georgia,serif;
+  --font-body:"Public Sans",-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none !important}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper);
+  color:var(--ink);
+  font-family:var(--font-body);
+  font-size:15px;line-height:1.55;
+  /* paper grain */
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.12 0 0 0 0 0.14 0 0 0 0 0.16 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+::selection{background:var(--accent);color:var(--surface)}
+
+/* focus — one visible language everywhere */
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+button,input,textarea,select{font:inherit;color:inherit}
+
+/* ============ SHEET LAYOUT ============ */
+.sheet{max-width:1080px;margin:0 auto;padding:48px 32px 120px}
+@media(max-width:720px){.sheet{padding:28px 16px 80px}}
+
+.masthead{
+  border:1px solid var(--hairline);
+  background:var(--surface);
+  box-shadow:var(--shadow-1);
+  padding:36px 40px 30px;
+  position:relative;overflow:hidden;
+}
+.masthead .rosette-bg{position:absolute;right:-70px;top:-70px;width:300px;height:300px;opacity:.10;pointer-events:none}
+.masthead h1{font-family:var(--font-display);font-weight:600;font-size:clamp(26px,4vw,40px);letter-spacing:-.01em}
+.masthead .angle-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font-mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent-deep);border:1px solid var(--accent);padding:5px 12px;margin-bottom:16px;
+  background:var(--accent-tint);
+}
+.masthead p.sub{color:var(--ink-soft);max-width:62ch;margin-top:10px}
+.microprint{
+  font-family:var(--font-mono);font-size:6px;letter-spacing:.32em;line-height:1;
+  color:var(--ink);opacity:.42;white-space:nowrap;overflow:hidden;user-select:none;
+  border-top:1px solid var(--hairline-soft);margin-top:22px;padding-top:6px;
+}
+.serial{font-family:var(--font-mono);font-size:11px;letter-spacing:.08em;color:var(--muted)}
+
+section.block{margin-top:64px}
+.block-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:24px;flex-wrap:wrap}
+.block-head h2{font-family:var(--font-display);font-weight:500;font-size:24px}
+.block-head .serial{flex-shrink:0}
+h3.sub-label{font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:28px 0 12px}
+h3.sub-label:first-of-type{margin-top:0}
+
+.card{background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--shadow-1);padding:24px}
+.note{font-size:13px;color:var(--muted);margin-top:10px;max-width:70ch}
+
+/* ============ 1. FOUNDATION ============ */
+.swatch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:12px}
+.swatch{border:1px solid var(--hairline);background:var(--surface)}
+.swatch .chip-color{height:64px;border-bottom:1px solid var(--hairline-soft)}
+.swatch .meta{padding:8px 10px}
+.swatch .meta b{display:block;font-size:12px;font-weight:600}
+.swatch .meta span{font-family:var(--font-mono);font-size:10.5px;color:var(--muted)}
+.type-scale .spec{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);letter-spacing:.06em;display:block;margin-bottom:2px}
+.type-scale>div{padding:14px 0;border-bottom:1px solid var(--hairline-soft)}
+.type-scale>div:last-child{border-bottom:none}
+.t-display{font-family:var(--font-display);font-weight:600;font-size:40px;letter-spacing:-.01em;line-height:1.15}
+.t-heading{font-family:var(--font-display);font-weight:500;font-size:24px}
+.t-body{font-size:15px;max-width:62ch}
+.t-mono{font-family:var(--font-mono);font-size:14px;letter-spacing:.02em}
+
+/* ============ 2. BUTTONS ============ */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  font-family:var(--font-body);font-weight:600;font-size:13.5px;letter-spacing:.02em;
+  padding:9px 18px;border:1px solid transparent;cursor:pointer;
+  border-radius:2px;transition:background-color .15s ease,color .15s ease,border-color .15s ease,box-shadow .15s ease,transform .15s ease;
+  background:none;
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--accent);border-color:var(--accent-deep);color:var(--surface);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(29,39,51,.2)}
+.btn-primary:hover{background:var(--accent-deep)}
+.btn-secondary{border-color:var(--hairline);color:var(--ink);background:var(--surface)}
+.btn-secondary:hover{border-color:var(--ink);background:var(--surface-2)}
+.btn-danger{border-color:var(--counter);color:var(--counter);background:transparent}
+.btn-danger:hover{background:var(--counter);color:var(--surface)}
+.btn-ghost{color:var(--accent-deep);padding-left:6px;padding-right:6px}
+.btn-ghost:hover{text-decoration:underline;text-underline-offset:3px}
+.btn:disabled{opacity:.42;cursor:not-allowed;box-shadow:none;transform:none}
+.btn-sm{padding:5px 12px;font-size:12.5px}
+.btn-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.state-table{display:grid;grid-template-columns:110px repeat(4,auto);gap:12px 20px;align-items:center;overflow-x:auto}
+.state-table .lbl{font-family:var(--font-mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.force-hover.btn-primary{background:var(--accent-deep)}
+.force-hover.btn-secondary{border-color:var(--ink);background:var(--surface-2)}
+.force-hover.btn-danger{background:var(--counter);color:var(--surface)}
+.force-hover.btn-ghost{text-decoration:underline;text-underline-offset:3px}
+.force-focus{outline:2px solid var(--accent);outline-offset:2px}
+
+/* ============ 3. STATUS BADGES ============ */
+.badge{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;
+  padding:4px 10px;border:1px solid var(--hairline);border-radius:2px;color:var(--ink-soft);background:var(--surface);
+  white-space:nowrap;
+}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.badge-draft{color:var(--muted);border-style:dashed}
+.badge-negotiating{color:var(--accent-deep);border-color:var(--accent)}
+.badge-agreed{color:var(--settled);border-color:var(--settled)}
+.badge-signing{color:var(--review);border-color:var(--review);background:var(--review-tint)}
+.badge-signed{color:var(--gold);border-color:var(--gold);background:var(--gold-tint)}
+.badge-active{color:var(--surface);border-color:var(--settled);background:var(--settled)}
+.badge-complete{color:var(--surface);border-color:var(--ink);background:var(--ink)}
+.badge-cancelled{color:var(--muted);border-color:var(--hairline)}
+.badge-cancelled .txt{text-decoration:line-through;text-decoration-thickness:1px}
+.badge-lane{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* ============ 4. REVIEW CHIPS ============ */
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.08em;
+  padding:3px 10px 3px 8px;border-radius:99px;border:1px solid;
+  white-space:nowrap;
+}
+.chip svg{width:11px;height:11px;flex-shrink:0}
+.chip-settled{color:var(--settled);border-color:var(--settled);background:var(--settled-tint)}
+.chip-needs{color:var(--review);border-color:var(--review);background:var(--review-tint)}
+.chip-awaiting{color:var(--awaiting);border-color:var(--awaiting);background:var(--awaiting-tint)}
+.chip-rejected{color:var(--counter);border-color:var(--counter);background:var(--counter-tint)}
+.chip-admin{color:var(--surface);border-color:var(--ink);background:var(--ink)}
+.chip-readonly{color:var(--muted);border-color:var(--hairline);border-style:dashed;background:transparent}
+
+/* ============ 5. INPUTS ============ */
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12.5px;font-weight:600;letter-spacing:.01em;display:flex;gap:8px;align-items:baseline}
+.field label .fname{font-family:var(--font-mono);font-weight:500;font-size:11.5px;color:var(--ink-soft)}
+.req{color:var(--counter);font-weight:700}
+.opt-tag{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border:1px solid var(--hairline-soft);padding:1px 6px;border-radius:99px}
+.field input,.field textarea,.field select{
+  border:1px solid var(--hairline);background:var(--surface);
+  padding:9px 12px;border-radius:2px;font-size:14px;color:var(--ink);
+  transition:border-color .15s ease,box-shadow .15s ease;width:100%;
+}
+.field input:hover,.field textarea:hover{border-color:var(--ink-soft)}
+.field input:focus,.field textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(36,80,159,.16)}
+.field textarea{resize:vertical;min-height:88px;font-family:var(--font-body)}
+.field .affix{position:relative}
+.field .affix input{padding-left:26px}
+.field .affix.suffixed input{padding-left:12px;padding-right:52px}
+.field .affix .fx{position:absolute;top:50%;transform:translateY(-50%);font-family:var(--font-mono);font-size:12.5px;color:var(--muted);pointer-events:none}
+.field .affix .fx.pre{left:10px}
+.field .affix .fx.post{right:10px}
+.money-input{font-family:var(--font-mono) !important;letter-spacing:.02em}
+.field.error input{border-color:var(--counter);box-shadow:0 0 0 3px rgba(141,63,56,.14)}
+.err-msg{display:flex;gap:6px;align-items:baseline;font-size:12px;color:var(--counter)}
+.hint{font-size:12px;color:var(--muted)}
+.input-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:20px}
+
+/* ============ 6. FIELD-REVIEW ROW ============ */
+.review-row{background:var(--surface);border:1px solid var(--hairline);border-left:3px solid var(--review);box-shadow:var(--shadow-1);padding:18px 20px;transition:border-color .2s ease}
+.review-row.is-settled{border-left-color:var(--settled)}
+.review-row.is-rejected{border-left-color:var(--counter)}
+.review-row.is-awaiting{border-left-color:var(--awaiting)}
+.review-row .rr-top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.review-row .rr-field{font-family:var(--font-mono);font-size:13px;font-weight:600;letter-spacing:.03em}
+.diff{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 14px;background:var(--paper);border:1px solid var(--hairline-soft);margin-bottom:12px}
+.diff .old{font-family:var(--font-mono);font-size:15px;color:var(--muted);text-decoration:line-through;text-decoration-color:rgba(141,63,56,.55)}
+.diff .arrow{color:var(--muted);font-size:13px}
+.diff .new{font-family:var(--font-mono);font-size:16px;font-weight:600;color:var(--accent-deep)}
+.reasoning{border-left:2px solid var(--hairline);padding:2px 0 2px 14px;margin-bottom:14px}
+.reasoning .who{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.reasoning p{font-size:13.5px;color:var(--ink-soft);font-style:italic;max-width:64ch}
+.rr-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.rr-outcome{font-size:13px;color:var(--ink-soft);display:flex;align-items:center;gap:8px}
+.rr-edit-zone{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:6px}
+.rr-edit-zone .field{max-width:160px}
+
+/* ============ 7. ROSTER ============ */
+.roster{border:1px solid var(--hairline);background:var(--surface);box-shadow:var(--shadow-1)}
+.roster-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--hairline-soft);cursor:pointer;transition:background-color .15s ease;text-align:left;width:100%;border-left:none;border-right:none;border-top:none;background:transparent}
+.roster-row:hover{background:var(--accent-tint)}
+.roster-row:last-child{border-bottom:none}
+.roster-row .who b{font-family:var(--font-display);font-weight:500;font-size:17px;display:block}
+.roster-row .who span{font-size:12.5px;color:var(--muted)}
+.roster-row .meta{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:flex-end}
+.roster-row .jobs{font-family:var(--font-mono);font-size:11.5px;color:var(--muted)}
+.job-row{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:13px 20px 13px 40px;border-bottom:1px solid var(--hairline-soft);background:var(--paper)}
+.job-row .jr-name{font-size:14px;font-weight:600}
+.job-row .jr-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:flex-end}
+.money{font-family:var(--font-mono);font-weight:600;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+
+/* ============ 8. CREDENTIAL REVEAL ============ */
+.credential{
+  position:relative;background:var(--surface);border:1px solid var(--ink);box-shadow:var(--shadow-2);
+  padding:26px 28px;max-width:520px;overflow:hidden;
+}
+.credential::before,.credential::after{
+  content:"";position:absolute;left:0;right:0;height:6px;
+  background:repeating-linear-gradient(115deg,var(--accent) 0 1px,transparent 1px 5px);
+  opacity:.55;
+}
+.credential::before{top:0}.credential::after{bottom:0}
+.credential .cred-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.credential h4{font-family:var(--font-display);font-weight:500;font-size:18px}
+.cred-secret{
+  font-family:var(--font-mono);font-size:20px;font-weight:600;letter-spacing:.14em;
+  background:var(--paper);border:1px dashed var(--hairline);padding:14px 18px;text-align:center;margin:6px 0 14px;
+  user-select:all;
+}
+.cred-secret.masked{letter-spacing:.3em;color:var(--muted);user-select:none}
+.cred-warn{display:flex;gap:10px;align-items:flex-start;background:var(--review-tint);border:1px solid var(--review);padding:10px 14px;font-size:12.5px;color:var(--ink-soft);margin-bottom:16px}
+.cred-warn b{color:var(--review)}
+.cred-sealed{display:flex;gap:10px;align-items:center;font-size:13.5px;color:var(--muted);padding:14px 0 2px;font-style:italic}
+
+/* ============ 9. OUTLINE ============ */
+.outline{border:1px solid var(--hairline);background:var(--surface);box-shadow:var(--shadow-1)}
+.outline ol{list-style:none}
+.outline-item{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid var(--hairline-soft);background:var(--surface);transition:background-color .15s ease}
+.outline-item.lvl2{padding-left:44px;background:var(--paper)}
+.outline-item.dragging{opacity:.45}
+.outline-item.dragover{box-shadow:inset 0 2px 0 var(--accent)}
+.drag-handle{cursor:grab;color:var(--muted);border:none;background:none;padding:4px;font-size:14px;line-height:1;letter-spacing:1px}
+.drag-handle:active{cursor:grabbing}
+.o-num{font-family:var(--font-mono);font-size:12.5px;font-weight:600;color:var(--accent-deep);min-width:34px}
+.o-title{flex:1;font-size:14px;font-weight:600}
+.lvl2 .o-title{font-weight:500}
+.o-ctl{display:flex;gap:2px}
+.o-ctl button{border:1px solid transparent;background:none;color:var(--muted);cursor:pointer;padding:3px 7px;border-radius:2px;font-size:12px}
+.o-ctl button:hover{border-color:var(--hairline);color:var(--ink);background:var(--surface-2)}
+.insert-zone{position:relative;height:10px;background:transparent;border:none;width:100%;cursor:pointer;display:block;padding:0}
+.insert-zone::before{content:"";position:absolute;left:16px;right:16px;top:50%;height:1px;background:var(--accent);opacity:0;transition:opacity .15s ease}
+.insert-zone::after{
+  content:"+ insert clause";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-deep);
+  background:var(--surface);padding:1px 10px;border:1px solid var(--accent);border-radius:99px;opacity:0;transition:opacity .15s ease;white-space:nowrap;
+}
+.insert-zone:hover::before,.insert-zone:focus-visible::before,
+.insert-zone:hover::after,.insert-zone:focus-visible::after{opacity:1}
+
+/* ============ 10. VALUES MODAL ============ */
+dialog.values-modal{
+  border:1px solid var(--ink);box-shadow:var(--shadow-2);background:var(--surface);
+  padding:0;max-width:640px;width:calc(100vw - 32px);margin:auto;
+}
+dialog.values-modal::backdrop{background:rgba(29,39,51,.44)}
+.vm-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 24px;border-bottom:1px solid var(--hairline)}
+.vm-head h4{font-family:var(--font-display);font-weight:500;font-size:20px}
+.vm-close{border:1px solid var(--hairline);background:var(--surface);width:30px;height:30px;cursor:pointer;font-size:14px;border-radius:2px;line-height:1}
+.vm-close:hover{background:var(--surface-2);border-color:var(--ink)}
+.vm-row{display:grid;grid-template-columns:1fr auto auto;gap:8px 16px;align-items:center;padding:14px 24px;border-bottom:1px solid var(--hairline-soft)}
+.vm-row .vm-field{font-family:var(--font-mono);font-size:12.5px;font-weight:600}
+.vm-row .vm-label{font-size:12px;color:var(--muted);grid-column:1;margin-top:-6px}
+.vm-row .vm-val{font-family:var(--font-mono);font-size:14px;font-weight:600;color:var(--ink);grid-row:1;grid-column:2}
+.vm-row .chip{grid-row:1;grid-column:3}
+.vm-foot{display:flex;justify-content:space-between;gap:10px;padding:16px 24px;flex-wrap:wrap}
+.vm-static{max-width:640px}
+
+/* ============ 11. MONEY ============ */
+.pay-table{border:1px solid var(--hairline);background:var(--surface);box-shadow:var(--shadow-1)}
+.pay-row{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px 16px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--hairline-soft)}
+.pay-row .p-kind{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.13em;text-transform:uppercase;color:var(--surface);background:var(--ink);padding:3px 8px;border-radius:2px}
+.pay-row .p-kind.milestone{background:var(--accent)}
+.pay-row .p-name{font-size:14px;font-weight:600}
+.pay-row .p-due{font-size:11.5px;color:var(--muted)}
+.pay-row .p-amt{width:130px}
+.pay-row .p-amt input{text-align:right}
+@media(max-width:560px){.pay-row{grid-template-columns:1fr auto}.pay-row .p-kind{grid-row:1}.pay-row .p-amt{grid-column:2;grid-row:2;justify-self:end}}
+.pay-sum{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;border-bottom:1px solid var(--hairline-soft);font-size:13.5px;flex-wrap:wrap}
+.pay-sum .lab{color:var(--muted)}
+.discount-toggle{display:flex;align-items:center;gap:10px;font-size:13.5px;cursor:pointer;user-select:none}
+.discount-toggle input{width:16px;height:16px;accent-color:var(--accent)}
+.meter-wrap{padding:18px}
+.meter-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;flex-wrap:wrap;gap:4px}
+.meter{position:relative;height:18px;border:1px solid var(--ink);background:
+  repeating-linear-gradient(115deg,rgba(29,39,51,.12) 0 1px,transparent 1px 5px)}
+.meter .fill{position:absolute;inset:2px auto 2px 2px;width:0%;max-width:calc(100% - 4px);background:
+  repeating-linear-gradient(115deg,var(--accent) 0 2px,var(--accent-deep) 2px 4px);
+  transition:width .5s cubic-bezier(.25,.9,.3,1),background-color .3s ease}
+.meter.balanced .fill{background:repeating-linear-gradient(115deg,var(--settled) 0 2px,#245a41 2px 4px)}
+.meter.over .fill{background:repeating-linear-gradient(115deg,var(--review) 0 2px,#7c530c 2px 4px)}
+.meter-delta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;gap:10px;flex-wrap:wrap}
+.delta-flag{font-family:var(--font-mono);font-size:12px;font-weight:600;letter-spacing:.06em}
+.delta-flag.short{color:var(--accent-deep)}
+.delta-flag.over{color:var(--review)}
+.delta-flag.ok{color:var(--settled)}
+.balanced-stamp{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  border:1.5px solid var(--settled);color:var(--settled);padding:4px 12px;border-radius:2px;
+  transform:rotate(-2deg);opacity:0;transition:opacity .3s ease .1s, transform .3s cubic-bezier(.2,1.4,.4,1) .1s;
+}
+.balanced-stamp.on{opacity:1;transform:rotate(-2deg) scale(1)}
+.balanced-stamp.off{transform:rotate(-2deg) scale(1.3)}
+
+/* ============ 12. ADDRESS ============ */
+.addr-wrap{position:relative;max-width:460px}
+.addr-list{
+  position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:30;
+  background:var(--surface);border:1px solid var(--ink);box-shadow:var(--shadow-2);
+  list-style:none;
+}
+.addr-list li button{display:block;width:100%;text-align:left;padding:10px 14px;border:none;background:none;cursor:pointer;font-size:13.5px;border-bottom:1px solid var(--hairline-soft)}
+.addr-list li:last-child button{border-bottom:none}
+.addr-list li button:hover,.addr-list li button:focus-visible{background:var(--accent-tint)}
+.addr-list .src{font-family:var(--font-mono);font-size:10px;color:var(--muted);display:block;letter-spacing:.08em}
+.addr-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px;max-width:640px}
+.addr-fields .span2{grid-column:1/-1}
+@media(max-width:560px){.addr-fields{grid-template-columns:1fr}}
+.addr-fields[hidden]{display:none}
+
+/* ============ 13. FEED ============ */
+.feed{border:1px solid var(--hairline);background:var(--surface);box-shadow:var(--shadow-1);list-style:none}
+.feed li{display:flex;gap:14px;padding:13px 18px;border-bottom:1px solid var(--hairline-soft);align-items:baseline}
+.feed li:last-child{border-bottom:none}
+.feed .f-time{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);min-width:72px;letter-spacing:.04em}
+.feed .f-ico{width:8px;height:8px;border-radius:50%;flex-shrink:0;position:relative;top:1px}
+.feed .f-body{font-size:13.5px;color:var(--ink-soft)}
+.feed .f-body b{color:var(--ink)}
+.feed .f-body .fname{font-family:var(--font-mono);font-size:12px}
+.feed li.fresh{animation:feedIn .4s ease}
+@keyframes feedIn{from{background:var(--accent-tint)}to{background:transparent}}
+
+/* ============ 14. EMPTY ============ */
+.empty{
+  border:1px dashed var(--hairline);background:transparent;
+  padding:56px 24px;text-align:center;position:relative;overflow:hidden;
+}
+.empty .rosette-bg{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:230px;height:230px;opacity:.09;pointer-events:none}
+.empty h4{font-family:var(--font-display);font-weight:500;font-size:20px;margin-bottom:6px;position:relative}
+.empty p{color:var(--muted);font-size:13.5px;margin-bottom:18px;position:relative}
+.empty .btn{position:relative}
+
+/* ============ 15. SHELL ============ */
+.shell-mock{border:1px solid var(--ink);box-shadow:var(--shadow-2);background:var(--surface);display:grid;grid-template-columns:200px 1fr;min-height:340px;overflow:hidden}
+@media(max-width:720px){.shell-mock{grid-template-columns:1fr}}
+.shell-side{background:var(--ink);color:var(--paper);padding:20px 0;display:flex;flex-direction:column}
+.shell-brand{padding:0 20px 18px;border-bottom:1px solid rgba(245,240,228,.14);margin-bottom:12px}
+.shell-brand .wordmark{font-family:var(--font-display);font-weight:600;font-size:16px;letter-spacing:.01em}
+.shell-brand .serial{color:rgba(245,240,228,.45);font-size:9.5px}
+.shell-nav{display:flex;flex-direction:column}
+.shell-nav a{
+  color:rgba(245,240,228,.72);text-decoration:none;font-size:13.5px;font-weight:500;
+  padding:9px 20px;border-left:3px solid transparent;transition:background-color .15s ease,color .15s ease;
+}
+.shell-nav a:hover{color:var(--paper);background:rgba(245,240,228,.07)}
+.shell-nav a.active{color:var(--paper);border-left-color:var(--accent);background:rgba(36,80,159,.28)}
+.shell-nav a .n{font-family:var(--font-mono);font-size:10px;opacity:.55;margin-right:10px}
+.shell-side .microprint{color:var(--paper);opacity:.3;border-top-color:rgba(245,240,228,.14);margin:auto 20px 0;padding-top:8px}
+.shell-main{display:flex;flex-direction:column;background:var(--paper)}
+.shell-top{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border-bottom:1px solid var(--hairline);padding:12px 20px;gap:10px;flex-wrap:wrap}
+.crumb{font-size:13px;color:var(--muted)}
+.crumb b{color:var(--ink)}
+.avatar{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--surface);display:inline-flex;align-items:center;justify-content:center;font-family:var(--font-mono);font-size:11px;font-weight:600}
+.shell-body{padding:20px;flex:1}
+.login-mock{
+  border:1px solid var(--hairline);box-shadow:var(--shadow-1);
+  background:var(--paper);padding:48px 20px;display:flex;justify-content:center;position:relative;overflow:hidden;
+}
+.login-mock .rosette-bg{position:absolute;left:50%;top:-90px;transform:translateX(-50%);width:340px;height:340px;opacity:.08;pointer-events:none}
+.login-card{background:var(--surface);border:1px solid var(--ink);box-shadow:var(--shadow-2);padding:32px 30px;width:100%;max-width:360px;position:relative}
+.login-card .wordmark{font-family:var(--font-display);font-weight:600;font-size:20px;text-align:center;display:block}
+.login-card .lm-sub{font-family:var(--font-mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:center;display:block;margin:4px 0 24px}
+.login-card .field{margin-bottom:14px}
+.shell-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:24px}
+.shell-grid>div{min-width:0}
+.shell-mock>*{min-width:0}
+.login-card{min-width:0}
+@media(max-width:900px){.shell-grid{grid-template-columns:1fr}}
+
+/* ============ 16. SIGNATURE / ROSETTE ============ */
+.seal-stage{display:grid;grid-template-columns:300px 1fr;gap:32px;align-items:center;padding:34px 30px;background:var(--surface);border:1px solid var(--hairline);box-shadow:var(--shadow-1);position:relative;overflow:hidden}
+@media(max-width:760px){.seal-stage{grid-template-columns:1fr;justify-items:center;text-align:center}}
+.rosette-holder{position:relative;width:280px;height:280px}
+.rosette-holder svg{width:100%;height:100%;display:block}
+.rosette-holder .r-line{fill:none;stroke:var(--accent-deep);stroke-width:.7;transition:stroke-dashoffset .8s cubic-bezier(.3,.8,.3,1),stroke .4s ease}
+.rosette-holder.balanced .r-line{stroke:var(--settled)}
+.rosette-holder .r-ring{fill:none;stroke:var(--hairline);stroke-width:.5}
+.seal-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;pointer-events:none;
+}
+.seal-center .sc-amt{font-family:var(--font-mono);font-size:19px;font-weight:600;letter-spacing:.02em}
+.seal-center .sc-lab{font-family:var(--font-mono);font-size:8px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);max-width:140px}
+.seal-center .sc-stamp{
+  font-family:var(--font-mono);font-size:10px;font-weight:600;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--settled);border:1.5px solid var(--settled);padding:3px 10px;margin-top:6px;border-radius:2px;transform:rotate(-3deg);
+  opacity:0;transition:opacity .35s ease .35s,transform .35s cubic-bezier(.2,1.3,.4,1) .35s;
+}
+.rosette-holder.balanced .sc-stamp{opacity:1}
+.seal-copy h4{font-family:var(--font-display);font-weight:500;font-size:22px;margin-bottom:8px}
+.seal-copy p{font-size:14px;color:var(--ink-soft);max-width:52ch;margin-bottom:14px}
+.seal-readout{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);letter-spacing:.03em}
+.seal-readout b{color:var(--ink)}
+
+/* ============ REDUCED MOTION ============ */
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.001s !important;animation-duration:.001s !important;animation-iteration-count:1 !important}
+  .feed li.fresh{animation:none}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+  <!-- ============ MASTHEAD ============ -->
+  <header class="masthead">
+    <svg class="rosette-bg" viewBox="0 0 200 200" aria-hidden="true"><g id="mastheadRosette"></g></svg>
+    <span class="angle-tag">Angle · Security Print — The Engraver&rsquo;s Ledger</span>
+    <h1>Contract-Payments · Component Sheet</h1>
+    <p class="sub">The trust language of paper instruments — banknote guilloche, microprint rules, serial numbers, intaglio ink on cream stock — rebuilt with 2026 hairline precision. Certainty you can feel in the details, never a costume. Admin console + client negotiation, one token set.</p>
+    <div style="display:flex;gap:18px;margin-top:14px;flex-wrap:wrap;align-items:center">
+      <span class="serial">SHEET Nº CP-2026-0729</span>
+      <span class="serial">contract.august.style</span>
+    </div>
+    <div class="microprint" aria-hidden="true">CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS</div>
+  </header>
+
+  <!-- ============ 1 · FOUNDATION ============ -->
+  <section class="block" id="foundation">
+    <div class="block-head"><h2>Foundation</h2><span class="serial">§1 · TOKENS</span></div>
+
+    <h3 class="sub-label">Palette — intaglio ink on cream stock</h3>
+    <div class="swatch-grid">
+      <div class="swatch"><div class="chip-color" style="background:var(--paper)"></div><div class="meta"><b>background</b><span>--paper · #f5f0e4</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--surface)"></div><div class="meta"><b>surface</b><span>--surface · #fdfbf4</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--ink)"></div><div class="meta"><b>ink</b><span>--ink · #1d2733</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--muted)"></div><div class="meta"><b>muted</b><span>--muted · #77705f</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--accent)"></div><div class="meta"><b>accent · cobalt ledger</b><span>--accent · #24509f</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--settled)"></div><div class="meta"><b>settled</b><span>--settled · #2e6b4f</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--review)"></div><div class="meta"><b>needs review</b><span>--review · #96650f</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--counter)"></div><div class="meta"><b>counter · madder</b><span>--counter · #8d3f38</span></div></div>
+      <div class="swatch"><div class="chip-color" style="background:var(--gold)"></div><div class="meta"><b>seal gold</b><span>--gold · #8f742f</span></div></div>
+    </div>
+    <p class="note">One structural accent — cobalt, the classic ledger-entry ink. Semantic colors are engraved, not fluorescent: a rejection is madder seal-wax (a counter-offer), never alarm red.</p>
+
+    <h3 class="sub-label">Type scale — engraver serif · civic sans · instrument mono</h3>
+    <div class="card type-scale">
+      <div><span class="spec">display · Fraunces 600 · 40/1.15</span><p class="t-display">Brand Identity &amp; Web Refresh</p></div>
+      <div><span class="spec">heading · Fraunces 500 · 24/1.3</span><p class="t-heading">1. Services and Compensation</p></div>
+      <div><span class="spec">body · Public Sans 400 · 15/1.55</span><p class="t-body">Contractor will deliver a complete brand identity system and website refresh for Ruiz Creative LLC, as itemized in the Scope of Work below.</p></div>
+      <div><span class="spec">instrument · IBM Plex Mono 600 · money &amp; ids</span><p class="t-mono">$4,800.00 &nbsp;·&nbsp; net_payment_days: 14 &nbsp;·&nbsp; Nº CP-2026-0114</p></div>
+    </div>
+  </section>
+
+  <!-- ============ 2 · ACTIONS & INPUTS ============ -->
+  <section class="block" id="actions">
+    <div class="block-head"><h2>Actions &amp; Inputs</h2><span class="serial">§2 · CONTROLS</span></div>
+
+    <h3 class="sub-label">Buttons — live (hover · focus · press them)</h3>
+    <div class="card">
+      <div class="btn-row">
+        <button class="btn btn-primary">Send for review</button>
+        <button class="btn btn-secondary">Save draft</button>
+        <button class="btn btn-danger">Cancel job</button>
+        <button class="btn btn-ghost">View contract history</button>
+      </div>
+      <h3 class="sub-label">State matrix (forced for reference)</h3>
+      <div class="state-table" role="table" aria-label="Button state matrix">
+        <span class="lbl">primary</span>
+        <button class="btn btn-primary btn-sm">Default</button>
+        <button class="btn btn-primary btn-sm force-hover">Hover</button>
+        <button class="btn btn-primary btn-sm force-focus">Focus</button>
+        <button class="btn btn-primary btn-sm" disabled>Disabled</button>
+        <span class="lbl">secondary</span>
+        <button class="btn btn-secondary btn-sm">Default</button>
+        <button class="btn btn-secondary btn-sm force-hover">Hover</button>
+        <button class="btn btn-secondary btn-sm force-focus">Focus</button>
+        <button class="btn btn-secondary btn-sm" disabled>Disabled</button>
+        <span class="lbl">destructive</span>
+        <button class="btn btn-danger btn-sm">Cancel job</button>
+        <button class="btn btn-danger btn-sm force-hover">Hover</button>
+        <button class="btn btn-danger btn-sm force-focus">Focus</button>
+        <button class="btn btn-danger btn-sm" disabled>Disabled</button>
+        <span class="lbl">ghost</span>
+        <button class="btn btn-ghost btn-sm">Skip for now</button>
+        <button class="btn btn-ghost btn-sm force-hover">Hover</button>
+        <button class="btn btn-ghost btn-sm force-focus">Focus</button>
+        <button class="btn btn-ghost btn-sm" disabled>Disabled</button>
+      </div>
+    </div>
+
+    <h3 class="sub-label">Inputs — all seven field types</h3>
+    <div class="card">
+      <div class="input-grid">
+        <div class="field">
+          <label for="f-name">Client name <span class="fname">client_name</span> <span class="req" title="required">*</span></label>
+          <input id="f-name" type="text" value="Jordan Ruiz" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-biz">Business <span class="fname">client_business</span></label>
+          <input id="f-biz" type="text" value="Ruiz Creative LLC" autocomplete="off">
+        </div>
+        <div class="field error" id="emailField">
+          <label for="f-email">Client email <span class="fname">client_email</span> <span class="req" title="required">*</span></label>
+          <input id="f-email" type="email" value="jordan@ruizcreative" autocomplete="off" aria-describedby="emailErr">
+          <span class="err-msg" id="emailErr">◆ Enter a full email — the signing invitation is delivered here.</span>
+        </div>
+        <div class="field">
+          <label for="f-tel">Phone <span class="fname">client_phone</span> <span class="opt-tag">optional</span></label>
+          <input id="f-tel" type="tel" placeholder="(215) 555-0184" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-date">Work start <span class="fname">work_start</span></label>
+          <input id="f-date" type="date" value="2026-08-18">
+        </div>
+        <div class="field">
+          <label for="f-money">Revision day rate <span class="fname">revision_day_rate</span></label>
+          <div class="affix"><span class="fx pre">$</span><input id="f-money" class="money-input js-money" type="text" inputmode="decimal" value="450.00"></div>
+        </div>
+        <div class="field">
+          <label for="f-num">Exclusivity <span class="fname">exclusivity_months</span> <span class="opt-tag">optional</span></label>
+          <div class="affix suffixed"><input id="f-num" type="number" value="6" min="0" max="24"><span class="fx post">months</span></div>
+        </div>
+        <div class="field" style="grid-column:1/-1">
+          <label for="f-scope">Project scope <span class="fname">project_scope</span> <span class="req" title="required">*</span></label>
+          <textarea id="f-scope">Complete brand identity system for Ruiz Creative LLC — logotype, palette, typography, usage guide — plus a full refresh of the marketing site (5 templates, responsive, launch support).</textarea>
+          <span class="hint">Drag the corner to resize. Required fields carry the madder asterisk; optional fields carry the tag.</span>
+        </div>
+      </div>
+    </div>
+
+    <h3 class="sub-label">Address autocomplete — one lookup, five structured fields</h3>
+    <div class="card">
+      <div class="field addr-wrap">
+        <label for="addrSearch">Business address <span class="fname">client_address</span></label>
+        <input id="addrSearch" type="text" placeholder="Start typing an address… (try &ldquo;214&rdquo;)" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="addrList">
+        <ul class="addr-list" id="addrList" hidden></ul>
+      </div>
+      <div class="addr-fields" id="addrFields" hidden>
+        <div class="field span2"><label for="a-line1">Street <span class="fname">line1</span></label><input id="a-line1" type="text"></div>
+        <div class="field"><label for="a-city">City <span class="fname">city</span></label><input id="a-city" type="text"></div>
+        <div class="field"><label for="a-state">State <span class="fname">state</span></label><input id="a-state" type="text"></div>
+        <div class="field"><label for="a-postal">Postal code <span class="fname">postal</span></label><input id="a-postal" type="text"></div>
+        <div class="field"><label for="a-country">Country <span class="fname">country</span></label><input id="a-country" type="text"></div>
+      </div>
+      <p class="note">Automation first, Mint-style: one lookup fills five verified fields — the client never re-types what a registry already knows.</p>
+    </div>
+  </section>
+
+  <!-- ============ 3 · STATUS LANGUAGE ============ -->
+  <section class="block" id="status">
+    <div class="block-head"><h2>Status Language</h2><span class="serial">§3 · ONE SYSTEM</span></div>
+
+    <h3 class="sub-label">Job status — the eight stamps, ink weight rises with commitment</h3>
+    <div class="card">
+      <div class="badge-lane">
+        <span class="badge badge-draft"><span class="dot"></span><span class="txt">draft</span></span>
+        <span class="badge badge-negotiating"><span class="dot"></span><span class="txt">negotiating</span></span>
+        <span class="badge badge-agreed"><span class="dot"></span><span class="txt">agreed</span></span>
+        <span class="badge badge-signing"><span class="dot"></span><span class="txt">signing</span></span>
+        <span class="badge badge-signed"><span class="dot"></span><span class="txt">signed</span></span>
+        <span class="badge badge-active"><span class="dot"></span><span class="txt">active</span></span>
+        <span class="badge badge-complete"><span class="dot"></span><span class="txt">complete</span></span>
+        <span class="badge badge-cancelled"><span class="dot"></span><span class="txt">cancelled</span></span>
+      </div>
+      <p class="note">Dashed outline → inked outline → tinted → solid: the stamp literally gains ink as the agreement gains force. Cancelled is struck through and quiet — a closed ledger line, not a wound.</p>
+    </div>
+
+    <h3 class="sub-label">Field-review chips — four states + two variants</h3>
+    <div class="card">
+      <div class="badge-lane">
+        <span class="chip chip-settled"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>settled</span>
+        <span class="chip chip-needs"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v2.8l1.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>needs-my-review</span>
+        <span class="chip chip-awaiting"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>awaiting-their-review</span>
+        <span class="chip chip-rejected"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5 3 2 6l3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>rejected-back</span>
+        <span class="chip chip-admin"><svg viewBox="0 0 12 12" aria-hidden="true"><rect x="2.6" y="5" width="6.8" height="4.6" fill="none" stroke="currentColor" stroke-width="1.2"/><path d="M4 5V3.6a2 2 0 0 1 4 0V5" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>admin-only</span>
+        <span class="chip chip-readonly"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6c1.4-2.2 3-3.3 4.5-3.3S9.1 3.8 10.5 6C9.1 8.2 7.5 9.3 6 9.3S2.9 8.2 1.5 6Z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.3" fill="currentColor"/></svg>read-only projection</span>
+      </div>
+      <p class="note">Same family as the stamps — mono microtype, engraved color — but pill-shaped and glyph-led, so a glance separates <em>the job&rsquo;s</em> state from <em>a field&rsquo;s</em> state. Projections (<span class="t-mono" style="font-size:12px">client_email</span>, <span class="t-mono" style="font-size:12px">project_title</span>, money rows) are dashed: printed from elsewhere, not editable here.</p>
+    </div>
+  </section>
+
+  <!-- ============ 4 · DASHBOARD PIECES ============ -->
+  <section class="block" id="dashboard">
+    <div class="block-head"><h2>Dashboard Pieces</h2><span class="serial">§4 · ADMIN CONSOLE</span></div>
+
+    <h3 class="sub-label">Client roster &amp; job list</h3>
+    <div class="roster">
+      <button class="roster-row" type="button">
+        <span class="who"><b>Jordan Ruiz</b><span>Ruiz Creative LLC · Philadelphia, PA</span></span>
+        <span class="meta"><span class="jobs">1 job · Nº CL-0007</span><span class="badge badge-negotiating"><span class="dot"></span><span class="txt">negotiating</span></span></span>
+      </button>
+      <div class="job-row">
+        <span class="jr-name">Brand Identity &amp; Web Refresh</span>
+        <span class="jr-right"><span class="badge badge-negotiating"><span class="dot"></span><span class="txt">negotiating</span></span><span class="money">$4,800.00</span></span>
+      </div>
+      <div class="job-row" style="border-bottom:none">
+        <span class="jr-name">Holiday Campaign Assets <span class="serial" style="margin-left:8px">archived</span></span>
+        <span class="jr-right"><span class="badge badge-complete"><span class="dot"></span><span class="txt">complete</span></span><span class="money">$1,150.00</span></span>
+      </div>
+    </div>
+
+    <h3 class="sub-label">One-time credential reveal — the certificate moment</h3>
+    <div class="credential" id="credCard">
+      <div class="cred-head">
+        <h4>Temporary credential — Jordan Ruiz</h4>
+        <span class="serial">Nº CR-2026-0031</span>
+      </div>
+      <div class="cred-secret masked" id="credSecret" aria-live="polite">•••• •••• ••••</div>
+      <div class="cred-warn"><span aria-hidden="true">⚠</span><span><b>Shown once, then sealed.</b> This password is not stored and cannot be re-displayed. Deliver it to Jordan by hand — in person or by phone, never in the contract thread.</span></div>
+      <div class="btn-row" id="credActions">
+        <button class="btn btn-primary btn-sm" id="credReveal">Reveal once</button>
+        <button class="btn btn-secondary btn-sm" id="credCopy" disabled>Copy</button>
+        <button class="btn btn-ghost btn-sm" id="credSeal" disabled>I&rsquo;ve delivered it — seal</button>
+      </div>
+    </div>
+
+    <h3 class="sub-label">Empty state</h3>
+    <div class="empty">
+      <svg class="rosette-bg" viewBox="0 0 200 200" aria-hidden="true"><g id="emptyRosette"></g></svg>
+      <h4>No clients yet.</h4>
+      <p>Your first client opens the ledger — everything after that is negotiation, signature, and settlement.</p>
+      <button class="btn btn-primary">Create your first client</button>
+    </div>
+  </section>
+
+  <!-- ============ 5 · CONTRACT EDITOR PIECES ============ -->
+  <section class="block" id="editor">
+    <div class="block-head"><h2>Contract Editor Pieces</h2><span class="serial">§5 · NEGOTIATION</span></div>
+
+    <h3 class="sub-label">The field-review row — a counter-offer, not an error</h3>
+    <div class="review-row" id="reviewRow">
+      <div class="rr-top">
+        <span class="rr-field">net_payment_days</span>
+        <span id="rrChip" class="chip chip-needs"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v2.8l1.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>needs-my-review</span>
+      </div>
+      <div class="diff">
+        <span class="old">30 days</span>
+        <span class="arrow" aria-hidden="true">⟶</span>
+        <span class="new">14 days</span>
+      </div>
+      <div class="reasoning">
+        <span class="who">Jordan Ruiz · their reasoning · required</span>
+        <p>&ldquo;Our fiscal year closes in September and finance wants this project fully settled inside the quarter — 14-day terms let us pay each milestone the week it lands.&rdquo;</p>
+      </div>
+      <div class="rr-actions" id="rrActions">
+        <button class="btn btn-primary btn-sm" id="rrApprove">Approve 14 days</button>
+        <button class="btn btn-secondary btn-sm" id="rrEdit">Counter with an edit</button>
+        <button class="btn btn-danger btn-sm" id="rrReject">Send back</button>
+      </div>
+      <div class="rr-edit-zone" id="rrEditZone" hidden>
+        <div class="field">
+          <label for="rrCounter">Your counter <span class="fname">net_payment_days</span></label>
+          <div class="affix suffixed"><input id="rrCounter" type="number" value="21" min="1" max="90"><span class="fx post">days</span></div>
+        </div>
+        <button class="btn btn-primary btn-sm" id="rrSendCounter">Send counter</button>
+        <button class="btn btn-ghost btn-sm" id="rrCancelEdit">Never mind</button>
+      </div>
+      <p class="rr-outcome" id="rrOutcome" hidden aria-live="polite"></p>
+    </div>
+    <p class="note">The single most important component. The strike-through old value and inked new value read like a ledger correction; the required reasoning keeps negotiation a conversation. <button class="btn btn-ghost btn-sm" id="rrReset" style="padding:0 4px">reset demo</button></p>
+
+    <h3 class="sub-label">Contract outline — drag to reorder, numbering re-inks live</h3>
+    <div class="outline">
+      <ol id="outlineList" aria-label="Contract outline — use the arrows or drag to reorder"></ol>
+    </div>
+    <p class="note">Hover between rows for the insert-between affordance. Clause numbers are never typed — they are printed live from structure, like page numbers on a press.</p>
+
+    <h3 class="sub-label">The values modal — several terms, one sitting</h3>
+    <div class="card" style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">
+      <button class="btn btn-primary" id="openValues">Open values panel</button>
+      <span class="note" style="margin:0">Negotiable terms grouped so a client settles them in one pass instead of hunting through clauses.</span>
+    </div>
+    <dialog class="values-modal" id="valuesModal" aria-labelledby="vmTitle">
+      <div class="vm-head">
+        <h4 id="vmTitle">Key values — Brand Identity &amp; Web Refresh</h4>
+        <button class="vm-close" id="closeValues" aria-label="Close values panel">✕</button>
+      </div>
+      <div class="vm-row">
+        <span class="vm-field">net_payment_days</span>
+        <span class="vm-val">14 days</span>
+        <span class="chip chip-needs"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v2.8l1.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>needs-my-review</span>
+        <span class="vm-label">Invoices due within</span>
+      </div>
+      <div class="vm-row">
+        <span class="vm-field">late_fee</span>
+        <span class="vm-val">1.5% / mo</span>
+        <span class="chip chip-settled"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>settled</span>
+        <span class="vm-label">Applied past the net window</span>
+      </div>
+      <div class="vm-row">
+        <span class="vm-field">work_start</span>
+        <span class="vm-val">Aug 18, 2026</span>
+        <span class="chip chip-awaiting"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>awaiting-their-review</span>
+        <span class="vm-label">First day of engagement</span>
+      </div>
+      <div class="vm-row" style="border-bottom:none">
+        <span class="vm-field">legal_jurisdiction</span>
+        <span class="vm-val">Pennsylvania, USA</span>
+        <span class="chip chip-settled"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>settled</span>
+        <span class="vm-label">Governing law</span>
+      </div>
+      <div class="vm-foot">
+        <span class="serial" style="align-self:center">2 of 4 settled</span>
+        <div class="btn-row">
+          <button class="btn btn-secondary btn-sm" id="closeValues2">Close</button>
+          <button class="btn btn-primary btn-sm">Review next term</button>
+        </div>
+      </div>
+    </dialog>
+  </section>
+
+  <!-- ============ 6 · MONEY ============ -->
+  <section class="block" id="money">
+    <div class="block-head"><h2>Money</h2><span class="serial">§6 · SCHEDULE &amp; METER</span></div>
+
+    <h3 class="sub-label">Payment schedule — edit the amounts, the meter answers</h3>
+    <div class="pay-table">
+      <div class="pay-row">
+        <span class="p-kind">booking</span>
+        <span><span class="p-name">Booking payment</span><br><span class="p-due">Due at signing · reserves the start date</span></span>
+        <span class="chip chip-readonly" style="justify-self:end"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6c1.4-2.2 3-3.3 4.5-3.3S9.1 3.8 10.5 6C9.1 8.2 7.5 9.3 6 9.3S2.9 8.2 1.5 6Z" fill="none" stroke="currentColor" stroke-width="1.1"/><circle cx="6" cy="6" r="1.3" fill="currentColor"/></svg>projection</span>
+        <div class="field p-amt"><div class="affix"><span class="fx pre">$</span><input class="money-input js-pay" id="payBooking" type="text" inputmode="decimal" value="1,200.00" aria-label="Booking payment amount"></div></div>
+      </div>
+      <div class="pay-row">
+        <span class="p-kind milestone">milestone 1</span>
+        <span><span class="p-name">Identity system delivered</span><br><span class="p-due">Logotype, palette, type, usage guide</span></span>
+        <span></span>
+        <div class="field p-amt"><div class="affix"><span class="fx pre">$</span><input class="money-input js-pay" id="payM1" type="text" inputmode="decimal" value="1,800.00" aria-label="Milestone one amount"></div></div>
+      </div>
+      <div class="pay-row">
+        <span class="p-kind milestone">milestone 2</span>
+        <span><span class="p-name">Website launch</span><br><span class="p-due">Five templates live at ruizcreative.com</span></span>
+        <span></span>
+        <div class="field p-amt"><div class="affix"><span class="fx pre">$</span><input class="money-input js-pay" id="payM2" type="text" inputmode="decimal" value="1,800.00" aria-label="Milestone two amount"></div></div>
+      </div>
+      <div class="pay-sum"><span class="lab">Contract total</span><span class="money">$4,800.00</span></div>
+      <div class="pay-sum">
+        <label class="discount-toggle"><input type="checkbox" id="discountToggle" checked> Goodwill discount (returning client) <span class="serial">−5%</span></label>
+        <span class="money" id="discountAmt">−$240.00</span>
+      </div>
+      <div class="pay-sum" style="border-bottom:1px solid var(--hairline)"><span class="lab"><b style="color:var(--ink)">Net owed</b></span><span class="money" id="netOwed">$4,560.00</span></div>
+      <div class="meter-wrap">
+        <div class="meter-labels"><span>SCHEDULED <b class="money" id="schedAmt" style="color:var(--ink)">$4,800.00</b></span><span>NET OWED <b class="money" id="netOwed2" style="color:var(--ink)">$4,560.00</b></span></div>
+        <div class="meter" id="meter"><div class="fill" id="meterFill"></div></div>
+        <div class="meter-delta">
+          <span class="delta-flag" id="deltaFlag" aria-live="polite"></span>
+          <span class="balanced-stamp off" id="balancedStamp">✦ Balanced</span>
+        </div>
+      </div>
+    </div>
+    <p class="note">Try it: untick the discount — or trim &ldquo;Website launch&rdquo; to $1,560.00 — and watch the ledger square itself. The full rosette answers below in §9.</p>
+  </section>
+
+  <!-- ============ 7 · FEED ============ -->
+  <section class="block" id="feedSec">
+    <div class="block-head"><h2>Feed</h2><span class="serial">§7 · THE RECORD</span></div>
+    <h3 class="sub-label">Change &amp; event feed — newest first, nothing hidden</h3>
+    <ul class="feed" id="feedList">
+      <li><span class="f-time">10:42 AM</span><span class="f-ico" style="background:var(--review)"></span><span class="f-body"><b>Jordan Ruiz</b> proposed <span class="fname">net_payment_days</span> 30 ⟶ <b>14</b> — &ldquo;fiscal year closes in September…&rdquo;</span></li>
+      <li><span class="f-time">Yesterday</span><span class="f-ico" style="background:var(--settled)"></span><span class="f-body"><b>You</b> approved <span class="fname">late_fee</span> at <b>1.5% / mo</b></span></li>
+      <li><span class="f-time">Jul 26</span><span class="f-ico" style="background:var(--settled)"></span><span class="f-body">Agreement reached on <b>1.1 Scope of Work</b> — clause sealed</span></li>
+      <li><span class="f-time">Jul 25</span><span class="f-ico" style="background:var(--accent)"></span><span class="f-body"><b>You</b> sent <b>Brand Identity &amp; Web Refresh</b> to Jordan for first review</span></li>
+    </ul>
+    <p class="note">Every approve / counter / seal action elsewhere on this sheet prints a fresh line here — the feed is the ledger&rsquo;s spine.</p>
+  </section>
+
+  <!-- ============ 8 · SHELL ============ -->
+  <section class="block" id="shell">
+    <div class="block-head"><h2>Shell</h2><span class="serial">§8 · CHROME</span></div>
+    <div class="shell-grid">
+      <div>
+        <h3 class="sub-label">Admin console — OS-shell density</h3>
+        <div class="shell-mock">
+          <aside class="shell-side">
+            <div class="shell-brand"><span class="wordmark">Contract&nbsp;·&nbsp;Payments</span><br><span class="serial">private instance · august.style</span></div>
+            <nav class="shell-nav" aria-label="Console navigation">
+              <a href="#shell" class="active"><span class="n">01</span>Clients</a>
+              <a href="#shell"><span class="n">02</span>Contracts</a>
+              <a href="#shell"><span class="n">03</span>Payments</a>
+              <a href="#shell"><span class="n">04</span>Activity</a>
+              <a href="#shell"><span class="n">05</span>Settings</a>
+            </nav>
+            <div class="microprint" aria-hidden="true">CONTRACT·PAYMENTS·CONTRACT·PAYMENTS·CONTRACT·PAYMENTS</div>
+          </aside>
+          <div class="shell-main">
+            <div class="shell-top">
+              <span class="crumb">Clients / <b>Jordan Ruiz</b></span>
+              <span style="display:flex;align-items:center;gap:12px"><span class="badge badge-negotiating"><span class="dot"></span><span class="txt">negotiating</span></span><span class="avatar" title="Sean August">SA</span></span>
+            </div>
+            <div class="shell-body">
+              <div class="job-row" style="border:1px solid var(--hairline-soft);background:var(--surface)">
+                <span class="jr-name">Brand Identity &amp; Web Refresh</span>
+                <span class="jr-right"><span class="money">$4,800.00</span></span>
+              </div>
+              <p class="note">Client pages reuse the same tokens at lighter chrome-density — the form-flow side of one system.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 class="sub-label">Login — the client&rsquo;s first impression</h3>
+        <div class="login-mock">
+          <svg class="rosette-bg" viewBox="0 0 200 200" aria-hidden="true"><g id="loginRosette"></g></svg>
+          <form class="login-card" onsubmit="return false">
+            <span class="wordmark">Contract&nbsp;·&nbsp;Payments</span>
+            <span class="lm-sub">secure client entrance</span>
+            <div class="field"><label for="li-email">Email</label><input id="li-email" type="email" placeholder="jordan@ruizcreative.com" autocomplete="username"></div>
+            <div class="field"><label for="li-pass">Password</label><input id="li-pass" type="password" placeholder="••••••••••" autocomplete="current-password"></div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:6px" type="submit">Sign in</button>
+            <div class="microprint" aria-hidden="true" style="margin-top:18px">CONTRACT·PAYMENTS·SECURE·ENTRANCE·CONTRACT·PAYMENTS·SECURE</div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 9 · SIGNATURE MOMENT ============ -->
+  <section class="block" id="signature">
+    <div class="block-head"><h2>Signature Moment — The Balance Seal</h2><span class="serial">§9 · GUILLOCHE</span></div>
+    <div class="seal-stage">
+      <div class="rosette-holder" id="sealHolder">
+        <svg viewBox="0 0 200 200" role="img" aria-label="Guilloche rosette showing how much of the net owed is scheduled">
+          <circle class="r-ring" cx="100" cy="100" r="97"/>
+          <circle class="r-ring" cx="100" cy="100" r="58"/>
+          <g id="sealRosette"></g>
+          <circle cx="100" cy="100" r="57" fill="var(--surface)" opacity=".93"/>
+          <circle cx="100" cy="100" r="57" fill="none" stroke="var(--hairline)" stroke-width=".5"/>
+        </svg>
+        <div class="seal-center">
+          <span class="sc-lab">scheduled of net owed</span>
+          <span class="sc-amt money" id="sealAmt">$4,800.00</span>
+          <span class="sc-stamp" id="sealStamp">Balanced</span>
+        </div>
+      </div>
+      <div class="seal-copy">
+        <h4>The rosette closes only when the money is true.</h4>
+        <p>Every engraved line is one share of the net owed. As the schedule approaches the total, the guilloche inks itself in; the instant scheduled equals owed, the seal completes and stamps <b>Balanced</b> — the same mark a mint puts on a note it stands behind. Over-scheduled? The lines turn ochre and the seal withholds itself.</p>
+        <p class="seal-readout" id="sealReadout" aria-live="polite"></p>
+        <div class="btn-row" style="margin-top:12px">
+          <button class="btn btn-secondary btn-sm" id="sealFix">Auto-square the schedule</button>
+          <button class="btn btn-ghost btn-sm" id="sealUnfix">Restore the imbalance</button>
+        </div>
+      </div>
+    </div>
+    <p class="note">Reduced-motion users get the same truth without the draw — states swap instantly, nothing is lost but the flourish.</p>
+  </section>
+
+  <footer style="margin-top:72px">
+    <div class="microprint" aria-hidden="true">CONTRACT·PAYMENTS·COMPONENT·SHEET·SECURITY·PRINT·CONTRACT·PAYMENTS·COMPONENT·SHEET·SECURITY·PRINT·CONTRACT·PAYMENTS·COMPONENT·SHEET·SECURITY·PRINT·CONTRACT·PAYMENTS·COMPONENT·SHEET·SECURITY·PRINT</div>
+    <p class="serial" style="margin-top:8px">SHEET Nº CP-2026-0729 · rendered from disk · no framework, no build</p>
+  </footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+/* ---------- guilloche rosette generator ---------- */
+function buildRosette(groupId, count, rx, ry, cls){
+  var g = document.getElementById(groupId);
+  if(!g) return [];
+  var lines = [];
+  for(var i=0;i<count;i++){
+    var e = document.createElementNS("http://www.w3.org/2000/svg","ellipse");
+    e.setAttribute("cx","100"); e.setAttribute("cy","100");
+    e.setAttribute("rx", rx); e.setAttribute("ry", ry);
+    e.setAttribute("transform","rotate("+(i*(180/count))+" 100 100)");
+    if(cls){ e.setAttribute("class", cls); e.setAttribute("pathLength","100"); }
+    else { e.setAttribute("fill","none"); e.setAttribute("stroke","currentColor"); e.setAttribute("stroke-width","0.6"); }
+    g.appendChild(e); lines.push(e);
+  }
+  return lines;
+}
+buildRosette("mastheadRosette", 18, 92, 30, null);
+buildRosette("emptyRosette", 14, 90, 26, null);
+buildRosette("loginRosette", 16, 92, 28, null);
+var sealLines = buildRosette("sealRosette", 22, 88, 28, "r-line");
+
+/* ---------- money helpers ---------- */
+function parseMoney(s){ var n = parseFloat(String(s).replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; }
+function fmtMoney(n){ return "$" + n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtPlain(n){ return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+document.querySelectorAll(".js-money").forEach(function(inp){
+  inp.addEventListener("blur",function(){ inp.value = fmtPlain(parseMoney(inp.value)); });
+});
+
+/* ---------- feed ---------- */
+var feedList = document.getElementById("feedList");
+function feedEntry(color, html){
+  var li = document.createElement("li");
+  li.className = "fresh";
+  li.innerHTML = '<span class="f-time">just now</span><span class="f-ico" style="background:'+color+'"></span><span class="f-body">'+html+'</span>';
+  feedList.insertBefore(li, feedList.firstChild);
+}
+
+/* ---------- email validation demo ---------- */
+var emailField = document.getElementById("emailField");
+var emailInput = document.getElementById("f-email");
+emailInput.addEventListener("blur", function(){
+  var ok = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(emailInput.value);
+  emailField.classList.toggle("error", !ok);
+  document.getElementById("emailErr").style.display = ok ? "none" : "flex";
+});
+
+/* ---------- chips markup helper ---------- */
+var CHIP = {
+  settled:'<span class="chip chip-settled"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.5 5 9l5-6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>settled</span>',
+  needs:'<span class="chip chip-needs"><svg viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="4.4" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M6 3.6v2.8l1.8 1.2" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>needs-my-review</span>',
+  awaiting:'<span class="chip chip-awaiting"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 6h7M6 3l3 3-3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>awaiting-their-review</span>',
+  rejected:'<span class="chip chip-rejected"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M9.5 6h-7M5 3 2 6l3 3" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>rejected-back</span>'
+};
+
+/* ---------- field-review row ---------- */
+var rr = document.getElementById("reviewRow");
+var rrChip = document.getElementById("rrChip");
+var rrActions = document.getElementById("rrActions");
+var rrEditZone = document.getElementById("rrEditZone");
+var rrOutcome = document.getElementById("rrOutcome");
+function rrSet(state, chipHtml, outcomeHtml){
+  rr.classList.remove("is-settled","is-rejected","is-awaiting");
+  if(state) rr.classList.add(state);
+  rrChip.outerHTML = chipHtml.replace('class="chip','id="rrChip" class="chip');
+  rrChip = document.getElementById("rrChip");
+  rrActions.hidden = true; rrEditZone.hidden = true;
+  rrOutcome.hidden = false; rrOutcome.innerHTML = outcomeHtml;
+}
+document.getElementById("rrApprove").addEventListener("click", function(){
+  rrSet("is-settled", CHIP.settled, "✓ Approved — <b>net_payment_days</b> is now 14. The clause re-inks itself across the contract.");
+  feedEntry("var(--settled)","<b>You</b> approved <span class='fname'>net_payment_days</span> at <b>14 days</b>");
+});
+document.getElementById("rrReject").addEventListener("click", function(){
+  rrSet("is-rejected", CHIP.rejected, "↩ Sent back to Jordan with your note — a counter-offer, not a slammed door.");
+  feedEntry("var(--counter)","<b>You</b> sent <span class='fname'>net_payment_days</span> back to Jordan for another look");
+});
+document.getElementById("rrEdit").addEventListener("click", function(){
+  rrActions.hidden = true; rrEditZone.hidden = false;
+  document.getElementById("rrCounter").focus();
+});
+document.getElementById("rrCancelEdit").addEventListener("click", function(){
+  rrEditZone.hidden = true; rrActions.hidden = false;
+});
+document.getElementById("rrSendCounter").addEventListener("click", function(){
+  var v = document.getElementById("rrCounter").value || "21";
+  rrSet("is-awaiting", CHIP.awaiting, "⟶ Countered at <b>"+v+" days</b> — waiting on Jordan&rsquo;s review.");
+  feedEntry("var(--awaiting)","<b>You</b> countered <span class='fname'>net_payment_days</span> at <b>"+v+" days</b>");
+});
+document.getElementById("rrReset").addEventListener("click", function(){
+  rr.classList.remove("is-settled","is-rejected","is-awaiting");
+  rrChip.outerHTML = CHIP.needs.replace('class="chip','id="rrChip" class="chip');
+  rrChip = document.getElementById("rrChip");
+  rrOutcome.hidden = true; rrEditZone.hidden = true; rrActions.hidden = false;
+});
+
+/* ---------- credential reveal ---------- */
+var credSecret = document.getElementById("credSecret");
+var credReveal = document.getElementById("credReveal");
+var credCopy = document.getElementById("credCopy");
+var credSeal = document.getElementById("credSeal");
+var SECRET = "RUIZ-9Q4V-XKM2-77TB";
+credReveal.addEventListener("click", function(){
+  credSecret.textContent = SECRET;
+  credSecret.classList.remove("masked");
+  credReveal.disabled = true; credCopy.disabled = false; credSeal.disabled = false;
+});
+credCopy.addEventListener("click", function(){
+  if(navigator.clipboard){ navigator.clipboard.writeText(SECRET); }
+  credCopy.textContent = "Copied ✓";
+  setTimeout(function(){ credCopy.textContent = "Copy"; }, 1600);
+});
+credSeal.addEventListener("click", function(){
+  document.getElementById("credActions").hidden = true;
+  credSecret.outerHTML = '<p class="cred-sealed">◈ Credential sealed. It cannot be shown again — Jordan changes it at first sign-in.</p>';
+  feedEntry("var(--ink)","<b>You</b> issued and sealed a one-time credential for <b>Jordan Ruiz</b>");
+});
+
+/* ---------- contract outline ---------- */
+var outline = [
+  {id:1, level:1, title:"Services and Compensation"},
+  {id:2, level:2, title:"Scope of Work"},
+  {id:3, level:2, title:"Deliverables"},
+  {id:4, level:1, title:"Payment Terms"},
+  {id:5, level:2, title:"Late Fee and Remedies"}
+];
+var nextId = 6;
+var outlineList = document.getElementById("outlineList");
+var dragIdx = null;
+function renderOutline(){
+  outlineList.innerHTML = "";
+  var sec = 0, sub = 0;
+  outline.forEach(function(item, idx){
+    if(item.level===1){ sec++; sub = 0; } else { sub++; }
+    var num = item.level===1 ? sec+"." : sec+"."+sub;
+    var li = document.createElement("li");
+    li.className = "outline-item" + (item.level===2 ? " lvl2" : "");
+    li.draggable = true;
+    li.dataset.idx = idx;
+    li.innerHTML =
+      '<button class="drag-handle" aria-label="Drag to reorder &ldquo;'+item.title+'&rdquo;" title="Drag to reorder">⠿</button>'+
+      '<span class="o-num">'+num+'</span>'+
+      '<span class="o-title">'+item.title+'</span>'+
+      '<span class="o-ctl">'+
+        '<button data-act="up" data-idx="'+idx+'" aria-label="Move '+item.title+' up">▲</button>'+
+        '<button data-act="down" data-idx="'+idx+'" aria-label="Move '+item.title+' down">▼</button>'+
+      '</span>';
+    li.addEventListener("dragstart", function(e){ dragIdx = idx; li.classList.add("dragging"); e.dataTransfer.effectAllowed="move"; });
+    li.addEventListener("dragend", function(){ li.classList.remove("dragging"); document.querySelectorAll(".outline-item.dragover").forEach(function(n){n.classList.remove("dragover");}); });
+    li.addEventListener("dragover", function(e){ e.preventDefault(); li.classList.add("dragover"); });
+    li.addEventListener("dragleave", function(){ li.classList.remove("dragover"); });
+    li.addEventListener("drop", function(e){
+      e.preventDefault();
+      if(dragIdx===null || dragIdx===idx) return;
+      var moved = outline.splice(dragIdx,1)[0];
+      outline.splice(idx,0,moved);
+      if(outline[0].level===2){ /* a clause can never lead the contract — undo */
+        outline.splice(idx,1); outline.splice(dragIdx,0,moved);
+      }
+      dragIdx = null; renderOutline();
+    });
+    outlineList.appendChild(li);
+    var zone = document.createElement("button");
+    zone.className = "insert-zone"; zone.type = "button";
+    zone.setAttribute("aria-label","Insert a clause after "+num+" "+item.title);
+    zone.addEventListener("click", function(){
+      outline.splice(idx+1, 0, {id:nextId++, level:2, title:"New clause — untitled"});
+      renderOutline();
+      feedEntry("var(--accent)","<b>You</b> inserted a clause after <b>"+num+" "+item.title+"</b>");
+    });
+    outlineList.appendChild(zone);
+  });
+}
+outlineList.addEventListener("click", function(e){
+  var btn = e.target.closest("button[data-act]");
+  if(!btn) return;
+  var idx = parseInt(btn.dataset.idx,10);
+  var to = btn.dataset.act==="up" ? idx-1 : idx+1;
+  if(to<0 || to>=outline.length) return;
+  var moved = outline.splice(idx,1)[0];
+  outline.splice(to,0,moved);
+  if(outline[0].level===2){ /* a clause can never lead the contract — undo */
+    outline.splice(to,1); outline.splice(idx,0,moved);
+  }
+  renderOutline();
+});
+renderOutline();
+
+/* ---------- values modal ---------- */
+var valuesModal = document.getElementById("valuesModal");
+document.getElementById("openValues").addEventListener("click", function(){ valuesModal.showModal(); });
+document.getElementById("closeValues").addEventListener("click", function(){ valuesModal.close(); });
+document.getElementById("closeValues2").addEventListener("click", function(){ valuesModal.close(); });
+valuesModal.addEventListener("click", function(e){ if(e.target===valuesModal) valuesModal.close(); });
+
+/* ---------- payment schedule + meter + seal ---------- */
+var TOTAL = 4800, DISCOUNT = 240;
+var payInputs = ["payBooking","payM1","payM2"].map(function(id){ return document.getElementById(id); });
+var discountToggle = document.getElementById("discountToggle");
+var meter = document.getElementById("meter");
+var meterFill = document.getElementById("meterFill");
+var deltaFlag = document.getElementById("deltaFlag");
+var balancedStamp = document.getElementById("balancedStamp");
+var sealHolder = document.getElementById("sealHolder");
+var sealAmt = document.getElementById("sealAmt");
+var sealReadout = document.getElementById("sealReadout");
+var savedVals = null;
+
+function recalc(){
+  var scheduled = payInputs.reduce(function(s,inp){ return s + parseMoney(inp.value); }, 0);
+  var net = TOTAL - (discountToggle.checked ? DISCOUNT : 0);
+  var delta = Math.round((scheduled - net)*100)/100;
+  var ratio = net>0 ? scheduled/net : 0;
+  var balanced = Math.abs(delta) < 0.005;
+
+  document.getElementById("discountAmt").textContent = discountToggle.checked ? "−"+fmtMoney(DISCOUNT).slice(0) : "$0.00";
+  document.getElementById("netOwed").textContent = fmtMoney(net);
+  document.getElementById("netOwed2").textContent = fmtMoney(net);
+  document.getElementById("schedAmt").textContent = fmtMoney(scheduled);
+
+  meterFill.style.width = Math.min(ratio,1)*100 + "%";
+  meter.classList.toggle("balanced", balanced);
+  meter.classList.toggle("over", delta > 0.005);
+
+  if(balanced){
+    deltaFlag.className = "delta-flag ok";
+    deltaFlag.textContent = "Δ $0.00 — schedule equals net owed";
+  } else if(delta > 0){
+    deltaFlag.className = "delta-flag over";
+    deltaFlag.textContent = "Δ +"+fmtMoney(delta)+" over-scheduled — trim a milestone";
+  } else {
+    deltaFlag.className = "delta-flag short";
+    deltaFlag.textContent = "Δ −"+fmtMoney(-delta)+" still unscheduled";
+  }
+  balancedStamp.classList.toggle("on", balanced);
+  balancedStamp.classList.toggle("off", !balanced);
+
+  /* rosette */
+  var prog = Math.max(0, Math.min(ratio, 1));
+  sealLines.forEach(function(line, i){
+    var offset = 100 - prog*100;
+    line.style.strokeDashoffset = offset;
+    line.style.strokeDasharray = "100";
+    if(reduceMotion.matches){ line.style.transition = "none"; }
+    line.style.stroke = balanced ? "var(--settled)" : (delta>0.005 ? "var(--review)" : "var(--accent-deep)");
+  });
+  sealHolder.classList.toggle("balanced", balanced);
+  sealAmt.textContent = fmtMoney(scheduled);
+  sealReadout.innerHTML = "scheduled <b>"+fmtMoney(scheduled)+"</b> · net owed <b>"+fmtMoney(net)+"</b> · " +
+    (balanced ? "<b style='color:var(--settled)'>SEAL COMPLETE</b>" : (delta>0 ? "<b style='color:var(--review)'>+"+fmtMoney(delta)+" over</b>" : "<b style='color:var(--accent-deep)'>"+fmtMoney(-delta)+" short</b>"));
+}
+payInputs.forEach(function(inp){
+  inp.addEventListener("input", recalc);
+  inp.addEventListener("blur", function(){ inp.value = fmtPlain(parseMoney(inp.value)); recalc(); });
+});
+discountToggle.addEventListener("change", function(){
+  recalc();
+  feedEntry("var(--accent)","<b>You</b> "+(discountToggle.checked?"applied":"removed")+" the goodwill discount (−$240.00)");
+});
+document.getElementById("sealFix").addEventListener("click", function(){
+  savedVals = payInputs.map(function(i){ return i.value; }).concat([discountToggle.checked]);
+  var net = TOTAL - (discountToggle.checked ? DISCOUNT : 0);
+  var booking = parseMoney(payInputs[0].value);
+  var m1 = parseMoney(payInputs[1].value);
+  var rem = Math.max(0, net - booking - m1);
+  payInputs[2].value = fmtPlain(rem);
+  recalc();
+  feedEntry("var(--settled)","<b>You</b> squared the schedule — <b>Website launch</b> set to "+fmtMoney(rem)+" · schedule balanced");
+});
+document.getElementById("sealUnfix").addEventListener("click", function(){
+  payInputs[0].value = "1,200.00"; payInputs[1].value = "1,800.00"; payInputs[2].value = "1,800.00";
+  discountToggle.checked = true;
+  recalc();
+});
+recalc();
+
+/* ---------- address autocomplete ---------- */
+var ADDRESSES = [
+  {label:"214 Fairmount Ave", sub:"Philadelphia, PA 19123 · US", line1:"214 Fairmount Ave", city:"Philadelphia", state:"PA", postal:"19123", country:"United States"},
+  {label:"2140 Fairhill St", sub:"Philadelphia, PA 19133 · US", line1:"2140 Fairhill St", city:"Philadelphia", state:"PA", postal:"19133", country:"United States"},
+  {label:"214 W Girard Ave, Suite 3", sub:"Philadelphia, PA 19123 · US", line1:"214 W Girard Ave, Suite 3", city:"Philadelphia", state:"PA", postal:"19123", country:"United States"}
+];
+var addrSearch = document.getElementById("addrSearch");
+var addrList = document.getElementById("addrList");
+var addrFields = document.getElementById("addrFields");
+function hideAddr(){ addrList.hidden = true; addrSearch.setAttribute("aria-expanded","false"); }
+addrSearch.addEventListener("input", function(){
+  var q = addrSearch.value.trim().toLowerCase();
+  if(q.length < 2){ hideAddr(); return; }
+  var hits = ADDRESSES.filter(function(a){ return (a.label+" "+a.sub).toLowerCase().indexOf(q) > -1; });
+  if(!hits.length){ hideAddr(); return; }
+  addrList.innerHTML = "";
+  hits.forEach(function(a){
+    var li = document.createElement("li");
+    var b = document.createElement("button");
+    b.type = "button";
+    b.innerHTML = a.label + " — " + a.sub + '<span class="src">verified · postal registry</span>';
+    b.addEventListener("click", function(){
+      document.getElementById("a-line1").value = a.line1;
+      document.getElementById("a-city").value = a.city;
+      document.getElementById("a-state").value = a.state;
+      document.getElementById("a-postal").value = a.postal;
+      document.getElementById("a-country").value = a.country;
+      addrFields.hidden = false;
+      addrSearch.value = a.label + ", " + a.sub.split(" · ")[0];
+      hideAddr();
+    });
+    li.appendChild(b); addrList.appendChild(li);
+  });
+  addrList.hidden = false;
+  addrSearch.setAttribute("aria-expanded","true");
+});
+document.addEventListener("click", function(e){
+  if(!e.target.closest(".addr-wrap")) hideAddr();
+});
+addrSearch.addEventListener("keydown", function(e){ if(e.key==="Escape") hideAddr(); });
+})();
+</script>
+</body>
+</html>

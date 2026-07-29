@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Contract-Payments — Component Sheet — Security-Print Modernism</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..600&family=Public+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================================
+   SECURITY-PRINT MODERNISM
+   Base vibe: warm-paper restrained fintech (Mint credibility principles)
+   The one classic element: guilloche engraving — banknote/certificate
+   lathe-work, applied as hairline detail, never as costume.
+   ============================================================ */
+:root{
+  --paper:#f7f4ec;          /* background — warm banknote paper   */
+  --surface:#fffdf8;        /* raised sheet                        */
+  --surface-2:#f1ecdf;      /* recessed well                       */
+  --ink:#1f2422;            /* engraving ink                       */
+  --muted:#6e6a5e;          /* secondary ink                       */
+  --hairline:#d9d3c3;       /* engraved rule                       */
+  --hairline-strong:#b9b2a0;
+  --accent:#2a4680;         /* ENGRAVER BLUE — the one structural accent */
+  --accent-soft:#e6ebf5;
+  --settled:#2f6b4f;        /* semantic: settled / positive        */
+  --settled-soft:#e3ede6;
+  --review:#8a5414;         /* semantic: needs attention (amber ink) */
+  --review-soft:#f4e9d7;
+  --counter:#9c4531;        /* semantic: counter-offer (terracotta, NOT alarm) */
+  --counter-soft:#f3e2dc;
+  --danger:#8e2f2f;         /* destructive only                    */
+  --danger-soft:#f2dedd;
+  --radius:5px;
+  --shadow-1:0 1px 2px rgba(31,36,34,.07);
+  --shadow-2:0 1px 2px rgba(31,36,34,.06), 0 10px 28px rgba(31,36,34,.07);
+  --ease-weight:cubic-bezier(.22,1,.36,1); /* weight, not bounce */
+  --font-display:"Fraunces",Georgia,serif;
+  --font-body:"Public Sans",-apple-system,"Segoe UI",sans-serif;
+  --font-mono:"IBM Plex Mono","SF Mono",Menlo,monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  font-family:var(--font-body);
+  background:var(--paper);
+  color:var(--ink);
+  font-size:16px;line-height:1.55;
+  -webkit-font-smoothing:antialiased;
+}
+/* paper grain — printed-stock texture, barely there */
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:9999;opacity:.05;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+::selection{background:var(--accent);color:var(--paper)}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus{outline:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:3px}
+
+/* ---------- layout ---------- */
+.sheet{max-width:1080px;margin:0 auto;padding:0 28px 120px}
+section.block{padding:56px 0 8px;border-top:1px solid var(--hairline);}
+section.block:first-of-type{border-top:none}
+.block-kicker{
+  font-family:var(--font-mono);font-size:11px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:6px;
+}
+.block-title{font-family:var(--font-display);font-weight:600;font-size:30px;letter-spacing:-.01em;margin-bottom:4px}
+.block-note{color:var(--muted);font-size:14.5px;max-width:640px;margin-bottom:28px}
+.row{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-bottom:18px}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+@media(max-width:820px){.grid-2,.grid-3{grid-template-columns:1fr}}
+.card{
+  background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);
+  box-shadow:var(--shadow-1);padding:22px;
+}
+.card.raised{box-shadow:var(--shadow-2)}
+.microlabel{
+  font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.14em;
+  text-transform:uppercase;color:var(--muted);display:block;margin-bottom:10px;
+}
+
+/* ---------- masthead ---------- */
+header.masthead{padding:64px 0 40px;position:relative}
+.mast-band{height:44px;border-top:1px solid var(--hairline-strong);border-bottom:1px solid var(--hairline-strong);margin:26px 0 22px;overflow:hidden}
+.mast-band svg{display:block;width:100%;height:100%}
+.mast-eyebrow{font-family:var(--font-mono);font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted)}
+.mast-eyebrow b{color:var(--accent);font-weight:600}
+h1.mast-title{font-family:var(--font-display);font-size:clamp(34px,5.5vw,56px);font-weight:600;letter-spacing:-.015em;line-height:1.06;margin:10px 0 6px}
+h1.mast-title em{font-style:italic;font-weight:500;color:var(--accent)}
+.mast-sub{color:var(--muted);font-size:15.5px;max-width:680px}
+.angle-tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.angle-tag{
+  font-family:var(--font-mono);font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;
+  border:1px solid var(--hairline-strong);border-radius:999px;padding:5px 12px;color:var(--muted);background:var(--surface)
+}
+.angle-tag.hot{border-color:var(--accent);color:var(--accent)}
+
+/* ---------- 1 · foundation ---------- */
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.swatch{border:1px solid var(--hairline);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.swatch .chip-color{height:64px;border-bottom:1px solid var(--hairline)}
+.swatch .meta{padding:9px 11px}
+.swatch .meta b{display:block;font-size:12.5px;font-weight:600}
+.swatch .meta code{font-family:var(--font-mono);font-size:11px;color:var(--muted)}
+.type-scale .spec{display:flex;align-items:baseline;gap:18px;padding:13px 0;border-bottom:1px solid var(--hairline)}
+.type-scale .spec:last-child{border-bottom:none}
+.type-scale .spec .tag{font-family:var(--font-mono);font-size:10.5px;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;min-width:150px}
+.t-display{font-family:var(--font-display);font-size:40px;font-weight:600;letter-spacing:-.015em;line-height:1.1}
+.t-h2{font-family:var(--font-display);font-size:26px;font-weight:600}
+.t-h3{font-family:var(--font-body);font-size:17px;font-weight:700}
+.t-body{font-size:16px}
+.t-small{font-size:13px;color:var(--muted)}
+.t-money{font-family:var(--font-mono);font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.t-id{font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+
+/* ---------- 2 · buttons ---------- */
+.btn{
+  display:inline-flex;align-items:center;gap:8px;
+  font-weight:600;font-size:14px;padding:9px 18px;border-radius:var(--radius);
+  border:1px solid transparent;cursor:pointer;background:none;
+  transition:background-color .18s var(--ease-weight),color .18s var(--ease-weight),
+             border-color .18s var(--ease-weight),box-shadow .18s var(--ease-weight),
+             transform .12s var(--ease-weight);
+}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--ink);color:var(--paper);box-shadow:var(--shadow-1)}
+.btn-primary:hover{background:#33403a;box-shadow:var(--shadow-2)}
+.btn-secondary{border-color:var(--hairline-strong);background:var(--surface)}
+.btn-secondary:hover{border-color:var(--ink);background:var(--paper)}
+.btn-danger{border-color:var(--danger);color:var(--danger);background:transparent}
+.btn-danger:hover{background:var(--danger);color:var(--paper)}
+.btn-ghost{color:var(--accent);padding-left:8px;padding-right:8px}
+.btn-ghost:hover{text-decoration:underline;text-underline-offset:3px;background:var(--accent-soft)}
+.btn[disabled]{opacity:.42;cursor:not-allowed;pointer-events:none}
+.btn.small{font-size:12.5px;padding:6px 12px}
+
+/* ---------- 3 · status badges ---------- */
+.badge{
+  display:inline-flex;align-items:center;gap:7px;
+  font-family:var(--font-mono);font-size:11px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;
+  padding:4px 11px;border-radius:999px;border:1px solid;white-space:nowrap;
+}
+.badge .dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex:none}
+.badge .dot.hollow{background:transparent;border:1.4px solid currentColor}
+/* ink fills as commitment increases */
+.badge-draft{color:var(--muted);border-color:var(--hairline-strong);border-style:dashed;background:transparent}
+.badge-negotiating{color:var(--accent);border-color:var(--accent);background:transparent}
+.badge-agreed{color:var(--accent);border-color:var(--accent);background:var(--accent-soft)}
+.badge-signing{color:var(--review);border-color:var(--review);background:var(--review-soft)}
+.badge-signed{color:var(--settled);border-color:var(--settled);background:transparent}
+.badge-active{color:var(--settled);border-color:var(--settled);background:var(--settled-soft)}
+.badge-complete{color:var(--paper);border-color:var(--ink);background:var(--ink)}
+.badge-cancelled{color:var(--muted);border-color:var(--hairline-strong);background:var(--surface-2);text-decoration:line-through;text-decoration-thickness:1px}
+
+/* ---------- 4 · review chips ---------- */
+.chip{
+  display:inline-flex;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:500;letter-spacing:.09em;text-transform:uppercase;
+  padding:3px 10px;border-radius:4px;border:1px solid;
+}
+.chip svg{width:10px;height:10px;flex:none}
+.chip-settled{color:var(--settled);border-color:var(--settled);background:var(--settled-soft)}
+.chip-needs{color:var(--review);border-color:var(--review);background:var(--review-soft)}
+.chip-needs .pulse{width:6px;height:6px;border-radius:50%;background:currentColor;animation:chip-pulse 2s var(--ease-weight) infinite}
+@keyframes chip-pulse{0%,100%{opacity:1}50%{opacity:.35}}
+.chip-awaiting{color:var(--accent);border-color:var(--accent);background:transparent}
+.chip-awaiting .hollow{width:6px;height:6px;border-radius:50%;border:1.4px solid currentColor}
+.chip-rejected{color:var(--counter);border-color:var(--counter);background:var(--counter-soft)}
+.chip-admin{color:var(--muted);border-color:var(--hairline-strong);background:var(--surface-2)}
+.chip-readonly{color:var(--muted);border-color:var(--hairline-strong);border-style:dashed;background:transparent}
+
+/* ---------- 5 · inputs ---------- */
+.field{margin-bottom:18px}
+.field label{display:flex;align-items:baseline;gap:8px;font-size:13px;font-weight:600;margin-bottom:6px}
+.field label code{font-family:var(--font-mono);font-weight:400;font-size:11px;color:var(--muted)}
+.req{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+.opt{font-family:var(--font-mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.input,textarea.input,select.input{
+  width:100%;background:var(--surface);border:1px solid var(--hairline-strong);
+  border-radius:var(--radius);padding:9px 12px;font-size:14.5px;
+  transition:border-color .15s var(--ease-weight),box-shadow .15s var(--ease-weight);
+}
+.input:hover{border-color:var(--muted)}
+.input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(42,70,128,.14);outline:none}
+.input:focus-visible{outline:none}
+textarea.input{resize:vertical;min-height:88px;font-family:var(--font-body)}
+.input[readonly]{background:var(--surface-2);color:var(--muted);border-style:dashed;cursor:default}
+.money-wrap{position:relative}
+.money-wrap .cur{position:absolute;left:12px;top:50%;transform:translateY(-50%);font-family:var(--font-mono);font-size:13px;color:var(--muted)}
+.money-wrap .input{padding-left:30px;font-family:var(--font-mono);font-variant-numeric:tabular-nums;text-align:right}
+.field.error .input{border-color:var(--counter);box-shadow:0 0 0 3px rgba(156,69,49,.12)}
+.field .err-msg{display:flex;gap:6px;align-items:center;color:var(--counter);font-size:12.5px;margin-top:6px}
+.field .help{color:var(--muted);font-size:12px;margin-top:5px}
+
+/* ---------- 6 · field-review row ---------- */
+.review-row{border:1px solid var(--hairline);border-left:3px solid var(--review);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-1);overflow:hidden;transition:border-color .3s var(--ease-weight)}
+.review-row.is-settled{border-left-color:var(--settled)}
+.review-row.is-rejected{border-left-color:var(--counter)}
+.review-head{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:13px 18px;border-bottom:1px solid var(--hairline)}
+.review-head .fname{font-family:var(--font-mono);font-size:13px;font-weight:600}
+.review-head .fby{font-size:12.5px;color:var(--muted);margin-left:auto}
+.review-diff{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;padding:16px 18px}
+@media(max-width:640px){.review-diff{grid-template-columns:1fr;gap:8px}}
+.diff-cell{border:1px solid var(--hairline);border-radius:4px;padding:10px 13px;background:var(--paper)}
+.diff-cell .cap{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:3px}
+.diff-cell .val{font-family:var(--font-mono);font-size:15px;font-variant-numeric:tabular-nums}
+.diff-cell.old .val{color:var(--muted);text-decoration:line-through;text-decoration-thickness:1px;text-decoration-color:var(--counter)}
+.diff-cell.new{border-color:var(--accent);background:var(--accent-soft)}
+.diff-arrow{font-family:var(--font-mono);color:var(--accent);font-size:15px}
+.review-reason{padding:0 18px 14px}
+.review-reason .cap{font-family:var(--font-mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:4px}
+.review-reason p{font-size:14px;font-style:italic;font-family:var(--font-display);font-weight:400;color:var(--ink)}
+.review-actions{display:flex;gap:10px;padding:13px 18px;border-top:1px solid var(--hairline);background:var(--paper)}
+.review-outcome{padding:13px 18px;border-top:1px solid var(--hairline);font-size:13.5px;display:none;align-items:center;gap:8px}
+.review-row.is-settled .review-outcome.ok{display:flex;color:var(--settled)}
+.review-row.is-rejected .review-outcome.no{display:flex;color:var(--counter)}
+.review-row.decided .review-actions{display:none}
+
+/* ---------- 7 · roster ---------- */
+.roster .client-row{display:flex;align-items:center;gap:16px;padding:16px 20px;border-bottom:1px solid var(--hairline);transition:background .15s var(--ease-weight);cursor:pointer}
+.roster .client-row:hover,.roster .client-row:focus-visible{background:var(--paper)}
+.avatar{width:40px;height:40px;border-radius:50%;background:var(--accent-soft);color:var(--accent);display:flex;align-items:center;justify-content:center;font-family:var(--font-display);font-weight:600;font-size:15px;border:1px solid var(--hairline-strong);flex:none}
+.client-row .who b{display:block;font-size:15px;font-weight:600}
+.client-row .who span{font-size:12.5px;color:var(--muted)}
+.client-row .count{margin-left:auto;font-family:var(--font-mono);font-size:12px;color:var(--muted)}
+.job-row{display:flex;align-items:center;gap:14px;padding:13px 20px 13px 56px;border-bottom:1px solid var(--hairline);background:var(--surface);transition:background .15s var(--ease-weight);cursor:pointer}
+.job-row:hover,.job-row:focus-visible{background:var(--paper)}
+.job-row .jname{font-size:14px;font-weight:500}
+.job-row .jtotal{margin-left:auto;font-family:var(--font-mono);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+@media(max-width:640px){.job-row{padding-left:20px;flex-wrap:wrap}.job-row .jtotal{margin-left:0}}
+
+/* ---------- 8 · credential reveal ---------- */
+.credential{position:relative;border:1px solid var(--hairline-strong);border-radius:var(--radius);background:var(--surface);box-shadow:var(--shadow-2);overflow:hidden}
+.credential::before{content:"";position:absolute;inset:7px;border:1px solid var(--hairline);border-radius:2px;pointer-events:none}
+.cred-band{height:34px;overflow:hidden;border-bottom:1px solid var(--hairline);opacity:.75}
+.cred-band svg{width:100%;height:100%;display:block}
+.cred-body{padding:22px 26px 24px;position:relative}
+.cred-rosette{position:absolute;right:20px;top:14px;width:74px;height:74px;opacity:.5;pointer-events:none}
+.cred-title{font-family:var(--font-display);font-size:19px;font-weight:600;margin-bottom:2px}
+.cred-sub{font-size:13px;color:var(--muted);margin-bottom:16px}
+.cred-secret{
+  display:flex;align-items:center;gap:12px;background:var(--paper);
+  border:1px dashed var(--hairline-strong);border-radius:4px;padding:13px 16px;margin-bottom:14px;
+}
+.cred-secret code{font-family:var(--font-mono);font-size:17px;font-weight:600;letter-spacing:.05em;transition:filter .4s var(--ease-weight)}
+.cred-secret.masked code{filter:blur(7px);user-select:none}
+.cred-warning{display:flex;gap:9px;align-items:flex-start;font-size:13px;color:var(--counter);background:var(--counter-soft);border:1px solid var(--counter);border-radius:4px;padding:10px 13px}
+.cred-warning b{font-weight:700}
+
+/* ---------- 9 · outline ---------- */
+.outline{list-style:none}
+.outline-row{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius);padding:11px 14px;box-shadow:var(--shadow-1);transition:box-shadow .18s var(--ease-weight),border-color .18s var(--ease-weight)}
+.outline-row:hover{border-color:var(--hairline-strong);box-shadow:var(--shadow-2)}
+.outline-row.lvl2{margin-left:34px;background:var(--paper)}
+.outline-row .grab{cursor:grab;color:var(--muted);font-size:15px;line-height:1;padding:4px;border-radius:3px;background:none;border:none;touch-action:none}
+.outline-row .grab:hover{color:var(--ink);background:var(--surface-2)}
+.outline-row .num{font-family:var(--font-mono);font-size:13px;font-weight:600;color:var(--accent);min-width:34px}
+.outline-row .name{font-weight:500;font-size:14.5px}
+.outline-row.lvl1 .name{font-family:var(--font-display);font-weight:600;font-size:16px}
+.outline-row.dragging{opacity:.45}
+.insert-slot{height:14px;position:relative;display:flex;align-items:center;justify-content:center}
+.insert-slot button{
+  position:absolute;opacity:0;transform:scale(.94);
+  font-family:var(--font-mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--accent);background:var(--surface);border:1px dashed var(--accent);border-radius:999px;
+  padding:2px 12px;cursor:pointer;transition:opacity .15s var(--ease-weight),transform .15s var(--ease-weight);
+}
+.insert-slot:hover button,.insert-slot button:focus-visible{opacity:1;transform:scale(1)}
+.insert-slot::before{content:"";position:absolute;left:34px;right:0;top:50%;border-top:1px dashed transparent;transition:border-color .15s var(--ease-weight)}
+.insert-slot:hover::before{border-color:var(--accent)}
+
+/* ---------- 10 · modal ---------- */
+dialog.values-modal{
+  border:1px solid var(--hairline-strong);border-radius:8px;box-shadow:0 24px 80px rgba(31,36,34,.28);
+  padding:0;max-width:620px;width:calc(100vw - 40px);background:var(--surface);color:var(--ink);
+}
+dialog.values-modal::backdrop{background:rgba(31,36,34,.44);backdrop-filter:blur(2px)}
+.vm-head{display:flex;align-items:center;gap:12px;padding:18px 24px;border-bottom:1px solid var(--hairline)}
+.vm-head h3{font-family:var(--font-display);font-size:20px;font-weight:600}
+.vm-head .x{margin-left:auto;background:none;border:1px solid var(--hairline-strong);border-radius:50%;width:30px;height:30px;cursor:pointer;font-size:14px;line-height:1;color:var(--muted)}
+.vm-head .x:hover{color:var(--ink);border-color:var(--ink)}
+.vm-body{padding:8px 24px}
+.vm-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(110px,150px) auto;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--hairline)}
+.vm-row:last-child{border-bottom:none}
+.vm-row .vlabel{font-size:13.5px;font-weight:600}
+.vm-row .vlabel code{display:block;font-family:var(--font-mono);font-weight:400;font-size:10.5px;color:var(--muted)}
+.vm-row .input{padding:7px 10px;font-size:13.5px}
+.vm-foot{display:flex;gap:10px;justify-content:flex-end;padding:16px 24px;border-top:1px solid var(--hairline);background:var(--paper);border-radius:0 0 8px 8px}
+@media(max-width:560px){.vm-row{grid-template-columns:1fr;gap:6px}}
+
+/* ---------- 11 · money ---------- */
+.pay-row{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--hairline)}
+.pay-row .ptype{font-family:var(--font-mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);border-radius:3px;padding:2px 7px;flex:none}
+.pay-row .ptype.milestone{color:var(--muted);border-color:var(--hairline-strong)}
+.pay-row .pname{font-size:14px;font-weight:500}
+.pay-row .pamount{margin-left:auto;width:130px}
+.pay-row .pamount .input{padding:6px 10px 6px 26px;font-size:14px}
+.meter-wrap{padding:20px 18px 18px}
+.meter-labels{display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:11px;color:var(--muted);margin-bottom:8px}
+.meter-labels b{color:var(--ink);font-weight:600}
+.meter{position:relative;height:34px;border:1px solid var(--hairline-strong);border-radius:4px;background:var(--paper);overflow:hidden}
+.meter .ticks{position:absolute;inset:0;display:flex;pointer-events:none}
+.meter .ticks i{flex:1;border-right:1px solid var(--hairline)}
+.meter .ticks i:last-child{border-right:none}
+.meter .fill{position:absolute;top:0;bottom:0;left:0;width:0%;background:repeating-linear-gradient(-55deg,var(--accent),var(--accent) 1.5px,rgba(42,70,128,.22) 1.5px,rgba(42,70,128,.22) 5px);transition:width .5s var(--ease-weight),background-color .5s var(--ease-weight)}
+.meter.balanced .fill{background:repeating-linear-gradient(-55deg,var(--settled),var(--settled) 1.5px,rgba(47,107,79,.22) 1.5px,rgba(47,107,79,.22) 5px)}
+.meter.over .fill{background:repeating-linear-gradient(-55deg,var(--counter),var(--counter) 1.5px,rgba(156,69,49,.22) 1.5px,rgba(156,69,49,.22) 5px)}
+.meter-delta{display:flex;align-items:center;gap:12px;margin-top:12px;font-family:var(--font-mono);font-size:13px}
+.meter-delta .delta-val{font-weight:600;font-variant-numeric:tabular-nums}
+.balanced-flag{
+  display:none;align-items:center;gap:6px;
+  font-family:var(--font-mono);font-size:10.5px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;
+  color:var(--settled);border:1.5px solid var(--settled);border-radius:3px;padding:3px 10px;
+  transform:rotate(-2deg);
+}
+.meter-wrap.is-balanced .balanced-flag{display:inline-flex;animation:stamp-in .35s var(--ease-weight)}
+@keyframes stamp-in{0%{transform:rotate(-2deg) scale(1.25);opacity:0}100%{transform:rotate(-2deg) scale(1);opacity:1}}
+.discount-line{display:flex;align-items:center;gap:9px;padding:11px 18px;border-bottom:1px solid var(--hairline);font-size:13.5px;color:var(--muted)}
+.discount-line input[type=checkbox]{accent-color:var(--accent);width:15px;height:15px}
+
+/* ---------- 12 · address ---------- */
+.addr-suggest{position:relative}
+.addr-list{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface);border:1px solid var(--hairline-strong);border-radius:var(--radius);box-shadow:var(--shadow-2);z-index:30;overflow:hidden;display:none}
+.addr-list.open{display:block}
+.addr-list button{display:block;width:100%;text-align:left;padding:10px 14px;background:none;border:none;border-bottom:1px solid var(--hairline);font-size:13.5px;cursor:pointer}
+.addr-list button:last-child{border-bottom:none}
+.addr-list button:hover,.addr-list button:focus-visible{background:var(--accent-soft)}
+.addr-list button small{display:block;color:var(--muted);font-size:11.5px}
+.addr-fields{display:none;grid-template-columns:2fr 1fr;gap:12px;margin-top:16px;padding-top:16px;border-top:1px dashed var(--hairline-strong)}
+.addr-fields.open{display:grid}
+.addr-fields .span2{grid-column:span 2}
+@media(max-width:560px){.addr-fields{grid-template-columns:1fr}.addr-fields .span2{grid-column:span 1}}
+
+/* ---------- 13 · feed ---------- */
+.feed{list-style:none}
+.feed li{display:flex;gap:14px;padding:13px 4px;border-bottom:1px solid var(--hairline);align-items:flex-start}
+.feed li.fresh{animation:feed-in .5s var(--ease-weight)}
+@keyframes feed-in{0%{opacity:0;transform:translateY(-6px)}100%{opacity:1;transform:none}}
+.feed .fico{width:28px;height:28px;border-radius:50%;border:1px solid var(--hairline-strong);display:flex;align-items:center;justify-content:center;flex:none;font-size:12px;background:var(--surface)}
+.feed .fico.change{color:var(--accent);border-color:var(--accent)}
+.feed .fico.approve{color:var(--settled);border-color:var(--settled)}
+.feed .fico.agree{color:var(--paper);background:var(--ink);border-color:var(--ink)}
+.feed .fbody{font-size:13.5px}
+.feed .fbody code{font-family:var(--font-mono);font-size:12px;background:var(--surface-2);border-radius:3px;padding:1px 5px}
+.feed .fbody .mono{font-family:var(--font-mono);font-size:12.5px;font-variant-numeric:tabular-nums}
+.feed .ftime{margin-left:auto;font-family:var(--font-mono);font-size:11px;color:var(--muted);white-space:nowrap;padding-top:2px}
+
+/* ---------- 14 · empty ---------- */
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:52px 24px}
+.empty .rosette-slot{width:96px;height:96px;opacity:.4;margin-bottom:16px}
+.empty h4{font-family:var(--font-display);font-size:21px;font-weight:600;margin-bottom:5px}
+.empty p{color:var(--muted);font-size:14px;max-width:340px;margin-bottom:20px}
+
+/* ---------- 15 · shell ---------- */
+.shell-demo{border:1px solid var(--hairline-strong);border-radius:8px;overflow:hidden;box-shadow:var(--shadow-2);display:grid;grid-template-columns:212px 1fr;min-height:380px;background:var(--surface)}
+.shell-nav{background:var(--ink);color:var(--paper);padding:20px 0;display:flex;flex-direction:column}
+.shell-brand{padding:0 20px 18px;border-bottom:1px solid rgba(247,244,236,.14);margin-bottom:12px}
+.shell-brand .wordmark{font-family:var(--font-display);font-size:17px;font-weight:600;letter-spacing:.01em}
+.shell-brand .domain{font-family:var(--font-mono);font-size:10px;color:rgba(247,244,236,.55);letter-spacing:.1em}
+.shell-nav a{display:flex;align-items:center;gap:11px;color:rgba(247,244,236,.72);text-decoration:none;font-size:13.5px;font-weight:500;padding:9px 20px;border-left:2px solid transparent;transition:color .15s var(--ease-weight),background .15s var(--ease-weight)}
+.shell-nav a:hover{color:var(--paper);background:rgba(247,244,236,.06)}
+.shell-nav a.active{color:var(--paper);border-left-color:var(--paper);background:rgba(247,244,236,.09)}
+.shell-nav .nav-band{margin-top:auto;height:30px;opacity:.28;overflow:hidden}
+.shell-main{display:flex;flex-direction:column}
+.shell-topbar{display:flex;align-items:center;gap:14px;padding:13px 22px;border-bottom:1px solid var(--hairline);background:var(--surface)}
+.shell-topbar .crumb{font-size:13px;color:var(--muted)}
+.shell-topbar .crumb b{color:var(--ink);font-weight:600}
+.shell-topbar .btn{margin-left:auto}
+.shell-content{padding:20px 22px;background:var(--paper);flex:1}
+@media(max-width:760px){.shell-demo{grid-template-columns:1fr}.shell-nav{flex-direction:row;align-items:center;padding:10px 12px;overflow-x:auto}.shell-brand{padding:0 12px 0 4px;border-bottom:none;margin:0}.shell-nav a{border-left:none;border-bottom:2px solid transparent;padding:8px 12px;white-space:nowrap}.shell-nav a.active{border-bottom-color:var(--paper)}.shell-nav .nav-band{display:none}}
+/* login */
+.login-stage{background:var(--surface-2);border:1px solid var(--hairline);border-radius:8px;padding:44px 20px;display:flex;justify-content:center}
+.login-card{width:100%;max-width:390px;background:var(--surface);border:1px solid var(--hairline-strong);border-radius:8px;box-shadow:var(--shadow-2);overflow:hidden}
+.login-band{height:38px;border-bottom:1px solid var(--hairline);overflow:hidden;opacity:.8}
+.login-band svg{width:100%;height:100%;display:block}
+.login-body{padding:28px 30px 30px}
+.login-body .wordmark{font-family:var(--font-display);font-size:22px;font-weight:600;text-align:center}
+.login-body .domain{font-family:var(--font-mono);font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);text-align:center;display:block;margin:2px 0 24px}
+
+/* ---------- 16 · seal ---------- */
+.seal-stage{display:grid;grid-template-columns:1fr 300px;gap:28px;align-items:center}
+@media(max-width:760px){.seal-stage{grid-template-columns:1fr}}
+.seal-doc{background:var(--surface);border:1px solid var(--hairline-strong);border-radius:var(--radius);box-shadow:var(--shadow-2);padding:26px 30px;position:relative}
+.seal-doc::before{content:"";position:absolute;inset:7px;border:1px solid var(--hairline);border-radius:2px;pointer-events:none}
+.seal-doc h4{font-family:var(--font-display);font-size:20px;font-weight:600}
+.seal-doc .parties{font-size:13px;color:var(--muted);margin:4px 0 16px}
+.seal-terms{font-family:var(--font-mono);font-size:12.5px;line-height:2;color:var(--ink);border-top:1px solid var(--hairline);padding-top:12px}
+.seal-terms b{font-variant-numeric:tabular-nums}
+.seal-slot{position:absolute;right:26px;bottom:22px;width:118px;height:118px}
+.seal-slot svg{width:100%;height:100%;overflow:visible}
+.seal-slot .seal-path{stroke:var(--accent);fill:none;stroke-width:.55;opacity:.9}
+.seal-slot text{font-family:var(--font-mono);font-weight:600;letter-spacing:.24em;fill:var(--accent);text-transform:uppercase}
+.seal-slot .seal-inner{opacity:0;transition:opacity .5s var(--ease-weight) .9s}
+.seal-slot.stamped .seal-inner{opacity:1}
+.drawable{stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset 1.3s var(--ease-weight)}
+.seal-slot.stamped .drawable{stroke-dashoffset:0}
+.seal-controls .microlabel{margin-bottom:14px}
+.seal-status{margin-top:14px;min-height:24px}
+
+@media(max-width:720px){
+  .sheet{padding:0 16px 80px}
+  .review-actions{flex-wrap:wrap}
+  .pay-row{flex-wrap:wrap}
+  .pay-row .pamount{margin-left:0}
+  .type-scale .spec{flex-direction:column;align-items:flex-start;gap:4px}
+  .type-scale .spec .tag{min-width:0}
+  .t-display{font-size:30px}
+  .t-h2{font-size:22px}
+  .cred-secret{flex-wrap:wrap}
+  .seal-terms{font-size:11px}
+  .review-head .fby{margin-left:0;width:100%}
+  .shell-topbar{flex-wrap:wrap}
+  .feed li{flex-wrap:wrap}
+  .feed .ftime{margin-left:42px}
+}
+
+/* ---------- reduced motion: motion actually reduces ---------- */
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition-duration:.001s!important}
+  .chip-needs .pulse{animation:none}
+  .drawable{transition:none;stroke-dashoffset:0}
+  .seal-slot .seal-inner{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<!-- ============ MASTHEAD ============ -->
+<header class="masthead">
+  <span class="mast-eyebrow">contract-payments · component sheet · round 1 · angle — <b>Security-Print Modernism</b></span>
+  <h1 class="mast-title">Security-Print <em>Modernism</em></h1>
+  <p class="mast-sub">A restrained 2026 fintech surface on warm banknote paper, with ONE strong classic element woven in as hairline detail: the guilloche — the engraver's lathe-work that has certified money and legal documents since the 1800s. It appears only where certification is the point: the login band, the credential certificate, the balance meter, the agreement seal.</p>
+  <div class="mast-band" aria-hidden="true"><svg class="js-band" viewBox="0 0 600 44" preserveAspectRatio="none"></svg></div>
+  <div class="angle-tags">
+    <span class="angle-tag hot">Classic element · guilloche engraving</span>
+    <span class="angle-tag">Trend base · heritage security-print revival (Plaid '25, G+D '26)</span>
+    <span class="angle-tag">Type · Fraunces / Public Sans / IBM Plex Mono</span>
+    <span class="angle-tag">Easing · weight, not bounce</span>
+  </div>
+</header>
+
+<!-- ============ 01 FOUNDATION ============ -->
+<section class="block" id="foundation">
+  <span class="block-kicker">01 · Foundation</span>
+  <h2 class="block-title">Paper, ink &amp; one engraver's accent</h2>
+  <p class="block-note">Warm paper stock, near-black engraving ink, and a single structural accent — Engraver Blue, the ink of bonds and certificates. Semantic colors are inks too: settled green, review amber, counter-offer terracotta. Terracotta, not red — a rejection is a counter, not an alarm.</p>
+
+  <span class="microlabel">Palette tokens</span>
+  <div class="swatches" style="margin-bottom:34px">
+    <div class="swatch"><div class="chip-color" style="background:var(--paper)"></div><div class="meta"><b>background</b><code>--paper · #f7f4ec</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--surface)"></div><div class="meta"><b>surface</b><code>--surface · #fffdf8</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--ink)"></div><div class="meta"><b>ink</b><code>--ink · #1f2422</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--muted)"></div><div class="meta"><b>muted</b><code>--muted · #6e6a5e</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--accent)"></div><div class="meta"><b>accent · engraver blue</b><code>--accent · #2a4680</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--settled)"></div><div class="meta"><b>settled</b><code>--settled · #2f6b4f</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--review)"></div><div class="meta"><b>review amber</b><code>--review · #8a5414</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--counter)"></div><div class="meta"><b>counter terracotta</b><code>--counter · #9c4531</code></div></div>
+    <div class="swatch"><div class="chip-color" style="background:var(--danger)"></div><div class="meta"><b>destructive</b><code>--danger · #8e2f2f</code></div></div>
+  </div>
+
+  <span class="microlabel">Type scale</span>
+  <div class="card type-scale">
+    <div class="spec"><span class="tag">display · fraunces 600</span><span class="t-display">Payment Terms</span></div>
+    <div class="spec"><span class="tag">heading · fraunces 600</span><span class="t-h2">1. Services and Compensation</span></div>
+    <div class="spec"><span class="tag">subhead · public sans 700</span><span class="t-h3">1.1 Scope of Work</span></div>
+    <div class="spec"><span class="tag">body · public sans 400</span><span class="t-body">Ruiz Creative LLC engages the Contractor for Brand Identity &amp; Web Refresh.</span></div>
+    <div class="spec"><span class="tag">small · public sans 400</span><span class="t-small">Awaiting Jordan Ruiz's review — last change 2 hours ago.</span></div>
+    <div class="spec"><span class="tag">money · plex mono 600</span><span class="t-money">$4,800.00</span></div>
+    <div class="spec"><span class="tag">instrument · plex mono</span><span class="t-id">job_8f3k2 · net_payment_days · rev 14</span></div>
+  </div>
+</section>
+
+<!-- ============ 02 ACTIONS & INPUTS ============ -->
+<section class="block" id="actions">
+  <span class="block-kicker">02 · Actions &amp; Inputs</span>
+  <h2 class="block-title">Buttons &amp; the seven field types</h2>
+  <p class="block-note">Ink-filled primary; hairline secondary; the destructive action stays outlined until you commit to it. Every control has a visible keyboard focus ring in Engraver Blue.</p>
+
+  <span class="microlabel">Buttons — live states (hover, focus, press them)</span>
+  <div class="row">
+    <button class="btn btn-primary">Send for review</button>
+    <button class="btn btn-secondary">Save draft</button>
+    <button class="btn btn-danger">Cancel job</button>
+    <button class="btn btn-ghost">View contract history</button>
+  </div>
+  <span class="microlabel">Disabled</span>
+  <div class="row" style="margin-bottom:36px">
+    <button class="btn btn-primary" disabled>Send for review</button>
+    <button class="btn btn-secondary" disabled>Save draft</button>
+    <button class="btn btn-danger" disabled>Cancel job</button>
+    <button class="btn btn-ghost" disabled>View contract history</button>
+  </div>
+
+  <span class="microlabel">Inputs — all seven field types · required vs optional · one validation error</span>
+  <div class="grid-2">
+    <div class="card">
+      <div class="field">
+        <label for="f-name">Client name <code>client_name</code> <span class="req">required</span></label>
+        <input class="input" id="f-name" type="text" value="Jordan Ruiz">
+      </div>
+      <div class="field">
+        <label for="f-scope">Project scope <code>project_scope</code> <span class="req">required</span></label>
+        <textarea class="input" id="f-scope">Full brand identity system and marketing site refresh for Ruiz Creative LLC: logotype, palette, type system, and a five-page site.</textarea>
+        <p class="help">Drag the corner to resize.</p>
+      </div>
+      <div class="field error">
+        <label for="f-email">Client email <code>client_email</code> <span class="req">required</span></label>
+        <input class="input" id="f-email" type="email" value="jordan@ruizcreative" aria-invalid="true" aria-describedby="f-email-err">
+        <p class="err-msg" id="f-email-err">⚠ Enter a full address — this inbox receives the signed contract.</p>
+      </div>
+      <div class="field">
+        <label for="f-tel">Phone <code>client_tel</code> <span class="opt">optional</span></label>
+        <input class="input" id="f-tel" type="tel" placeholder="(503) 555-0114">
+      </div>
+    </div>
+    <div class="card">
+      <div class="field">
+        <label for="f-date">Work start <code>work_start</code> <span class="req">required</span></label>
+        <input class="input" id="f-date" type="date" value="2026-08-17">
+      </div>
+      <div class="field">
+        <label for="f-money">Late fee <code>late_fee</code> <span class="opt">optional</span></label>
+        <div class="money-wrap"><span class="cur">$</span><input class="input js-money" id="f-money" type="text" inputmode="decimal" value="25.00" aria-label="Late fee in dollars"></div>
+        <p class="help">Formats as currency on blur — try typing 1250.</p>
+      </div>
+      <div class="field">
+        <label for="f-number">Net payment days <code>net_payment_days</code> <span class="req">required</span></label>
+        <input class="input" id="f-number" type="number" value="14" min="0" max="90" style="font-family:var(--font-mono)">
+      </div>
+      <div class="field">
+        <label for="f-ro">Client email — read-only projection <code>client_email</code></label>
+        <input class="input" id="f-ro" type="email" value="jordan@ruizcreative.com" readonly>
+        <p class="help">Verified at account creation; projected into every contract, never editable here.</p>
+      </div>
+    </div>
+  </div>
+
+  <span class="microlabel" style="margin-top:32px">Address autocomplete — one lookup, five structured fields beneath</span>
+  <div class="card" style="max-width:560px">
+    <div class="field" style="margin-bottom:0">
+      <label for="f-addr">Business address <code>client_address</code> <span class="req">required</span></label>
+      <div class="addr-suggest">
+        <input class="input" id="f-addr" type="text" placeholder="Start typing an address… (try “14”)" autocomplete="off" aria-expanded="false" role="combobox" aria-controls="addr-list">
+        <div class="addr-list" id="addr-list" role="listbox"></div>
+      </div>
+    </div>
+    <div class="addr-fields" id="addr-fields">
+      <div class="field span2" style="margin-bottom:0"><label for="a-line1">Street <code>line1</code></label><input class="input" id="a-line1" type="text"></div>
+      <div class="field" style="margin-bottom:0"><label for="a-city">City <code>city</code></label><input class="input" id="a-city" type="text"></div>
+      <div class="field" style="margin-bottom:0"><label for="a-state">State <code>state</code></label><input class="input" id="a-state" type="text"></div>
+      <div class="field" style="margin-bottom:0"><label for="a-postal">Postal code <code>postal</code></label><input class="input" id="a-postal" type="text"></div>
+      <div class="field" style="margin-bottom:0"><label for="a-country">Country <code>country</code></label><input class="input" id="a-country" type="text"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 STATUS LANGUAGE ============ -->
+<section class="block" id="status">
+  <span class="block-kicker">03 · Status Language</span>
+  <h2 class="block-title">Ink fills as commitment increases</h2>
+  <p class="block-note">One rule carries all eight job statuses: dashed is a sketch, outlined is in motion, tinted is mutual, solid ink is done. Nothing is hidden, and nothing needs a legend twice.</p>
+
+  <span class="microlabel">Job statuses — all 8</span>
+  <div class="row" style="margin-bottom:30px">
+    <span class="badge badge-draft"><span class="dot hollow"></span>draft</span>
+    <span class="badge badge-negotiating"><span class="dot hollow"></span>negotiating</span>
+    <span class="badge badge-agreed"><span class="dot"></span>agreed</span>
+    <span class="badge badge-signing"><span class="dot"></span>signing</span>
+    <span class="badge badge-signed"><span class="dot"></span>signed</span>
+    <span class="badge badge-active"><span class="dot"></span>active</span>
+    <span class="badge badge-complete"><span class="dot"></span>complete</span>
+    <span class="badge badge-cancelled"><span class="dot hollow"></span>cancelled</span>
+  </div>
+
+  <span class="microlabel">Field-review states — all 4, plus the two variants</span>
+  <div class="row">
+    <span class="chip chip-settled">✓ settled</span>
+    <span class="chip chip-needs"><span class="pulse"></span>needs-my-review</span>
+    <span class="chip chip-awaiting"><span class="hollow"></span>awaiting-their-review</span>
+    <span class="chip chip-rejected">↩ rejected-back</span>
+    <span class="chip chip-admin">🔒 admin-only</span>
+    <span class="chip chip-readonly">— read-only</span>
+  </div>
+</section>
+
+<!-- ============ 04 DASHBOARD PIECES ============ -->
+<section class="block" id="dashboard">
+  <span class="block-kicker">04 · Dashboard Pieces</span>
+  <h2 class="block-title">The roster, the certificate, the quiet start</h2>
+  <p class="block-note">The one-time credential moment is rendered as what it actually is: a certificate, issued once. It borrows the full guilloche treatment — the classic element at its strongest, because this is the highest-trust moment in the product.</p>
+
+  <div class="grid-2" style="margin-bottom:28px">
+    <div>
+      <span class="microlabel">Client roster / job list</span>
+      <div class="card roster" style="padding:0;overflow:hidden">
+        <div class="client-row" tabindex="0" role="button" aria-label="Open client Jordan Ruiz">
+          <span class="avatar">JR</span>
+          <span class="who"><b>Jordan Ruiz</b><span>Ruiz Creative LLC</span></span>
+          <span class="count">1 job</span>
+        </div>
+        <div class="job-row" tabindex="0" role="button" aria-label="Open job Brand Identity and Web Refresh">
+          <span class="jname">Brand Identity &amp; Web Refresh</span>
+          <span class="badge badge-negotiating"><span class="dot hollow"></span>negotiating</span>
+          <span class="jtotal">$4,800.00</span>
+        </div>
+        <div class="empty" style="padding:36px 20px">
+          <div class="rosette-slot js-rosette" aria-hidden="true" style="width:72px;height:72px"></div>
+          <h4>No clients yet.</h4>
+          <p>Create your first client to open a contract. Their console credentials are issued right here.</p>
+          <button class="btn btn-primary">＋ Add your first client</button>
+        </div>
+      </div>
+    </div>
+    <div>
+      <span class="microlabel">One-time credential reveal</span>
+      <div class="credential">
+        <div class="cred-band" aria-hidden="true"><svg class="js-band" viewBox="0 0 600 34" preserveAspectRatio="none"></svg></div>
+        <div class="cred-body">
+          <div class="cred-rosette js-rosette" aria-hidden="true"></div>
+          <h3 class="cred-title">Client credentials issued</h3>
+          <p class="cred-sub">Console access for <b>Jordan Ruiz</b> · <span class="t-id">client_7hp92</span></p>
+          <div class="cred-secret masked" id="cred-secret">
+            <code id="cred-code">TQ7-vivid-crane-84</code>
+            <button class="btn btn-secondary small" id="cred-reveal" style="margin-left:auto">Reveal once</button>
+            <button class="btn btn-ghost small" id="cred-copy" disabled>Copy</button>
+          </div>
+          <div class="cred-warning">
+            <span aria-hidden="true">✻</span>
+            <span><b>This password will not be shown again.</b> Deliver it to Jordan by hand — in person, by phone, or in a channel you trust. It is not emailed, and it cannot be recovered, only reset.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 CONTRACT EDITOR ============ -->
+<section class="block" id="editor">
+  <span class="block-kicker">05 · Contract Editor Pieces</span>
+  <h2 class="block-title">A living document, negotiated field by field</h2>
+  <p class="block-note">The field-review row is the product's most important component: old value, proposed value, the author's reasoning in their own words — set in the document voice, because a negotiation is prose, not a diff dump. Approve, edit, or send it back as a counter.</p>
+
+  <span class="microlabel">The field-review row — approve / edit / reject actually work</span>
+  <div class="review-row" id="review-demo" style="margin-bottom:34px">
+    <div class="review-head">
+      <span class="fname">net_payment_days</span>
+      <span class="chip chip-needs" id="review-chip"><span class="pulse"></span>needs-my-review</span>
+      <span class="fby">proposed by Jordan Ruiz · 2h ago</span>
+    </div>
+    <div class="review-diff">
+      <div class="diff-cell old"><span class="cap">current</span><span class="val">30 days</span></div>
+      <span class="diff-arrow" aria-hidden="true">⟶</span>
+      <div class="diff-cell new"><span class="cap">proposed</span><span class="val" id="review-newval">14 days</span></div>
+    </div>
+    <div class="review-reason">
+      <span class="cap">their reasoning — required</span>
+      <p>“Our bookkeeper runs payables twice a month; net-14 lets us pay you from the first run instead of holding your invoice for the second.”</p>
+    </div>
+    <div class="review-actions">
+      <button class="btn btn-primary small" id="review-approve">Approve 14 days</button>
+      <button class="btn btn-secondary small" id="review-edit">Edit &amp; counter</button>
+      <button class="btn btn-danger small" id="review-reject" style="border-color:var(--counter);color:var(--counter)">Send back</button>
+    </div>
+    <div class="review-outcome ok">✓ Settled at <b>&nbsp;14 days&nbsp;</b> — both parties agree. Logged to the feed.</div>
+    <div class="review-outcome no">↩ Sent back as a counter — Jordan will see your reasoning next.</div>
+  </div>
+
+  <span class="microlabel">Contract outline — drag the handle, or focus it and use ↑/↓ · hover between rows to insert · numbering is live</span>
+  <ol class="outline" id="outline" style="margin-bottom:34px"></ol>
+
+  <span class="microlabel">The values modal — several negotiable terms at once</span>
+  <div class="row">
+    <button class="btn btn-secondary" id="open-modal">Open “Key terms” modal</button>
+    <span class="t-small">Opens a real &lt;dialog&gt; — Esc closes it.</span>
+  </div>
+  <dialog class="values-modal" id="values-modal" aria-labelledby="vm-title">
+    <div class="vm-head">
+      <h3 id="vm-title">Key terms — Brand Identity &amp; Web Refresh</h3>
+      <button class="x" id="close-modal" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="vm-body">
+      <div class="vm-row">
+        <span class="vlabel">Net payment days<code>net_payment_days</code></span>
+        <input class="input" type="number" value="14" aria-label="Net payment days">
+        <span class="chip chip-needs"><span class="pulse"></span>needs-my-review</span>
+      </div>
+      <div class="vm-row">
+        <span class="vlabel">Late fee<code>late_fee</code></span>
+        <div class="money-wrap"><span class="cur">$</span><input class="input js-money" type="text" value="25.00" aria-label="Late fee"></div>
+        <span class="chip chip-settled">✓ settled</span>
+      </div>
+      <div class="vm-row">
+        <span class="vlabel">Work start<code>work_start</code></span>
+        <input class="input" type="date" value="2026-08-17" aria-label="Work start date">
+        <span class="chip chip-awaiting"><span class="hollow"></span>awaiting-their-review</span>
+      </div>
+      <div class="vm-row">
+        <span class="vlabel">Jurisdiction<code>legal_jurisdiction</code></span>
+        <input class="input" type="text" value="Multnomah County, Oregon" aria-label="Legal jurisdiction">
+        <span class="chip chip-rejected">↩ rejected-back</span>
+      </div>
+      <div class="vm-row">
+        <span class="vlabel">Revision day rate<code>revision_day_rate</code></span>
+        <div class="money-wrap"><span class="cur">$</span><input class="input js-money" type="text" value="400.00" aria-label="Revision day rate"></div>
+        <span class="chip chip-admin">🔒 admin-only</span>
+      </div>
+    </div>
+    <div class="vm-foot">
+      <button class="btn btn-ghost" id="cancel-modal">Close</button>
+      <button class="btn btn-primary">Send 2 changes for review</button>
+    </div>
+  </dialog>
+</section>
+
+<!-- ============ 06 MONEY ============ -->
+<section class="block" id="money">
+  <span class="block-kicker">06 · Money</span>
+  <h2 class="block-title">The schedule &amp; the live balance meter</h2>
+  <p class="block-note">Scheduled payments must equal net owed before a contract can move to signing. Edit a milestone and watch the engraved fill re-settle; when the delta hits zero, the schedule earns its BALANCED stamp. The fill is lathe-hatched — the guilloche's hairline logic carried into data.</p>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <div class="pay-row">
+      <span class="ptype">booking</span>
+      <span class="pname">Booking payment — due at signing</span>
+      <div class="pamount money-wrap"><span class="cur">$</span><input class="input js-money js-sched" type="text" value="1,200.00" aria-label="Booking payment amount"></div>
+    </div>
+    <div class="pay-row">
+      <span class="ptype milestone">milestone 1</span>
+      <span class="pname">Identity system delivered</span>
+      <div class="pamount money-wrap"><span class="cur">$</span><input class="input js-money js-sched" type="text" value="1,800.00" aria-label="Milestone 1 amount"></div>
+    </div>
+    <div class="pay-row">
+      <span class="ptype milestone">milestone 2</span>
+      <span class="pname">Site launch &amp; handoff</span>
+      <div class="pamount money-wrap"><span class="cur">$</span><input class="input js-money js-sched" type="text" value="1,800.00" aria-label="Milestone 2 amount"></div>
+    </div>
+    <div class="discount-line">
+      <input type="checkbox" id="discount-toggle">
+      <label for="discount-toggle">Apply returning-client discount <span class="t-id">discount</span> — −$300.00</label>
+    </div>
+    <div class="meter-wrap" id="meter-wrap">
+      <div class="meter-labels">
+        <span>scheduled <b id="m-sched">$4,800.00</b></span>
+        <span>net owed <b id="m-owed">$4,800.00</b></span>
+      </div>
+      <div class="meter" id="meter" role="meter" aria-label="Scheduled payments against net owed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+        <div class="ticks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="fill" id="m-fill"></div>
+      </div>
+      <div class="meter-delta">
+        <span>Δ <span class="delta-val" id="m-delta">$0.00</span></span>
+        <span class="balanced-flag" id="m-flag">✓ Balanced</span>
+        <span class="t-small" id="m-hint" style="margin-left:auto"></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 07 FEED ============ -->
+<section class="block" id="feed-block">
+  <span class="block-kicker">07 · Feed</span>
+  <h2 class="block-title">The change &amp; event feed</h2>
+  <p class="block-note">Newest first. Approving the field-review row above prepends a live entry here — the whole sheet is one system.</p>
+  <div class="card" style="padding:6px 20px">
+    <ol class="feed" id="feed">
+      <li><span class="fico change" aria-hidden="true">Δ</span><span class="fbody">Jordan Ruiz proposed <code>net_payment_days</code> <span class="mono">30 → 14</span> with reasoning.</span><span class="ftime">2h ago</span></li>
+      <li><span class="fico approve" aria-hidden="true">✓</span><span class="fbody">You approved <code>late_fee</code> at <span class="mono">$25.00</span>.</span><span class="ftime">yesterday</span></li>
+      <li><span class="fico agree" aria-hidden="true">§</span><span class="fbody">Agreement reached on <code>1.1 Scope of Work</code> — section locked.</span><span class="ftime">2d ago</span></li>
+    </ol>
+  </div>
+</section>
+
+<!-- ============ 08 SHELL ============ -->
+<section class="block" id="shell">
+  <span class="block-kicker">08 · Shell</span>
+  <h2 class="block-title">Console chrome &amp; the front door</h2>
+  <p class="block-note">Admin console: ink sidebar, paper workspace — dashboard-density chrome. The login card is the same system at form-flow density, wearing the certificate band: the first thing any client sees says “document of record,” quietly.</p>
+
+  <span class="microlabel">Admin shell</span>
+  <div class="shell-demo" style="margin-bottom:30px">
+    <nav class="shell-nav" aria-label="Console navigation">
+      <div class="shell-brand"><div class="wordmark">Contract</div><span class="domain">CONTRACT.AUGUST.STYLE</span></div>
+      <a href="#shell" class="active" aria-current="page"><span aria-hidden="true">◫</span> Clients</a>
+      <a href="#shell"><span aria-hidden="true">§</span> Contracts</a>
+      <a href="#shell"><span aria-hidden="true">◔</span> Payments</a>
+      <a href="#shell"><span aria-hidden="true">Δ</span> Feed</a>
+      <div class="nav-band" aria-hidden="true"><svg class="js-band js-band-light" viewBox="0 0 600 30" preserveAspectRatio="none"></svg></div>
+    </nav>
+    <div class="shell-main">
+      <div class="shell-topbar">
+        <span class="crumb">Clients / <b>Jordan Ruiz</b></span>
+        <button class="btn btn-primary small">＋ New contract</button>
+      </div>
+      <div class="shell-content">
+        <div class="card" style="padding:0;overflow:hidden">
+          <div class="client-row" tabindex="0" role="button">
+            <span class="avatar">JR</span>
+            <span class="who"><b>Jordan Ruiz</b><span>Ruiz Creative LLC · jordan@ruizcreative.com</span></span>
+            <span class="count">1 job</span>
+          </div>
+          <div class="job-row" tabindex="0" role="button">
+            <span class="jname">Brand Identity &amp; Web Refresh</span>
+            <span class="badge badge-negotiating"><span class="dot hollow"></span>negotiating</span>
+            <span class="jtotal">$4,800.00</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <span class="microlabel">Login treatment</span>
+  <div class="login-stage">
+    <div class="login-card">
+      <div class="login-band" aria-hidden="true"><svg class="js-band" viewBox="0 0 600 38" preserveAspectRatio="none"></svg></div>
+      <div class="login-body">
+        <div class="wordmark">Contract</div>
+        <span class="domain">contract.august.style</span>
+        <div class="field">
+          <label for="l-email">Email</label>
+          <input class="input" id="l-email" type="email" placeholder="jordan@ruizcreative.com">
+        </div>
+        <div class="field">
+          <label for="l-pass">Password</label>
+          <input class="input" id="l-pass" type="password" placeholder="••••••••••••">
+        </div>
+        <button class="btn btn-primary" style="width:100%;justify-content:center">Enter console</button>
+        <p class="t-small" style="text-align:center;margin-top:14px">Credentials are issued by your contractor, in person.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 SIGNATURE MOMENT ============ -->
+<section class="block" id="signature">
+  <span class="block-kicker">09 · Signature Moment</span>
+  <h2 class="block-title">The agreement seal</h2>
+  <p class="block-note">When the last field settles, the contract earns its seal: a guilloche rosette engraves itself onto the document — drawn stroke by stroke with weight, no bounce — and the status flips to <b>agreed</b>. The classic element does not decorate this product; it certifies it. (Reduced motion: the seal appears complete, instantly.)</p>
+
+  <div class="seal-stage">
+    <div class="seal-doc">
+      <h4>Brand Identity &amp; Web Refresh</h4>
+      <p class="parties">Ruiz Creative LLC · Jordan Ruiz — and — August Style · <span class="t-id">job_8f3k2</span></p>
+      <div class="seal-terms">
+        total <b>$4,800.00</b> · booking <b>$1,200.00</b> + 2 milestones<br>
+        net <b>14 days</b> · late fee <b>$25.00</b> · start <b>Aug 17, 2026</b><br>
+        exclusivity <b>3 months</b> · jurisdiction <b>Multnomah Co., OR</b>
+      </div>
+      <div class="seal-slot" id="seal-slot" aria-hidden="true"></div>
+    </div>
+    <div class="seal-controls">
+      <span class="microlabel">All 11 fields settled · 0 awaiting review</span>
+      <button class="btn btn-primary" id="seal-btn">Mark agreement reached</button>
+      <div class="seal-status" id="seal-status">
+        <span class="badge badge-negotiating"><span class="dot hollow"></span>negotiating</span>
+      </div>
+      <button class="btn btn-ghost small" id="seal-reset" style="margin-top:8px;display:none">Reset demo</button>
+    </div>
+  </div>
+</section>
+
+<footer style="padding-top:48px;border-top:1px solid var(--hairline);margin-top:56px">
+  <span class="t-id">contract-payments · component sheet · angle: SECURITY-PRINT MODERNISM · guilloche generated parametrically, no images</span>
+</footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+var SVGNS = "http://www.w3.org/2000/svg";
+
+/* ---------- guilloche: parametric lathe-work, no images ---------- */
+function bandPaths(svg, light){
+  var vb = svg.viewBox.baseVal, w = vb.width, h = vb.height;
+  var strands = 6, steps = 220;
+  for(var s=0;s<strands;s++){
+    var amp = h*0.14 + s*(h*0.045);
+    var freq = 2.6 + (s%3)*0.9;
+    var phase = s*Math.PI/3;
+    var mirror = (s%2===0)?1:-1;
+    var d = "M";
+    for(var i=0;i<=steps;i++){
+      var t = i/steps;
+      var x = t*w;
+      var y = h/2 + mirror*(amp*Math.sin(t*Math.PI*2*freq+phase) + h*0.06*Math.sin(t*Math.PI*2*freq*2.7));
+      d += x.toFixed(1)+","+y.toFixed(1)+(i<steps?"L":"");
+    }
+    var p = document.createElementNS(SVGNS,"path");
+    p.setAttribute("d",d);
+    p.setAttribute("fill","none");
+    p.setAttribute("stroke", light ? "rgba(247,244,236,.85)" : "#2a4680");
+    p.setAttribute("stroke-width","0.7");
+    p.setAttribute("opacity", light ? "0.7" : "0.38");
+    svg.appendChild(p);
+  }
+}
+document.querySelectorAll("svg.js-band").forEach(function(svg){
+  bandPaths(svg, svg.classList.contains("js-band-light"));
+});
+
+function rosettePaths(svg, cx, cy, scale, cls){
+  var configs = [
+    {R:36,r:7, d:11},
+    {R:36,r:9, d:19},
+    {R:36,r:13,d:5}
+  ];
+  var made = [];
+  configs.forEach(function(c){
+    var steps = 720, d = "M";
+    for(var i=0;i<=steps;i++){
+      var t = i/steps*Math.PI*2*c.r; /* enough turns to close hypotrochoid */
+      var x = (c.R-c.r)*Math.cos(t)+c.d*Math.cos((c.R-c.r)/c.r*t);
+      var y = (c.R-c.r)*Math.sin(t)-c.d*Math.sin((c.R-c.r)/c.r*t);
+      d += (cx+x*scale).toFixed(1)+","+(cy+y*scale).toFixed(1)+(i<steps?"L":"");
+    }
+    var p = document.createElementNS(SVGNS,"path");
+    p.setAttribute("d",d);
+    p.setAttribute("fill","none");
+    p.setAttribute("stroke","#2a4680");
+    p.setAttribute("stroke-width","0.5");
+    if(cls) p.setAttribute("class",cls);
+    svg.appendChild(p);
+    made.push(p);
+  });
+  return made;
+}
+document.querySelectorAll(".js-rosette").forEach(function(el){
+  var svg = document.createElementNS(SVGNS,"svg");
+  svg.setAttribute("viewBox","0 0 120 120");
+  svg.style.width="100%"; svg.style.height="100%";
+  rosettePaths(svg,60,60,1.0);
+  el.appendChild(svg);
+});
+
+/* ---------- money formatting ---------- */
+function parseMoney(v){ var n = parseFloat(String(v).replace(/[^0-9.\-]/g,"")); return isNaN(n)?0:n; }
+function fmtMoney(n){ return n.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function fmtUSD(n){ return "$"+fmtMoney(n); }
+document.querySelectorAll(".js-money").forEach(function(inp){
+  inp.addEventListener("blur",function(){ inp.value = fmtMoney(parseMoney(inp.value)); });
+});
+
+/* ---------- feed ---------- */
+var feed = document.getElementById("feed");
+function feedEntry(icoClass, icoChar, html){
+  var li = document.createElement("li");
+  li.className = "fresh";
+  li.innerHTML = '<span class="fico '+icoClass+'" aria-hidden="true">'+icoChar+'</span><span class="fbody">'+html+'</span><span class="ftime">just now</span>';
+  feed.insertBefore(li, feed.firstChild);
+}
+
+/* ---------- field-review row ---------- */
+var reviewRow = document.getElementById("review-demo");
+var reviewChip = document.getElementById("review-chip");
+document.getElementById("review-approve").addEventListener("click",function(){
+  reviewRow.classList.add("is-settled","decided");
+  reviewChip.className = "chip chip-settled";
+  reviewChip.innerHTML = "✓ settled";
+  feedEntry("approve","✓",'You approved <code>net_payment_days</code> <span class="mono">30 → 14</span>.');
+});
+document.getElementById("review-reject").addEventListener("click",function(){
+  reviewRow.classList.add("is-rejected","decided");
+  reviewChip.className = "chip chip-rejected";
+  reviewChip.innerHTML = "↩ rejected-back";
+  feedEntry("change","Δ",'You sent <code>net_payment_days</code> back as a counter.');
+});
+document.getElementById("review-edit").addEventListener("click",function(){
+  var span = document.getElementById("review-newval");
+  if(span.querySelector("input")) return;
+  var cur = span.textContent.replace(/[^0-9]/g,"");
+  span.innerHTML = '<input class="input" type="number" value="'+cur+'" style="width:90px;padding:4px 8px;font-size:14px" aria-label="Counter value in days"> days';
+  span.querySelector("input").focus();
+});
+
+/* ---------- credential reveal ---------- */
+var credSecret = document.getElementById("cred-secret");
+var credReveal = document.getElementById("cred-reveal");
+var credCopy = document.getElementById("cred-copy");
+credReveal.addEventListener("click",function(){
+  credSecret.classList.remove("masked");
+  credReveal.disabled = true;
+  credReveal.textContent = "Revealed — once";
+  credCopy.disabled = false;
+});
+credCopy.addEventListener("click",function(){
+  var txt = document.getElementById("cred-code").textContent;
+  if(navigator.clipboard) navigator.clipboard.writeText(txt);
+  credCopy.textContent = "Copied ✓";
+  setTimeout(function(){ credCopy.textContent = "Copy"; },1600);
+});
+
+/* ---------- outline: live numbering, insert-between, drag + keyboard reorder ---------- */
+var outline = document.getElementById("outline");
+var outlineData = [
+  {level:1, name:"Services and Compensation"},
+  {level:2, name:"Scope of Work"},
+  {level:2, name:"Deliverables"},
+  {level:1, name:"Payment Terms"},
+  {level:2, name:"Schedule & Late Fees"}
+];
+function renderOutline(){
+  outline.innerHTML = "";
+  outlineData.forEach(function(item, idx){
+    var slot = document.createElement("li");
+    slot.className = "insert-slot";
+    slot.innerHTML = '<button type="button" data-idx="'+idx+'">+ insert clause</button>';
+    outline.appendChild(slot);
+    var li = document.createElement("li");
+    li.className = "outline-row lvl"+item.level;
+    li.setAttribute("data-idx", idx);
+    li.setAttribute("draggable","true");
+    li.innerHTML =
+      '<button class="grab" aria-label="Reorder '+item.name+' — use arrow keys">⠿</button>'+
+      '<span class="num"></span>'+
+      '<span class="name">'+item.name+'</span>';
+    outline.appendChild(li);
+  });
+  var endSlot = document.createElement("li");
+  endSlot.className = "insert-slot";
+  endSlot.innerHTML = '<button type="button" data-idx="'+outlineData.length+'">+ insert clause</button>';
+  outline.appendChild(endSlot);
+  renumber();
+}
+function renumber(){
+  var n1 = 0, n2 = 0;
+  outline.querySelectorAll(".outline-row").forEach(function(li){
+    var item = outlineData[+li.getAttribute("data-idx")];
+    if(item.level===1){ n1++; n2=0; li.querySelector(".num").textContent = n1+"."; }
+    else { n2++; li.querySelector(".num").textContent = n1+"."+n2; }
+  });
+}
+outline.addEventListener("click",function(e){
+  var btn = e.target.closest(".insert-slot button");
+  if(!btn) return;
+  var idx = +btn.getAttribute("data-idx");
+  outlineData.splice(idx,0,{level:2,name:"New clause — untitled"});
+  renderOutline();
+});
+var dragIdx = null;
+outline.addEventListener("dragstart",function(e){
+  var li = e.target.closest(".outline-row"); if(!li) return;
+  dragIdx = +li.getAttribute("data-idx");
+  li.classList.add("dragging");
+  e.dataTransfer.effectAllowed = "move";
+});
+outline.addEventListener("dragover",function(e){ e.preventDefault(); });
+outline.addEventListener("drop",function(e){
+  e.preventDefault();
+  var li = e.target.closest(".outline-row");
+  if(!li || dragIdx===null) return;
+  var to = +li.getAttribute("data-idx");
+  var moved = outlineData.splice(dragIdx,1)[0];
+  outlineData.splice(to,0,moved);
+  dragIdx = null;
+  renderOutline();
+});
+outline.addEventListener("dragend",function(){
+  outline.querySelectorAll(".dragging").forEach(function(el){ el.classList.remove("dragging"); });
+});
+outline.addEventListener("keydown",function(e){
+  var grab = e.target.closest(".grab"); if(!grab) return;
+  if(e.key!=="ArrowUp" && e.key!=="ArrowDown") return;
+  e.preventDefault();
+  var li = grab.closest(".outline-row");
+  var idx = +li.getAttribute("data-idx");
+  var to = e.key==="ArrowUp" ? idx-1 : idx+1;
+  if(to<0 || to>=outlineData.length) return;
+  var moved = outlineData.splice(idx,1)[0];
+  outlineData.splice(to,0,moved);
+  renderOutline();
+  var newLi = outline.querySelector('.outline-row[data-idx="'+to+'"] .grab');
+  if(newLi) newLi.focus();
+});
+renderOutline();
+
+/* ---------- values modal ---------- */
+var modal = document.getElementById("values-modal");
+document.getElementById("open-modal").addEventListener("click",function(){ modal.showModal(); });
+document.getElementById("close-modal").addEventListener("click",function(){ modal.close(); });
+document.getElementById("cancel-modal").addEventListener("click",function(){ modal.close(); });
+
+/* ---------- address autocomplete ---------- */
+var SUGGESTIONS = [
+  {line1:"1420 SE Alder St", city:"Portland", state:"OR", postal:"97214", country:"United States"},
+  {line1:"1444 NW Overton St, Suite 300", city:"Portland", state:"OR", postal:"97209", country:"United States"},
+  {line1:"14 Pine St", city:"Lake Oswego", state:"OR", postal:"97034", country:"United States"}
+];
+var addrInput = document.getElementById("f-addr");
+var addrList = document.getElementById("addr-list");
+var addrFields = document.getElementById("addr-fields");
+addrInput.addEventListener("input",function(){
+  var q = addrInput.value.trim().toLowerCase();
+  addrList.innerHTML = "";
+  if(q.length<2){ addrList.classList.remove("open"); addrInput.setAttribute("aria-expanded","false"); return; }
+  var hits = SUGGESTIONS.filter(function(s){ return (s.line1+" "+s.city).toLowerCase().indexOf(q)>-1; });
+  if(!hits.length){ addrList.classList.remove("open"); addrInput.setAttribute("aria-expanded","false"); return; }
+  hits.forEach(function(s){
+    var b = document.createElement("button");
+    b.type = "button"; b.setAttribute("role","option");
+    b.innerHTML = s.line1+"<small>"+s.city+", "+s.state+" "+s.postal+" · "+s.country+"</small>";
+    b.addEventListener("click",function(){
+      addrInput.value = s.line1+", "+s.city+", "+s.state;
+      document.getElementById("a-line1").value = s.line1;
+      document.getElementById("a-city").value = s.city;
+      document.getElementById("a-state").value = s.state;
+      document.getElementById("a-postal").value = s.postal;
+      document.getElementById("a-country").value = s.country;
+      addrList.classList.remove("open");
+      addrInput.setAttribute("aria-expanded","false");
+      addrFields.classList.add("open");
+    });
+    addrList.appendChild(b);
+  });
+  addrList.classList.add("open");
+  addrInput.setAttribute("aria-expanded","true");
+});
+document.addEventListener("click",function(e){
+  if(!e.target.closest(".addr-suggest")) addrList.classList.remove("open");
+});
+
+/* ---------- balance meter ---------- */
+var TOTAL = 4800, DISCOUNT = 300;
+var schedInputs = document.querySelectorAll(".js-sched");
+var discountToggle = document.getElementById("discount-toggle");
+function updateMeter(){
+  var sched = 0;
+  schedInputs.forEach(function(i){ sched += parseMoney(i.value); });
+  var owed = TOTAL - (discountToggle.checked ? DISCOUNT : 0);
+  var delta = owed - sched;
+  document.getElementById("m-sched").textContent = fmtUSD(sched);
+  document.getElementById("m-owed").textContent = fmtUSD(owed);
+  document.getElementById("m-delta").textContent = (delta<0?"−":"")+fmtUSD(Math.abs(delta));
+  var meter = document.getElementById("meter");
+  var wrap = document.getElementById("meter-wrap");
+  var fill = document.getElementById("m-fill");
+  var pct = owed>0 ? Math.min(sched/owed*100,100) : 0;
+  fill.style.width = pct+"%";
+  meter.setAttribute("aria-valuenow", Math.round(pct));
+  var balanced = Math.abs(delta) < 0.005;
+  var over = sched > owed + 0.005;
+  meter.classList.toggle("balanced", balanced);
+  meter.classList.toggle("over", over);
+  wrap.classList.toggle("is-balanced", balanced);
+  var hint = document.getElementById("m-hint");
+  if(balanced) hint.textContent = "Schedule covers net owed exactly — ready for signing.";
+  else if(over) hint.textContent = "Scheduled "+fmtUSD(sched-owed)+" over — reduce a milestone.";
+  else hint.textContent = "Schedule "+fmtUSD(delta)+" short of net owed.";
+}
+schedInputs.forEach(function(i){
+  i.addEventListener("input", updateMeter);
+  i.addEventListener("blur", updateMeter);
+});
+discountToggle.addEventListener("change", updateMeter);
+updateMeter();
+
+/* ---------- the agreement seal ---------- */
+var sealSlot = document.getElementById("seal-slot");
+var sealSvg = document.createElementNS(SVGNS,"svg");
+sealSvg.setAttribute("viewBox","0 0 120 120");
+var sealPaths = rosettePaths(sealSvg,60,60,1.0,"seal-path drawable");
+/* outer ring + inner ring */
+[46,30].forEach(function(r){
+  var c = document.createElementNS(SVGNS,"circle");
+  c.setAttribute("cx","60"); c.setAttribute("cy","60"); c.setAttribute("r",String(r));
+  c.setAttribute("fill","none"); c.setAttribute("stroke","#2a4680");
+  c.setAttribute("stroke-width","0.7"); c.setAttribute("class","seal-path drawable");
+  c.setAttribute("pathLength","1");
+  sealSvg.appendChild(c);
+});
+sealPaths.forEach(function(p,i){ p.setAttribute("pathLength","1"); p.style.transitionDelay = (i*0.18)+"s"; });
+var inner = document.createElementNS(SVGNS,"g");
+inner.setAttribute("class","seal-inner");
+inner.innerHTML = '<text x="60" y="57" text-anchor="middle" font-size="10">AGREED</text>'+
+                  '<text x="60" y="70" text-anchor="middle" font-size="5.5" letter-spacing="1">JUL 29 2026</text>';
+sealSvg.appendChild(inner);
+sealSlot.appendChild(sealSvg);
+
+var sealBtn = document.getElementById("seal-btn");
+var sealStatus = document.getElementById("seal-status");
+var sealReset = document.getElementById("seal-reset");
+sealBtn.addEventListener("click",function(){
+  sealSlot.classList.add("stamped");
+  sealBtn.disabled = true;
+  sealBtn.textContent = "Agreement sealed";
+  var delay = REDUCED ? 0 : 1250;
+  setTimeout(function(){
+    sealStatus.innerHTML = '<span class="badge badge-agreed"><span class="dot"></span>agreed</span>';
+    sealReset.style.display = "inline-flex";
+    feedEntry("agree","§",'Agreement reached on <code>Brand Identity &amp; Web Refresh</code> — contract sealed at <span class="mono">$4,800.00</span>.');
+  }, delay);
+});
+sealReset.addEventListener("click",function(){
+  sealSlot.classList.remove("stamped");
+  sealBtn.disabled = false;
+  sealBtn.textContent = "Mark agreement reached";
+  sealStatus.innerHTML = '<span class="badge badge-negotiating"><span class="dot hollow"></span>negotiating</span>';
+  sealReset.style.display = "none";
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>contract-payments — Component Sheet · Editorial Ledger</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,440;0,9..144,560;0,9..144,650;1,9..144,400;1,9..144,500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap');
+
+/* ============ TOKENS ============ */
+:root{
+  --bg: #F6F1E4;
+  --surface: #FFFDF7;
+  --surface-recessed: #ECE4D0;
+  --ink: #221D17;
+  --ink-soft: #6B6152;
+  --ink-faint: #A69C89;
+  --hairline: #DCD1B4;
+  --hairline-strong: #C9BC9C;
+
+  --accent: #7C2430;
+  --accent-hover: #92303D;
+  --accent-active: #611B24;
+  --accent-soft: #F1DEDD;
+  --accent-ink: #FBF3E9;
+
+  --leather: #221D17;
+  --leather-soft: #33291F;
+  --leather-line: rgba(251,243,233,0.14);
+  --leather-text: #E9DFCB;
+  --leather-text-soft: #A99A80;
+
+  --st-draft: #8A806E;      --st-draft-bg: #EFE9DA;
+  --st-negotiating: #9C6118; --st-negotiating-bg: #F3E3C4;
+  --st-agreed: #4F6B3E;      --st-agreed-bg: #E1E8D2;
+  --st-signing: #4A4368;     --st-signing-bg: #E3DFEC;
+  --st-signed: #2E5C43;      --st-signed-bg: #D9E6DD;
+  --st-active: var(--accent); --st-active-bg: var(--accent-soft);
+  --st-complete: #221D17;    --st-complete-bg: #E7E2D2;
+  --st-cancelled: #8C5A54;   --st-cancelled-bg: #EEE1D9;
+
+  --rv-settled: #4F6B3E;          --rv-settled-bg: #E1E8D2;
+  --rv-needs-mine: var(--accent); --rv-needs-mine-bg: var(--accent-soft);
+  --rv-awaiting-theirs: #9C6118;  --rv-awaiting-theirs-bg: #F3E3C4;
+  --rv-rejected-back: #4A4368;    --rv-rejected-back-bg: #E3DFEC;
+
+  --err: #A3372E; --err-bg: #F3DEDA;
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-sans: 'IBM Plex Sans', -apple-system, sans-serif;
+  --font-mono: 'IBM Plex Mono', 'SFMono-Regular', monospace;
+
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --radius-l: 16px;
+  --ease-weight: cubic-bezier(.2,.7,.2,1);
+  --dur-fast: 140ms;
+  --dur-med: 420ms;
+  --dur-slow: 900ms;
+}
+
+*,*::before,*::after{ box-sizing:border-box; }
+html{ scroll-behavior:smooth; }
+@media (prefers-reduced-motion: reduce){ html{ scroll-behavior:auto; } }
+
+body{
+  margin:0;
+  background:var(--bg);
+  background-image:
+    radial-gradient(ellipse at top left, rgba(124,36,48,0.04), transparent 45%),
+    repeating-linear-gradient(transparent, transparent 34px, rgba(34,29,23,0.025) 35px);
+  color:var(--ink);
+  font-family:var(--font-sans);
+  font-size:16px;
+  line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+
+::selection{ background:var(--accent); color:var(--accent-ink); }
+
+a{ color:var(--accent); }
+
+/* focus */
+:focus{ outline:none; }
+:focus-visible{
+  outline:2.5px solid var(--accent);
+  outline-offset:2px;
+  border-radius:4px;
+}
+.on-dark:focus-visible{ outline-color:#E9C7B8; }
+
+img,svg{ display:block; max-width:100%; }
+
+.mono{ font-family:var(--font-mono); font-variant-numeric:tabular-nums; }
+.eyebrow{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.14em;
+  text-transform:uppercase;
+  color:var(--ink-faint);
+  display:flex; align-items:center; gap:.5em;
+}
+.eyebrow::before{ content:''; width:14px; height:1px; background:var(--hairline-strong); }
+
+/* ============ LAYOUT SHELL OF THE SHEET ITSELF ============ */
+.sheet-head{
+  padding:clamp(2.5rem,6vw,5rem) clamp(1.25rem,5vw,3.5rem) 3rem;
+  border-bottom:1px solid var(--hairline);
+  position:relative;
+  overflow:hidden;
+}
+.sheet-head::after{
+  content:'';
+  position:absolute; inset:0;
+  background: linear-gradient(180deg, transparent 60%, rgba(124,36,48,0.05));
+  pointer-events:none;
+}
+.tag-row{ display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-bottom:1.4rem; }
+.angle-tag{
+  font-family:var(--font-mono);
+  font-size:.72rem;
+  letter-spacing:.1em;
+  text-transform:uppercase;
+  background:var(--ink);
+  color:var(--leather-text);
+  padding:.4em .8em;
+  border-radius:999px;
+  display:inline-flex; align-items:center; gap:.5em;
+}
+.angle-tag::before{ content:'§'; color:#C98D93; }
+.tag-row .sub{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); letter-spacing:.06em; }
+
+.sheet-head h1{
+  font-family:var(--font-display);
+  font-weight:440;
+  font-size:clamp(2.4rem,6vw,4.2rem);
+  line-height:1.02;
+  margin:0 0 .5rem;
+  letter-spacing:-.01em;
+}
+.sheet-head h1 em{
+  font-style:italic;
+  font-weight:400;
+  color:var(--accent);
+}
+.sheet-head p.lede{
+  max-width:56ch;
+  color:var(--ink-soft);
+  font-size:1.05rem;
+  margin:0;
+}
+
+/* index rail — ledger tab dividers */
+.rail{
+  position:fixed;
+  left:0; top:0; bottom:0;
+  width:52px;
+  display:flex; flex-direction:column; align-items:center;
+  padding-top:120px;
+  gap:2px;
+  z-index:40;
+  background:transparent;
+}
+.rail a{
+  width:36px; height:36px;
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-mono); font-size:.68rem; color:var(--ink-faint);
+  text-decoration:none;
+  border-radius:var(--radius-s);
+  position:relative;
+  transition:color var(--dur-fast) var(--ease-weight), background var(--dur-fast) var(--ease-weight);
+}
+.rail a:hover{ color:var(--ink); background:var(--surface-recessed); }
+.rail a.active{ color:var(--accent-ink); background:var(--ink); }
+.rail a.active::before{
+  content:'';
+  position:absolute; left:-8px; top:50%; transform:translateY(-50%);
+  width:3px; height:18px; background:var(--accent); border-radius:2px;
+}
+@media (max-width: 900px){ .rail{ display:none; } }
+
+main{ margin-left:52px; }
+@media (max-width:900px){ main{ margin-left:0; } }
+
+.section{
+  padding:3rem clamp(1.25rem,5vw,3.5rem);
+  border-bottom:1px solid var(--hairline);
+  max-width:1180px;
+}
+.section h2{
+  font-family:var(--font-display);
+  font-weight:560;
+  font-size:clamp(1.5rem,3vw,2.05rem);
+  margin:.35rem 0 .3rem;
+}
+.section > p.desc{ color:var(--ink-soft); max-width:62ch; margin:0 0 2rem; }
+.sub h3{
+  font-family:var(--font-display);
+  font-weight:500;
+  font-style:italic;
+  font-size:1.15rem;
+  color:var(--ink);
+  margin:2rem 0 .9rem;
+  padding-bottom:.5rem;
+  border-bottom:1px dashed var(--hairline-strong);
+}
+.sub h3 .n{ font-style:normal; font-family:var(--font-mono); color:var(--ink-faint); font-size:.8em; margin-right:.5em; }
+
+/* ============ FOUNDATION ============ */
+.swatch-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:1rem; margin-bottom:2.5rem; }
+.swatch{ border-radius:var(--radius-m); overflow:hidden; border:1px solid var(--hairline); background:var(--surface); }
+.swatch .fill{ height:64px; }
+.swatch .meta{ padding:.6rem .75rem; }
+.swatch .meta .name{ font-size:.82rem; font-weight:600; }
+.swatch .meta .hex{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); }
+
+.type-scale > div{ display:flex; align-items:baseline; gap:1.5rem; padding:1rem 0; border-top:1px solid var(--hairline); flex-wrap:wrap; }
+.type-scale .label{ width:110px; flex:0 0 auto; font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); text-transform:uppercase; letter-spacing:.08em; }
+.ts-display{ font-family:var(--font-display); font-size:clamp(2rem,4vw,3rem); font-weight:440; }
+.ts-h2{ font-family:var(--font-display); font-size:1.8rem; font-weight:560; }
+.ts-h3{ font-family:var(--font-display); font-size:1.2rem; font-weight:500; font-style:italic; }
+.ts-body{ font-family:var(--font-sans); font-size:1rem; }
+.ts-meta{ font-family:var(--font-sans); font-size:.82rem; color:var(--ink-soft); }
+.ts-inst{ font-family:var(--font-mono); font-size:1.05rem; letter-spacing:.01em; }
+
+/* ============ BUTTONS ============ */
+.row{ display:flex; flex-wrap:wrap; gap:.85rem; align-items:center; }
+.btn{
+  font-family:var(--font-sans); font-weight:600; font-size:.9rem;
+  padding:.72em 1.35em; border-radius:var(--radius-s);
+  border:1px solid transparent; cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-weight), border-color var(--dur-fast) var(--ease-weight), transform var(--dur-fast) var(--ease-weight), box-shadow var(--dur-fast) var(--ease-weight);
+  display:inline-flex; align-items:center; gap:.5em;
+}
+.btn:active{ transform:translateY(1px); }
+.btn-primary{ background:var(--accent); color:var(--accent-ink); box-shadow:0 1px 0 rgba(0,0,0,.15), 0 6px 14px -8px rgba(124,36,48,.55); }
+.btn-primary:hover{ background:var(--accent-hover); }
+.btn-primary:active{ background:var(--accent-active); }
+.btn-secondary{ background:var(--surface); color:var(--ink); border-color:var(--hairline-strong); }
+.btn-secondary:hover{ background:var(--surface-recessed); border-color:var(--ink-faint); }
+.btn-destructive{ background:var(--surface); color:var(--err); border-color:var(--err); }
+.btn-destructive:hover{ background:var(--err-bg); }
+.btn-ghost{ background:transparent; color:var(--ink-soft); padding-inline:.6em; }
+.btn-ghost:hover{ color:var(--ink); background:var(--surface-recessed); }
+.btn:disabled{ opacity:.45; cursor:not-allowed; box-shadow:none; }
+.btn:disabled:hover{ background:inherit; }
+
+/* ============ STATUS BADGES ============ */
+.badge{
+  font-family:var(--font-mono); font-size:.72rem; letter-spacing:.05em; text-transform:uppercase;
+  padding:.35em .7em .35em .55em; border-radius:999px; display:inline-flex; align-items:center; gap:.45em;
+  font-weight:500;
+}
+.badge::before{ content:''; width:6px; height:6px; border-radius:50%; background:currentColor; flex:0 0 auto; }
+.badge[data-status="draft"]{ color:var(--st-draft); background:var(--st-draft-bg); }
+.badge[data-status="negotiating"]{ color:var(--st-negotiating); background:var(--st-negotiating-bg); }
+.badge[data-status="agreed"]{ color:var(--st-agreed); background:var(--st-agreed-bg); }
+.badge[data-status="signing"]{ color:var(--st-signing); background:var(--st-signing-bg); }
+.badge[data-status="signed"]{ color:var(--st-signed); background:var(--st-signed-bg); }
+.badge[data-status="active"]{ color:var(--accent-ink); background:var(--st-active); }
+.badge[data-status="complete"]{ color:var(--accent-ink); background:var(--st-complete); }
+.badge[data-status="cancelled"]{ color:var(--st-cancelled); background:var(--st-cancelled-bg); text-decoration:line-through; text-decoration-thickness:1px; }
+
+/* review chips */
+.chip{
+  font-family:var(--font-sans); font-size:.76rem; font-weight:600;
+  padding:.3em .65em; border-radius:var(--radius-s);
+  display:inline-flex; align-items:center; gap:.4em; border:1px solid transparent;
+}
+.chip::before{ content:''; width:7px; height:7px; border-radius:2px; background:currentColor; }
+.chip[data-review="settled"]{ color:var(--rv-settled); background:var(--rv-settled-bg); }
+.chip[data-review="needs-my-review"]{ color:var(--rv-needs-mine); background:var(--rv-needs-mine-bg); }
+.chip[data-review="awaiting-their-review"]{ color:var(--rv-awaiting-theirs); background:var(--rv-awaiting-theirs-bg); }
+.chip[data-review="rejected-back"]{ color:var(--rv-rejected-back); background:var(--rv-rejected-back-bg); }
+.chip.admin-only{ color:var(--ink-soft); background:var(--surface); border:1px dashed var(--hairline-strong); }
+.chip.admin-only::before{ content:'🔒'; background:none; width:auto; height:auto; font-size:.85em; }
+.chip.readonly{ color:var(--ink-faint); background:transparent; border:1px dashed var(--hairline); }
+.chip.readonly::before{ display:none; }
+
+/* ============ FORM FIELDS ============ */
+.field-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:1.4rem; }
+.field{ display:flex; flex-direction:column; gap:.4rem; }
+.field label{ font-size:.8rem; font-weight:600; color:var(--ink); display:flex; align-items:center; gap:.4em; }
+.field label .req{ color:var(--accent); }
+.field label .opt{ font-weight:400; color:var(--ink-faint); font-size:.85em; }
+.field .hint{ font-size:.74rem; color:var(--ink-faint); }
+.field input, .field textarea, .field select{
+  font-family:var(--font-sans); font-size:.94rem; color:var(--ink);
+  background:var(--surface); border:1.5px solid var(--hairline-strong);
+  border-radius:var(--radius-s); padding:.62em .75em;
+  transition:border-color var(--dur-fast) var(--ease-weight), box-shadow var(--dur-fast) var(--ease-weight), background var(--dur-fast) var(--ease-weight);
+}
+.field input:hover, .field textarea:hover, .field select:hover{ border-color:var(--ink-faint); }
+.field input:focus, .field textarea:focus, .field select:focus{
+  border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); outline:none;
+}
+.field.money input{ font-family:var(--font-mono); text-align:right; }
+.field textarea{ resize:vertical; min-height:5.2em; }
+.field.error input, .field.error textarea{ border-color:var(--err); background:var(--err-bg); }
+.field .err-msg{ color:var(--err); font-size:.78rem; display:none; }
+.field.error .err-msg{ display:block; }
+.field select{ appearance:none; background-image:linear-gradient(45deg,transparent 50%,var(--ink-soft) 50%),linear-gradient(135deg,var(--ink-soft) 50%,transparent 50%); background-position:calc(100% - 18px) 55%, calc(100% - 13px) 55%; background-size:5px 5px; background-repeat:no-repeat; }
+
+/* ============ ROSTER / JOB ROW ============ */
+.card{ background:var(--surface); border:1px solid var(--hairline); border-radius:var(--radius-m); box-shadow:0 1px 0 rgba(34,29,23,.03), 0 10px 24px -20px rgba(34,29,23,.35); }
+.roster-row{
+  display:flex; align-items:center; gap:1rem; padding:1rem 1.25rem;
+  border-bottom:1px solid var(--hairline); cursor:pointer;
+  transition:background var(--dur-fast) var(--ease-weight);
+}
+.roster-row:last-child{ border-bottom:none; }
+.roster-row:hover{ background:var(--surface-recessed); }
+.avatar{
+  width:40px; height:40px; border-radius:50%; flex:0 0 auto;
+  background:var(--ink); color:var(--leather-text);
+  display:flex; align-items:center; justify-content:center;
+  font-family:var(--font-display); font-style:italic; font-size:1.05rem;
+}
+.roster-row .who{ flex:1; min-width:0; }
+.roster-row .who .name{ font-weight:600; }
+.roster-row .who .biz{ color:var(--ink-soft); font-size:.85rem; }
+.roster-row .count{ font-family:var(--font-mono); font-size:.78rem; color:var(--ink-faint); }
+.job-row{
+  display:flex; align-items:center; justify-content:space-between; gap:1rem;
+  padding:.85rem 1.25rem; border-bottom:1px solid var(--hairline);
+}
+.job-row:last-child{ border-bottom:none; }
+.job-row .proj{ font-weight:500; }
+.job-row .total{ font-family:var(--font-mono); font-weight:600; }
+
+/* empty state */
+.empty-state{
+  text-align:center; padding:3rem 1.5rem; border:1px dashed var(--hairline-strong); border-radius:var(--radius-m);
+  color:var(--ink-soft);
+}
+.empty-state .glyph{ font-family:var(--font-display); font-style:italic; font-size:2.4rem; color:var(--ink-faint); margin-bottom:.4rem; }
+
+/* ============ CREDENTIAL REVEAL ============ */
+.cred-card{
+  border:1px solid var(--hairline-strong); border-radius:var(--radius-m); background:var(--surface);
+  padding:1.4rem; max-width:460px; position:relative; overflow:hidden;
+}
+.cred-card::before{
+  content:'';
+  position:absolute; top:-30px; right:-30px; width:100px; height:100px; border-radius:50%;
+  border:6px solid var(--accent); opacity:.14;
+}
+.cred-card .seal{ font-family:var(--font-mono); font-size:.7rem; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); display:flex; gap:.4em; align-items:center; margin-bottom:.75rem; }
+.cred-card .pw-row{
+  display:flex; align-items:center; justify-content:space-between; gap:.75rem;
+  background:var(--surface-recessed); border-radius:var(--radius-s); padding:.7em .9em; margin:.75rem 0;
+}
+.cred-card .pw{ font-family:var(--font-mono); font-size:1.05rem; letter-spacing:.04em; }
+.cred-card .warn{
+  font-size:.8rem; color:var(--accent); background:var(--accent-soft); border-radius:var(--radius-s);
+  padding:.6em .8em; display:flex; gap:.5em; align-items:flex-start;
+}
+.cred-card .warn::before{ content:'⚠'; flex:0 0 auto; }
+
+/* ============ CONTRACT OUTLINE ============ */
+.outline{ border:1px solid var(--hairline); border-radius:var(--radius-m); background:var(--surface); overflow:hidden; }
+.outline-row{
+  display:flex; align-items:center; gap:.75rem; padding:.8rem 1rem;
+  border-bottom:1px solid var(--hairline); position:relative;
+}
+.outline-row:last-child{ border-bottom:none; }
+.outline-row.tier-2{ padding-left:2.6rem; background:var(--surface-recessed); }
+.outline-row .handle{
+  cursor:grab; color:var(--ink-faint); font-size:1rem; user-select:none; line-height:1; padding:.2em;
+  border-radius:4px;
+}
+.outline-row .handle:hover{ color:var(--ink); background:var(--hairline); }
+.outline-row .handle:active{ cursor:grabbing; }
+.outline-row .num{ font-family:var(--font-mono); color:var(--accent); font-weight:600; min-width:2.2em; }
+.outline-row .title{ font-weight:500; flex:1; }
+.outline-row.tier-2 .title{ font-weight:400; color:var(--ink-soft); }
+.insert-between{
+  height:0; position:relative; display:flex; align-items:center; justify-content:center;
+}
+.insert-between button{
+  opacity:0; position:relative; top:-9px; background:var(--ink); color:var(--accent-ink);
+  border:none; border-radius:999px; width:20px; height:20px; font-size:.85rem; cursor:pointer;
+  transition:opacity var(--dur-fast) var(--ease-weight), transform var(--dur-fast) var(--ease-weight);
+  display:flex; align-items:center; justify-content:center;
+}
+.insert-between:hover button, .insert-between button:focus-visible{ opacity:1; transform:scale(1.08); }
+.insert-between::before{
+  content:''; position:absolute; left:1rem; right:1rem; top:-1px; height:1px; background:var(--accent);
+  opacity:0; transition:opacity var(--dur-fast);
+}
+.insert-between:hover::before{ opacity:.4; }
+
+/* ============ FIELD REVIEW ROW ============ */
+.review-row{
+  border:1px solid var(--hairline); border-radius:var(--radius-m); background:var(--surface);
+  padding:1.1rem 1.25rem; display:flex; flex-direction:column; gap:.8rem;
+  border-left:3px solid var(--rv-awaiting-theirs);
+  transition:border-color var(--dur-med) var(--ease-weight), background var(--dur-med) var(--ease-weight);
+}
+.review-row[data-state="settled"]{ border-left-color:var(--rv-settled); }
+.review-row[data-state="rejected-back"]{ border-left-color:var(--rv-rejected-back); }
+.review-row .rr-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; }
+.review-row .field-name{ font-family:var(--font-mono); font-size:.82rem; color:var(--ink-soft); }
+.review-row .diff{ display:flex; align-items:center; gap:.6rem; flex-wrap:wrap; font-size:1.02rem; }
+.review-row .old-val{ font-family:var(--font-mono); color:var(--ink-faint); text-decoration:line-through; text-decoration-color:var(--ink-faint); }
+.review-row .arrow{ color:var(--accent); }
+.review-row .new-val{ font-family:var(--font-mono); font-weight:600; color:var(--ink); background:var(--accent-soft); padding:.1em .45em; border-radius:4px; }
+.review-row .reasoning{ font-style:italic; font-family:var(--font-display); color:var(--ink-soft); font-size:.98rem; border-left:2px solid var(--hairline-strong); padding-left:.85rem; }
+.review-row .rr-actions{ display:flex; gap:.6rem; }
+.review-row .rr-actions .btn{ padding:.5em 1em; font-size:.82rem; }
+
+/* ============ MODAL ============ */
+.modal-launch-wrap{ display:flex; }
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(34,29,23,.5); backdrop-filter:blur(3px);
+  display:flex; align-items:center; justify-content:center; z-index:100; padding:1.5rem;
+  opacity:0; pointer-events:none; transition:opacity var(--dur-med) var(--ease-weight);
+}
+.modal-overlay.open{ opacity:1; pointer-events:auto; }
+.modal-panel{
+  background:var(--surface); border-radius:var(--radius-l); max-width:560px; width:100%;
+  max-height:85vh; overflow:auto; box-shadow:0 30px 60px -20px rgba(34,29,23,.45);
+  transform:translateY(14px) scale(.98); transition:transform var(--dur-med) var(--ease-weight);
+  border:1px solid var(--hairline-strong);
+}
+.modal-overlay.open .modal-panel{ transform:translateY(0) scale(1); }
+.modal-head{ padding:1.4rem 1.6rem 1rem; border-bottom:1px solid var(--hairline); display:flex; justify-content:space-between; align-items:flex-start; }
+.modal-head h3{ font-family:var(--font-display); font-size:1.4rem; font-weight:560; margin:0 0 .2rem; }
+.modal-head p{ margin:0; color:var(--ink-soft); font-size:.85rem; }
+.modal-body{ padding:1.2rem 1.6rem; display:flex; flex-direction:column; gap:1rem; }
+.modal-term{ display:flex; justify-content:space-between; align-items:center; gap:1rem; padding:.7rem 0; border-bottom:1px dashed var(--hairline); }
+.modal-term:last-child{ border-bottom:none; }
+.modal-term .t-label{ font-size:.88rem; }
+.modal-term .t-value{ font-family:var(--font-mono); font-weight:600; text-align:right; }
+.modal-foot{ padding:1.1rem 1.6rem 1.5rem; display:flex; justify-content:flex-end; gap:.7rem; border-top:1px solid var(--hairline); }
+
+/* ============ PAYMENT SCHEDULE + BALANCE METER ============ */
+.schedule{ border:1px solid var(--hairline); border-radius:var(--radius-m); background:var(--surface); overflow:hidden; margin-bottom:1.5rem; }
+.sched-row{ display:flex; align-items:center; justify-content:space-between; padding:.9rem 1.25rem; border-bottom:1px solid var(--hairline); gap:1rem; }
+.sched-row:last-child{ border-bottom:none; }
+.sched-row .s-label{ font-weight:500; }
+.sched-row .s-sub{ font-size:.78rem; color:var(--ink-faint); }
+.sched-row .s-amt{ font-family:var(--font-mono); font-weight:600; }
+
+.meter-wrap{
+  border:1px solid var(--hairline-strong); border-radius:var(--radius-l); background:var(--surface);
+  padding:1.6rem 1.6rem 1.9rem; position:relative;
+}
+.meter-head{ display:flex; justify-content:space-between; align-items:baseline; margin-bottom:1rem; flex-wrap:wrap; gap:.5rem; }
+.meter-head .m-title{ font-family:var(--font-display); font-style:italic; font-size:1.15rem; }
+.meter-head .m-delta{ font-family:var(--font-mono); font-size:.85rem; color:var(--ink-soft); }
+.meter-track{ height:14px; background:var(--surface-recessed); border-radius:999px; overflow:hidden; position:relative; border:1px solid var(--hairline); }
+.meter-fill{
+  height:100%; background:linear-gradient(90deg, var(--accent), var(--accent-hover));
+  width:0%; border-radius:999px;
+  transition:width 1.1s var(--ease-weight);
+}
+.meter-figures{ display:flex; justify-content:space-between; margin-top:.6rem; font-family:var(--font-mono); font-size:.8rem; color:var(--ink-soft); }
+.meter-rule{
+  margin-top:1.2rem; height:1px; background:var(--hairline-strong);
+  position:relative; overflow:visible;
+}
+.meter-rule .draw{
+  position:absolute; inset:0; background:var(--ink);
+  clip-path:inset(0 100% 0 0); transition:clip-path var(--dur-slow) var(--ease-weight);
+}
+.balanced-badge{
+  margin-top:1rem; display:flex; align-items:center; gap:1rem;
+  opacity:0; transform:scale(.85); transition:opacity var(--dur-slow) var(--ease-weight), transform var(--dur-slow) var(--ease-weight);
+}
+.balanced-badge.show{ opacity:1; transform:scale(1); }
+.stamp{
+  width:64px; height:64px; border-radius:50%;
+  border:3px solid var(--st-signed); color:var(--st-signed);
+  display:flex; align-items:center; justify-content:center; text-align:center;
+  font-family:var(--font-mono); font-size:.58rem; font-weight:600; letter-spacing:.05em; text-transform:uppercase;
+  position:relative; flex:0 0 auto;
+  transform:rotate(-7deg);
+  filter:url(#inkbleed);
+}
+.stamp::after{ content:''; position:absolute; inset:5px; border:1px solid var(--st-signed); border-radius:50%; opacity:.55; }
+.balanced-badge .txt{ font-family:var(--font-display); font-style:italic; color:var(--st-signed); font-size:1.1rem; }
+.balanced-badge .txt small{ display:block; font-family:var(--font-sans); font-style:normal; font-size:.78rem; color:var(--ink-soft); }
+
+@media (prefers-reduced-motion: reduce){
+  .meter-fill, .meter-rule .draw, .balanced-badge{ transition-duration:1ms !important; }
+}
+
+/* address autocomplete */
+.addr-wrap{ max-width:520px; position:relative; }
+.addr-suggest{
+  position:absolute; left:0; right:0; top:100%; margin-top:.35rem; background:var(--surface);
+  border:1px solid var(--hairline-strong); border-radius:var(--radius-s); box-shadow:0 12px 24px -12px rgba(34,29,23,.3);
+  z-index:10; overflow:hidden; display:none;
+}
+.addr-suggest.show{ display:block; }
+.addr-suggest button{
+  display:block; width:100%; text-align:left; background:none; border:none; padding:.7em .9em;
+  font-family:var(--font-sans); font-size:.9rem; cursor:pointer; border-bottom:1px solid var(--hairline);
+}
+.addr-suggest button:last-child{ border-bottom:none; }
+.addr-suggest button:hover, .addr-suggest button:focus-visible{ background:var(--surface-recessed); }
+.addr-suggest button .sec{ color:var(--ink-faint); font-size:.8em; }
+.addr-fields{
+  display:grid; grid-template-columns:2fr 1fr; gap:1rem; margin-top:1.1rem;
+  max-height:0; opacity:0; overflow:hidden; transition:max-height var(--dur-med) var(--ease-weight), opacity var(--dur-med) var(--ease-weight);
+}
+.addr-fields.reveal{ max-height:400px; opacity:1; }
+.addr-fields .field:nth-child(1){ grid-column:1/-1; }
+
+/* feed */
+.feed{ display:flex; flex-direction:column; gap:0; border-top:1px solid var(--hairline); }
+.feed-item{ display:flex; gap:1rem; padding:1rem 0; border-bottom:1px solid var(--hairline); }
+.feed-item .dot-col{ display:flex; flex-direction:column; align-items:center; width:10px; padding-top:.35rem; flex:0 0 auto; }
+.feed-item .dot{ width:8px; height:8px; border-radius:50%; background:var(--accent); }
+.feed-item .body{ flex:1; }
+.feed-item .body .msg{ font-size:.92rem; }
+.feed-item .body .msg b{ font-weight:600; }
+.feed-item .ts{ font-family:var(--font-mono); font-size:.72rem; color:var(--ink-faint); white-space:nowrap; }
+
+/* ============ SHELL ============ */
+.shell-demo{
+  border:1px solid var(--hairline-strong); border-radius:var(--radius-l); overflow:hidden;
+  display:grid; grid-template-columns:220px 1fr; min-height:380px;
+  box-shadow:0 20px 40px -24px rgba(34,29,23,.4);
+}
+.shell-sidebar{
+  background:var(--leather); color:var(--leather-text-soft);
+  padding:1.4rem 1rem; display:flex; flex-direction:column; gap:.2rem;
+}
+.shell-brand{ font-family:var(--font-display); font-style:italic; color:var(--leather-text); font-size:1.25rem; margin-bottom:1.5rem; padding:0 .5rem; }
+.shell-brand small{ display:block; font-family:var(--font-mono); font-style:normal; font-size:.62rem; letter-spacing:.14em; color:var(--leather-text-soft); text-transform:uppercase; margin-top:.2rem; }
+.shell-nav a{
+  display:flex; align-items:center; gap:.7rem; padding:.6rem .75rem; border-radius:var(--radius-s);
+  color:var(--leather-text-soft); text-decoration:none; font-size:.88rem; position:relative;
+  transition:color var(--dur-fast), background var(--dur-fast);
+}
+.shell-nav a:hover{ color:var(--leather-text); background:var(--leather-line); }
+.shell-nav a.active{ color:var(--accent-ink); background:rgba(124,36,48,.35); }
+.shell-nav a.active::before{ content:''; position:absolute; left:-1rem; top:0; bottom:0; width:3px; background:var(--accent); border-radius:2px; }
+.shell-main{ background:var(--bg); padding:1.5rem; overflow:auto; }
+.shell-topbar{ display:flex; justify-content:space-between; align-items:center; margin-bottom:1.2rem; }
+.shell-topbar .path{ font-family:var(--font-mono); font-size:.8rem; color:var(--ink-faint); }
+.mini-avatar{ width:30px; height:30px; border-radius:50%; background:var(--ink); color:var(--leather-text); display:flex; align-items:center; justify-content:center; font-family:var(--font-display); font-style:italic; font-size:.85rem; }
+
+.login-demo{
+  border:1px solid var(--hairline-strong); border-radius:var(--radius-l); overflow:hidden;
+  background:var(--leather); padding:3rem 1.5rem; display:flex; align-items:center; justify-content:center;
+  box-shadow:0 20px 40px -24px rgba(34,29,23,.4); margin-top:1.5rem;
+}
+.login-card{ background:var(--surface); border-radius:var(--radius-m); padding:2rem; width:100%; max-width:360px; box-shadow:0 20px 40px -18px rgba(0,0,0,.4); }
+.login-card .mark{ font-family:var(--font-display); font-style:italic; font-size:1.5rem; margin-bottom:.15rem; }
+.login-card .mark small{ display:block; font-family:var(--font-mono); font-style:normal; font-size:.62rem; letter-spacing:.14em; text-transform:uppercase; color:var(--ink-faint); margin-top:.3rem; }
+.login-card form{ margin-top:1.4rem; display:flex; flex-direction:column; gap:1rem; }
+.login-card .btn-primary{ width:100%; justify-content:center; margin-top:.4rem; }
+
+/* mobile nav toggle for shell demo */
+.shell-mnav-toggle{ display:none; }
+@media (max-width:640px){
+  .shell-demo{ grid-template-columns:1fr; }
+  .shell-sidebar{ display:none; }
+  .shell-sidebar.mopen{ display:flex; }
+}
+
+/* section grid helpers */
+.two-col{ display:grid; grid-template-columns:1fr 1fr; gap:2rem; align-items:start; }
+@media (max-width:760px){ .two-col{ grid-template-columns:1fr; } }
+.stack{ display:flex; flex-direction:column; gap:1rem; }
+
+footer.colophon{
+  padding:2.5rem clamp(1.25rem,5vw,3.5rem) 4rem; color:var(--ink-faint); font-family:var(--font-mono); font-size:.76rem;
+}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <filter id="inkbleed">
+    <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" result="noise" seed="4"/>
+    <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.6"/>
+  </filter>
+</svg>
+
+<nav class="rail" aria-label="Section index">
+  <a href="#foundation" data-i="1">01</a>
+  <a href="#actions" data-i="2">02</a>
+  <a href="#status" data-i="3">03</a>
+  <a href="#dashboard" data-i="4">04</a>
+  <a href="#editor" data-i="5">05</a>
+  <a href="#money" data-i="6">06</a>
+  <a href="#feed" data-i="7">07</a>
+  <a href="#shell" data-i="8">08</a>
+  <a href="#signature" data-i="9">09</a>
+</nav>
+
+<main>
+
+<header class="sheet-head">
+  <div class="tag-row">
+    <span class="angle-tag">Angle — Editorial Ledger</span>
+    <span class="sub">contract-payments · component sheet · round 1</span>
+  </div>
+  <h1>Trustworthy as a bank,<br><em>bound</em> like a ledger.</h1>
+  <p class="lede">A financial-editorial voice — a classic serif display line against an instrument mono, one oxblood accent doing all the punctuation, and paper-grain texture underneath. Built for a solo contractor's console and his clients' calmest possible negotiation.</p>
+</header>
+
+<!-- ============ 01 FOUNDATION ============ -->
+<section class="section" id="foundation">
+  <div class="eyebrow">01 · Foundation</div>
+  <h2>Palette &amp; type</h2>
+  <p class="desc">One structural accent — oxblood ink — carries every call to action, active state, and emphasized numeral. Everything else is paper, hairline, and two inks. The semantic status set below borrows the same hue logic rather than introducing new colors ad hoc.</p>
+
+  <div class="swatch-grid">
+    <div class="swatch"><div class="fill" style="background:var(--bg)"></div><div class="meta"><div class="name">Paper / bg</div><div class="hex">#F6F1E4</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--surface); border-bottom:1px solid var(--hairline)"></div><div class="meta"><div class="name">Surface</div><div class="hex">#FFFDF7</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--surface-recessed)"></div><div class="meta"><div class="name">Recessed</div><div class="hex">#ECE4D0</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--ink)"></div><div class="meta"><div class="name">Ink</div><div class="hex">#221D17</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--ink-soft)"></div><div class="meta"><div class="name">Muted</div><div class="hex">#6B6152</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--accent)"></div><div class="meta"><div class="name">Accent — oxblood</div><div class="hex">#7C2430</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--hairline-strong)"></div><div class="meta"><div class="name">Hairline</div><div class="hex">#C9BC9C</div></div></div>
+    <div class="swatch"><div class="fill" style="background:var(--leather)"></div><div class="meta"><div class="name">Leather / shell</div><div class="hex">#221D17</div></div></div>
+  </div>
+
+  <div class="type-scale">
+    <div><span class="label">Display</span><span class="ts-display">Payment Terms</span></div>
+    <div><span class="label">Heading</span><span class="ts-h2">1. Services and Compensation</span></div>
+    <div><span class="label">Subhead</span><span class="ts-h3">1.1 Scope of Work</span></div>
+    <div><span class="label">Body</span><span class="ts-body">Jordan Ruiz proposed moving net payment terms from 15 to 30 days.</span></div>
+    <div><span class="label">Meta</span><span class="ts-meta">Ruiz Creative LLC · updated 2 hours ago</span></div>
+    <div><span class="label">Instrument</span><span class="ts-inst mono">$4,800.00 · REF-00482</span></div>
+  </div>
+</section>
+
+<!-- ============ 02 ACTIONS & INPUTS ============ -->
+<section class="section" id="actions">
+  <div class="eyebrow">02 · Actions &amp; Inputs</div>
+  <h2>Buttons &amp; fields</h2>
+  <p class="desc">Weight, not bounce — every press settles, nothing overshoots. Tab through this section: focus is always an oxblood ring, never the browser default.</p>
+
+  <div class="sub"><h3><span class="n">2.1</span>Buttons</h3></div>
+  <div class="row">
+    <button class="btn btn-primary">Send to client</button>
+    <button class="btn btn-secondary">Save draft</button>
+    <button class="btn btn-destructive">Cancel job</button>
+    <button class="btn btn-ghost">Skip for now</button>
+    <button class="btn btn-primary" disabled>Send to client</button>
+  </div>
+
+  <div class="sub"><h3><span class="n">2.2</span>The seven field types</h3></div>
+  <div class="field-grid">
+    <div class="field">
+      <label>Client name <span class="req">*</span></label>
+      <input type="text" value="Jordan Ruiz">
+    </div>
+    <div class="field">
+      <label>Scope of work <span class="req">*</span></label>
+      <textarea>Full brand identity system plus a five-page marketing site refresh, delivered as source files and a staged preview.</textarea>
+    </div>
+    <div class="field">
+      <label>Client email <span class="opt">read-only</span></label>
+      <input type="email" value="jordan@ruizcreative.co" readonly style="color:var(--ink-faint); background:var(--surface-recessed)">
+    </div>
+    <div class="field">
+      <label>Client phone <span class="opt">optional</span></label>
+      <input type="tel" placeholder="(512) 555-0142">
+    </div>
+    <div class="field">
+      <label>Work start <span class="req">*</span></label>
+      <input type="date" value="2026-08-11">
+    </div>
+    <div class="field money">
+      <label>Booking payment <span class="req">*</span></label>
+      <input type="text" value="1,200.00" aria-label="Booking payment in dollars">
+    </div>
+    <div class="field">
+      <label>Exclusivity months <span class="opt">optional</span></label>
+      <input type="number" value="3" min="0">
+    </div>
+    <div class="field error">
+      <label>Net payment days <span class="req">*</span></label>
+      <input type="number" value="-5">
+      <span class="err-msg">Enter a whole number of days, 0 or greater.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 03 STATUS LANGUAGE ============ -->
+<section class="section" id="status">
+  <div class="eyebrow">03 · Status Language</div>
+  <h2>Nothing is hidden</h2>
+  <p class="desc">Eight job statuses and four field-review states, read at a glance. A rejection reads as a counter-offer — plum, not red-alert — because negotiation is a conversation, not a battle.</p>
+
+  <div class="sub"><h3><span class="n">3.1</span>Job status — all 8</h3></div>
+  <div class="row">
+    <span class="badge" data-status="draft">Draft</span>
+    <span class="badge" data-status="negotiating">Negotiating</span>
+    <span class="badge" data-status="agreed">Agreed</span>
+    <span class="badge" data-status="signing">Signing</span>
+    <span class="badge" data-status="signed">Signed</span>
+    <span class="badge" data-status="active">Active</span>
+    <span class="badge" data-status="complete">Complete</span>
+    <span class="badge" data-status="cancelled">Cancelled</span>
+  </div>
+
+  <div class="sub"><h3><span class="n">3.2</span>Field-review state chips — all 4, plus variants</h3></div>
+  <div class="row">
+    <span class="chip" data-review="settled">Settled</span>
+    <span class="chip" data-review="needs-my-review">Needs my review</span>
+    <span class="chip" data-review="awaiting-their-review">Awaiting their review</span>
+    <span class="chip" data-review="rejected-back">Rejected back</span>
+    <span class="chip admin-only">Admin only</span>
+    <span class="chip readonly">Read-only projection</span>
+  </div>
+</section>
+
+<!-- ============ 04 DASHBOARD PIECES ============ -->
+<section class="section" id="dashboard">
+  <div class="eyebrow">04 · Dashboard Pieces</div>
+  <h2>The admin's console</h2>
+  <p class="desc">His daily-use surface — dense, quick, still bound in the same leather as everything else.</p>
+
+  <div class="two-col">
+    <div class="stack">
+      <div class="sub" style="margin-top:0"><h3><span class="n">4.1</span>Client roster</h3></div>
+      <div class="card">
+        <div class="roster-row">
+          <div class="avatar">JR</div>
+          <div class="who"><div class="name">Jordan Ruiz</div><div class="biz">Ruiz Creative LLC</div></div>
+          <div class="count">1 job</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="job-row">
+          <div>
+            <div class="proj">Brand Identity &amp; Web Refresh</div>
+            <span class="badge" data-status="negotiating" style="margin-top:.35rem">Negotiating</span>
+          </div>
+          <div class="total mono">$4,800.00</div>
+        </div>
+      </div>
+
+      <div class="sub"><h3><span class="n">4.2</span>Empty state</h3></div>
+      <div class="empty-state">
+        <div class="glyph">✒</div>
+        <p style="margin:0 0 1rem">No clients yet.</p>
+        <button class="btn btn-primary">Add your first client</button>
+      </div>
+    </div>
+
+    <div class="stack">
+      <div class="sub" style="margin-top:0"><h3><span class="n">4.3</span>One-time credential reveal</h3></div>
+      <div class="cred-card">
+        <div class="seal">◆ Shown once — new client account</div>
+        <div><strong>Jordan Ruiz</strong> can now sign in at <span class="mono">contract.august.style</span></div>
+        <div class="pw-row">
+          <span class="pw" id="credPw">T9k-Qv2m-Rz7x</span>
+          <button class="btn btn-ghost" id="credToggle" aria-label="Reveal temporary password">Reveal</button>
+        </div>
+        <div class="warn">This password will not be shown again. Deliver it by hand or a channel you both already trust.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 05 CONTRACT EDITOR PIECES ============ -->
+<section class="section" id="editor">
+  <div class="eyebrow">05 · Contract Editor Pieces</div>
+  <h2>Negotiation, structured</h2>
+  <p class="desc">The clause outline, the single most important component — the field-review row — and the values modal that gathers several negotiable terms into one place.</p>
+
+  <div class="sub" style="margin-top:0"><h3><span class="n">5.1</span>Contract outline — two-tier, draggable, live-numbered</h3></div>
+  <div class="outline" id="outline">
+    <div class="outline-row" draggable="true">
+      <span class="handle" title="Drag to reorder">⠿</span>
+      <span class="num">1.</span>
+      <span class="title">Services and Compensation</span>
+    </div>
+    <div class="outline-row tier-2" draggable="true">
+      <span class="handle">⠿</span>
+      <span class="num">1.1</span>
+      <span class="title">Scope of Work</span>
+    </div>
+    <div class="insert-between"><button title="Insert clause here" aria-label="Insert a clause here">+</button></div>
+    <div class="outline-row" draggable="true">
+      <span class="handle">⠿</span>
+      <span class="num">2.</span>
+      <span class="title">Payment Terms</span>
+    </div>
+  </div>
+
+  <div class="sub"><h3><span class="n">5.2</span>The field-review row</h3></div>
+  <div class="stack">
+    <div class="review-row" data-state="awaiting-their-review">
+      <div class="rr-top">
+        <div>
+          <span class="field-name mono">net_payment_days</span>
+          <div class="diff"><span class="old-val">15</span><span class="arrow">→</span><span class="new-val">30</span></div>
+        </div>
+        <span class="chip" data-review="awaiting-their-review">Awaiting their review</span>
+      </div>
+      <p class="reasoning">"We invoice clients on a 30-day cycle ourselves — 15 would mean paying you before we're paid." — Jordan Ruiz</p>
+      <div class="rr-actions">
+        <button class="btn btn-secondary" data-act="approve">Approve</button>
+        <button class="btn btn-ghost" data-act="edit">Edit</button>
+        <button class="btn btn-destructive" data-act="reject">Reject back</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="sub"><h3><span class="n">5.3</span>The values modal</h3></div>
+  <div class="modal-launch-wrap">
+    <button class="btn btn-secondary" id="openModal">Review all negotiable terms</button>
+  </div>
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <div>
+          <h3 id="modalTitle">Negotiable terms</h3>
+          <p>Brand Identity &amp; Web Refresh · Ruiz Creative LLC</p>
+        </div>
+        <button class="btn btn-ghost" id="closeModal" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="modal-term"><span class="t-label">Net payment days <span class="chip" data-review="awaiting-their-review" style="margin-left:.4em">awaiting</span></span><span class="t-value mono">30</span></div>
+        <div class="modal-term"><span class="t-label">Late fee <span class="chip" data-review="settled" style="margin-left:.4em">settled</span></span><span class="t-value mono">1.5%/mo</span></div>
+        <div class="modal-term"><span class="t-label">Work start <span class="chip" data-review="settled" style="margin-left:.4em">settled</span></span><span class="t-value mono">08/11/26</span></div>
+        <div class="modal-term"><span class="t-label">Legal jurisdiction <span class="chip" data-review="needs-my-review" style="margin-left:.4em">needs mine</span></span><span class="t-value mono">Travis Co., TX</span></div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" id="closeModal2">Close</button>
+        <button class="btn btn-primary">Send counter</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 06 MONEY ============ -->
+<section class="section" id="money">
+  <div class="eyebrow">06 · Money</div>
+  <h2>Booking, milestones, balance</h2>
+  <p class="desc">Every figure is tabular mono so columns of numbers align the way they would in a printed ledger — a misaligned decimal is where trust in a money screen quietly breaks.</p>
+
+  <div class="sub" style="margin-top:0"><h3><span class="n">6.1</span>Payment schedule</h3></div>
+  <div class="schedule">
+    <div class="sched-row">
+      <div><div class="s-label">Full scope, no discount</div></div>
+      <div class="s-amt" style="color:var(--ink-faint); text-decoration:line-through">$5,000.00</div>
+    </div>
+    <div class="sched-row">
+      <div><div class="s-label">Early-payment discount</div><div class="s-sub">applied at booking</div></div>
+      <div class="s-amt" style="color:var(--st-agreed)">−$200.00</div>
+    </div>
+    <div class="sched-row">
+      <div><div class="s-label">Booking payment</div><div class="s-sub">due at signing</div></div>
+      <div class="s-amt">$1,200.00</div>
+    </div>
+    <div class="sched-row">
+      <div><div class="s-label">Milestone 1 — Brand identity delivered</div></div>
+      <div class="s-amt">$1,800.00</div>
+    </div>
+    <div class="sched-row">
+      <div><div class="s-label">Milestone 2 — Site refresh live</div></div>
+      <div class="s-amt">$1,800.00</div>
+    </div>
+  </div>
+
+  <div class="sub"><h3><span class="n">6.2</span>Live balance meter — signature moment</h3></div>
+  <div class="meter-wrap">
+    <div class="meter-head">
+      <span class="m-title">Scheduled vs. net owed</span>
+      <span class="m-delta mono" id="meterDelta">Δ $0.00</span>
+    </div>
+    <div class="meter-track"><div class="meter-fill" id="meterFill"></div></div>
+    <div class="meter-figures">
+      <span>Scheduled: <span class="mono" id="figScheduled">$4,800.00</span></span>
+      <span>Net owed: <span class="mono" id="figOwed">$4,800.00</span></span>
+    </div>
+    <div class="meter-rule" id="meterRule"><div class="draw"></div></div>
+    <div class="balanced-badge" id="balancedBadge">
+      <div class="stamp">Reconciled<br>✓</div>
+      <div class="txt">Balanced.<small>Scheduled payments cover the full contract total.</small></div>
+    </div>
+  </div>
+
+  <div class="sub"><h3><span class="n">6.3</span>Address-autocomplete pattern</h3></div>
+  <div class="addr-wrap">
+    <div class="field">
+      <label>Business address <span class="req">*</span></label>
+      <input type="text" id="addrLookup" placeholder="Start typing an address…" autocomplete="off">
+    </div>
+    <div class="addr-suggest" id="addrSuggest">
+      <button type="button" data-line1="1704 Congress Ave" data-city="Austin" data-state="TX" data-postal="78701" data-country="United States">
+        1704 Congress Ave, Austin, TX <span class="sec">78701</span>
+      </button>
+      <button type="button" data-line1="1704 Congress Ave Suite 200" data-city="Austin" data-state="TX" data-postal="78701" data-country="United States">
+        1704 Congress Ave Suite 200 <span class="sec">Austin, TX</span>
+      </button>
+    </div>
+    <div class="addr-fields" id="addrFields">
+      <div class="field"><label>Line 1</label><input type="text" id="fLine1"></div>
+      <div class="field"><label>City</label><input type="text" id="fCity"></div>
+      <div class="field"><label>State</label><input type="text" id="fState"></div>
+      <div class="field"><label>Postal code</label><input type="text" id="fPostal"></div>
+      <div class="field"><label>Country</label><input type="text" id="fCountry"></div>
+    </div>
+    <button class="btn btn-ghost" id="addrManual" style="margin-top:.6rem; padding-left:0">Enter manually instead</button>
+  </div>
+</section>
+
+<!-- ============ 07 FEED ============ -->
+<section class="section" id="feed">
+  <div class="eyebrow">07 · Feed</div>
+  <h2>The change log</h2>
+  <p class="desc">Newest first — every field change, review, and agreement, in one honest column.</p>
+  <div class="feed">
+    <div class="feed-item">
+      <div class="dot-col"><span class="dot"></span></div>
+      <div class="body"><div class="msg"><b>Jordan Ruiz</b> proposed <span class="mono">net_payment_days</span>: 15 → 30</div></div>
+      <div class="ts">2h ago</div>
+    </div>
+    <div class="feed-item">
+      <div class="dot-col"><span class="dot" style="background:var(--st-agreed)"></span></div>
+      <div class="body"><div class="msg">You approved <span class="mono">late_fee</span>: 1.5%/mo</div></div>
+      <div class="ts">1d ago</div>
+    </div>
+    <div class="feed-item">
+      <div class="dot-col"><span class="dot" style="background:var(--st-negotiating)"></span></div>
+      <div class="body"><div class="msg">Contract moved to <span class="badge" data-status="negotiating" style="vertical-align:middle">Negotiating</span></div></div>
+      <div class="ts">2d ago</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 08 SHELL ============ -->
+<section class="section" id="shell">
+  <div class="eyebrow">08 · Shell</div>
+  <h2>Chrome, top to bottom</h2>
+  <p class="desc">The sidebar reads as a bound ledger cover — dense, dark, a single accent Live Line marking where you are. The login page underneath is cut from the same cloth.</p>
+
+  <div class="shell-demo">
+    <div class="shell-sidebar">
+      <div class="shell-brand">Ledger<small>contract.august.style</small></div>
+      <nav class="shell-nav">
+        <a href="#" class="on-dark">Dashboard</a>
+        <a href="#" class="active on-dark">Clients</a>
+        <a href="#" class="on-dark">Contracts</a>
+        <a href="#" class="on-dark">Payments</a>
+        <a href="#" class="on-dark">Settings</a>
+      </nav>
+    </div>
+    <div class="shell-main">
+      <div class="shell-topbar">
+        <span class="path mono">Clients / Jordan Ruiz</span>
+        <span class="mini-avatar">S</span>
+      </div>
+      <div class="card">
+        <div class="roster-row"><div class="avatar">JR</div><div class="who"><div class="name">Jordan Ruiz</div><div class="biz">Ruiz Creative LLC</div></div><div class="count">1 job</div></div>
+        <div class="job-row"><div class="proj">Brand Identity &amp; Web Refresh</div><span class="badge" data-status="negotiating">Negotiating</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-demo">
+    <div class="login-card">
+      <div class="mark">Ledger<small>contract.august.style</small></div>
+      <form onsubmit="return false">
+        <div class="field"><label>Email</label><input type="email" placeholder="jordan@ruizcreative.co"></div>
+        <div class="field"><label>Password</label><input type="password" placeholder="••••••••••••"></div>
+        <button class="btn btn-primary">Sign in</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 09 SIGNATURE ============ -->
+<section class="section" id="signature" style="border-bottom:none">
+  <div class="eyebrow">09 · Signature Moment</div>
+  <h2>Weight, not bounce</h2>
+  <p class="desc">The balance meter above (§6.2) is the flagship: figures settle, a rule draws itself left to right the way an accountant underlines a tallied column, and only once the delta reaches zero does the reconciliation stamp fall into place — a single heavy ease, an ink-bled edge from a live SVG filter, never a spring. Try the toggle: it re-runs the same sequence the meter runs automatically once you scroll it into view.</p>
+  <button class="btn btn-secondary" id="replayStamp">Replay the reconciliation</button>
+</section>
+
+<footer class="colophon">
+  contract-payments · component sheet · angle: editorial ledger · Fraunces / IBM Plex Sans / IBM Plex Mono · built for contract.august.style
+</footer>
+
+</main>
+
+<script>
+(function(){
+  "use strict";
+  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---- rail active state ----
+  var railLinks = Array.prototype.slice.call(document.querySelectorAll('.rail a'));
+  var sections = railLinks.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function updateRail(){
+    var best = 0, bestDist = Infinity;
+    sections.forEach(function(sec, i){
+      if(!sec) return;
+      var r = sec.getBoundingClientRect();
+      var dist = Math.abs(r.top - 100);
+      if(r.top < 200 && dist < bestDist){ bestDist = dist; best = i; }
+    });
+    railLinks.forEach(function(a,i){ a.classList.toggle('active', i===best); });
+  }
+  document.addEventListener('scroll', updateRail, { passive:true });
+  updateRail();
+
+  // ---- credential reveal ----
+  var credPw = document.getElementById('credPw');
+  var credToggle = document.getElementById('credToggle');
+  var realPw = credPw.textContent;
+  var masked = realPw.replace(/[^-]/g,'•');
+  credPw.textContent = masked;
+  credToggle.addEventListener('click', function(){
+    var isMasked = credPw.textContent === masked;
+    credPw.textContent = isMasked ? realPw : masked;
+    credToggle.textContent = isMasked ? 'Hide' : 'Reveal';
+  });
+
+  // ---- field review actions ----
+  document.querySelectorAll('.review-row').forEach(function(row){
+    row.querySelectorAll('[data-act]').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        var act = btn.getAttribute('data-act');
+        var chip = row.querySelector('.chip');
+        if(act === 'approve'){
+          row.setAttribute('data-state','settled');
+          chip.setAttribute('data-review','settled');
+          chip.textContent = 'Settled';
+        } else if(act === 'reject'){
+          row.setAttribute('data-state','rejected-back');
+          chip.setAttribute('data-review','rejected-back');
+          chip.textContent = 'Rejected back';
+        } else if(act === 'edit'){
+          var newVal = row.querySelector('.new-val');
+          var current = newVal.textContent.trim();
+          var next = prompt('Counter with a new value for net_payment_days:', current);
+          if(next){ newVal.textContent = next; row.setAttribute('data-state','awaiting-their-review'); chip.setAttribute('data-review','awaiting-their-review'); chip.textContent='Awaiting their review'; }
+        }
+      });
+    });
+  });
+
+  // ---- modal ----
+  var overlay = document.getElementById('modalOverlay');
+  document.getElementById('openModal').addEventListener('click', function(){
+    overlay.classList.add('open');
+    document.getElementById('closeModal').focus();
+  });
+  function closeModal(){ overlay.classList.remove('open'); document.getElementById('openModal').focus(); }
+  document.getElementById('closeModal').addEventListener('click', closeModal);
+  document.getElementById('closeModal2').addEventListener('click', closeModal);
+  overlay.addEventListener('click', function(e){ if(e.target === overlay) closeModal(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && overlay.classList.contains('open')) closeModal(); });
+
+  // ---- drag handle affordance (visual reorder demo) ----
+  var outline = document.getElementById('outline');
+  var dragSrc = null;
+  outline.querySelectorAll('.outline-row').forEach(function(row){
+    row.addEventListener('dragstart', function(){ dragSrc = row; row.style.opacity = '.4'; });
+    row.addEventListener('dragend', function(){ row.style.opacity = '1'; });
+    row.addEventListener('dragover', function(e){ e.preventDefault(); });
+    row.addEventListener('drop', function(e){
+      e.preventDefault();
+      if(dragSrc && dragSrc !== row){
+        var rows = Array.prototype.slice.call(outline.querySelectorAll('.outline-row'));
+        if(rows.indexOf(dragSrc) < rows.indexOf(row)){ row.after(dragSrc); } else { row.before(dragSrc); }
+        renumber();
+      }
+    });
+  });
+  function renumber(){
+    var t1 = 0, t2 = 0;
+    outline.querySelectorAll('.outline-row').forEach(function(row){
+      var numEl = row.querySelector('.num');
+      if(row.classList.contains('tier-2')){ t2++; numEl.textContent = t1 + '.' + t2; }
+      else { t1++; t2 = 0; numEl.textContent = t1 + '.'; }
+    });
+  }
+
+  // ---- address autocomplete ----
+  var lookup = document.getElementById('addrLookup');
+  var suggestBox = document.getElementById('addrSuggest');
+  var addrFields = document.getElementById('addrFields');
+  lookup.addEventListener('input', function(){
+    if(lookup.value.trim().length > 2){ suggestBox.classList.add('show'); }
+    else { suggestBox.classList.remove('show'); }
+  });
+  suggestBox.querySelectorAll('button').forEach(function(b){
+    b.addEventListener('click', function(){
+      lookup.value = b.textContent.trim();
+      document.getElementById('fLine1').value = b.getAttribute('data-line1');
+      document.getElementById('fCity').value = b.getAttribute('data-city');
+      document.getElementById('fState').value = b.getAttribute('data-state');
+      document.getElementById('fPostal').value = b.getAttribute('data-postal');
+      document.getElementById('fCountry').value = b.getAttribute('data-country');
+      suggestBox.classList.remove('show');
+      addrFields.classList.add('reveal');
+    });
+  });
+  document.getElementById('addrManual').addEventListener('click', function(){
+    addrFields.classList.add('reveal');
+    suggestBox.classList.remove('show');
+  });
+  document.addEventListener('click', function(e){
+    if(!lookup.contains(e.target) && !suggestBox.contains(e.target)) suggestBox.classList.remove('show');
+  });
+
+  // ---- signature moment: balance meter + reconciliation stamp ----
+  var fill = document.getElementById('meterFill');
+  var rule = document.getElementById('meterRule').querySelector('.draw');
+  var badge = document.getElementById('balancedBadge');
+  var delta = document.getElementById('meterDelta');
+  var ran = false;
+  function runMeter(){
+    fill.style.width = '0%';
+    rule.style.clipPath = 'inset(0 100% 0 0)';
+    badge.classList.remove('show');
+    delta.textContent = 'Δ —';
+    var t1 = reduceMotion ? 0 : 60, t2 = reduceMotion ? 0 : 900, t3 = reduceMotion ? 0 : 1300;
+    setTimeout(function(){ fill.style.width = '100%'; delta.textContent = 'Δ $0.00'; }, t1);
+    setTimeout(function(){ rule.style.clipPath = 'inset(0 0% 0 0)'; }, t2);
+    setTimeout(function(){ badge.classList.add('show'); }, t3);
+  }
+  var meterWrap = document.querySelector('.meter-wrap');
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(en){ if(en.isIntersecting && !ran){ ran = true; runMeter(); } });
+  }, { threshold:.5 });
+  io.observe(meterWrap);
+  document.getElementById('replayStamp').addEventListener('click', runMeter);
+
+  // ---- mobile shell sidebar reveal on small screens: tap brand to peek nav ----
+  var shellBrand = document.querySelector('.shell-brand');
+  if (shellBrand) {
+    shellBrand.style.cursor = 'pointer';
+    shellBrand.addEventListener('click', function(){
+      document.querySelector('.shell-sidebar').classList.toggle('mopen');
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
