@@ -4483,7 +4483,7 @@ serviceClient(): SupabaseClient
 requireAdmin(req): Promise<{ ok: true; user: AuthedUser } | GateFail>
   // GateFail = { ok: false; status; error; detail? } — handlers serialize verbatim:
   //   res.status(g.status).json({ error: g.error, ...(g.detail ?? {}) })
-  // Internal ordering (the pin): 401 unauthorized → 403 password_change_required
+  // Internal ordering (the pin): 401 unauthorized → 403 setup_required
   // (blanket pre-gate) → 403 admin_only — every consumer inherits it by construction.
 requireJobAccess(req, job_id): Promise<
   | { ok: true; job: JobRow; viewer: { role: 'admin' | 'client'; client_id: string | null };
@@ -4565,8 +4565,13 @@ ONE file, 14 actions, shared prelude. The four money-half branches are reserved 
 // Phase 1.3 authors IN THIS FILE: update, upsert-payment, delete-payment, cancel
 //   (update = rpc('update_money_tx'); cancel = requireAdmin -> rpc('cancel_job_tx')
 //    -> { ok, job_id, status:'cancelled' }; no email).
+import Stripe from 'stripe';
 import { serviceClient, requireClient, requireAdmin, requireJobAccess } from './_lib/supa.js';
 import { mintId, mintSectionKey } from './_lib/ids.js';
+import {
+  mintAuthToken, hashAuthToken, tokenExpiry,
+  SETUP_TOKEN_TTL_DAYS, SETUP_SURNAME_MAX_ATTEMPTS
+} from './_lib/auth-tokens.js';
 import { writeAuth, seedRows, catalogOrder, ALLOWED_BODY_TOKENS } from './_lib/contract-fields.js';
 import { appendEvent, lastContentChangeAt } from './_lib/events.js';
 import { computeMoney, computeScheduleSummary } from './_lib/money.js';
@@ -4575,6 +4580,54 @@ import { inviteEmail } from './_lib/emails/invite.js';
 import { contractAgreedEmail } from './_lib/emails/contract-agreed.js';
 import { contractAgreedClientEmail } from './_lib/emails/contract-agreed-client.js';
 import { seedSectionRows, validateSectionBody } from './_lib/contract-sections-library.js';
+
+// Lazy Stripe client — MOVED here from api/auth.ts with the Customer creation itself (design
+// pass v8.4.2 N15). Env read at call time, not import time, mirroring serviceClient(). No
+// apiVersion passed — stripe-node v22 pins 2026-06-24.dahlia itself (landmine 2). The pinned
+// Slice-1 `_lib` inventory has no stripe.ts; Slice 3 (checkout/webhook) hoists it then.
+let _stripe: Stripe | null = null;
+function stripeClient(): Stripe {
+  if (!_stripe) _stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+  return _stripe;
+}
+
+// Stripe Customer creation — MOVED here from create-client (design pass v8.4.2 N15).
+// Idempotent by two mechanisms: the early return, and an idempotency key scoped to
+// the STABLE client id, so two concurrent flips on two jobs of the same client
+// receive the SAME customer and the CAS loser strands nothing. A 409
+// idempotency_error (possible if the client edited their profile between attempts)
+// resolves by re-reading the row the winner wrote.
+// NEVER fails the flip: the flip is a bilateral change to a legal instrument and
+// the DB is truth while Stripe is a ledger (GOALS #5). A failure logs, leaves the
+// column null, and the Slice-3 checkout backstop — where money actually moves — is
+// the blocking call. The console surfaces a null id on the client detail.
+async function ensureStripeCustomer(sb: any, client: any): Promise<string | null> {
+  if (client.stripe_customer_id) return client.stripe_customer_id;
+  try {
+    const addr = client.address
+      ? Object.fromEntries(Object.entries(client.address).filter(([, v]) => v != null))
+      : null;
+    const customer = await stripeClient().customers.create(
+      {
+        email: client.email, name: client.name,
+        ...(client.phone ? { phone: client.phone } : {}),
+        ...(addr && Object.keys(addr).length ? { address: addr as Record<string, string> } : {}),
+        metadata: { client_id: client.id }
+      },
+      { idempotencyKey: `ensure-stripe-customer:${client.id}` }
+    );
+    const { data } = await sb.from('clients').update({ stripe_customer_id: customer.id })
+      .eq('id', client.id).is('stripe_customer_id', null)     // CAS: never overwrite a live id
+      .select('stripe_customer_id').maybeSingle();
+    if (data?.stripe_customer_id) return data.stripe_customer_id;
+    const { data: fresh } = await sb.from('clients')
+      .select('stripe_customer_id').eq('id', client.id).single();
+    return fresh?.stripe_customer_id ?? customer.id;          // a concurrent flip won; same customer
+  } catch (e) {
+    console.error('ensureStripeCustomer failed (non-blocking; Slice-3 checkout retries)', client.id, e);
+    return null;
+  }
+}
 
 // The ENVELOPE pick-lists. Deliberate exclusions: jobs.work_end (orphan column, Sean option (a) —
 // never written, never served) and the two *_last_notified_at digest columns (Phase 1.4 internals).
@@ -4709,7 +4762,7 @@ Gate/error table — `get`:
 | condition | response |
 |---|---|
 | no/invalid JWT | 401 `unauthorized` |
-| client with `must_change_password` | 403 `password_change_required` |
+| client with `setup_required` | 403 `setup_required` |
 | missing `job_id` | 400 `invalid_input` |
 | nonexistent job · other-tenant job · client on `draft` | 404 `not_found` (existence-hiding) |
 | ok | 200, the envelope above |
@@ -4755,7 +4808,7 @@ Gate/error table — `list`:
 | condition | response |
 |---|---|
 | no/invalid JWT · valid JWT with no `clients` row (client path) | 401 `unauthorized` |
-| `must_change_password` (either role) | 403 `password_change_required` |
+| `setup_required` (either role) | 403 `setup_required` |
 | ok (admin) | 200 `{ jobs: [ { id, client_id, title, status, total_cents, updated_at } ] }` |
 | ok (client) | 200 `{ jobs: [ { id, title, status, total_cents, updated_at } ] }` — own, non-`draft` |
 
@@ -4823,7 +4876,7 @@ Gate/error table — `create`:
 
 #### 1.2.5 `open-to-client` — the guarded transition + invite
 
-`POST /api/jobs?_action=open-to-client`, admin-only. Transition 2 (`draft → negotiating`, sole owner). The guard is a SINGLE conditional UPDATE (`… where id and status='draft'`) — atomic guard-plus-write, no read-then-write race, no RPC needed. Then two events, then the invite send via `sendEmail` — the invite body is a **plain link to the login page** (`https://dev.contract.august.style/` until Slice-4 promotes; the URL constant lives in the Phase-1.0 `emails/invite` template, not here) — NO token, NO magic link, NO credential (locked decision 3). A transport failure does NOT roll the transition back: the response then carries `email.message_id: null` and `email_log` records the failure. **Recovery is out-of-band, and that is the settled Slice-1 posture — there is deliberately no `resend-invite` action** (the invite body is a plain login-page link with no token and no credential, so the admin simply hands the client that URL; see this phase's tail pin 2).
+`POST /api/jobs?_action=open-to-client`, admin-only. Transition 2 (`draft → negotiating`, sole owner). The guard is a SINGLE conditional UPDATE (`… where id and status='draft'`) — atomic guard-plus-write, no read-then-write race, no RPC needed. Then two events, then the invite send via `sendEmail` — the invite body is a **plain link to the login page** when the client has completed setup, and carries a **freshly-minted setup link** when `setup_completed_at IS NULL` (design pass v8.4.2 N10: a client who has not set up cannot sign in — the account's password is the discarded random secret — so a login-page link would be a dead end at the exact moment we are asking them to act; minting here also NULLs the two cadence stamps, because a job invitation is a fresh ask and the reminder clock should restart, and the newly-issued link invalidating an older unused one is the standing single-live-token rule doing its job). NO credential either way (locked decision 3). A transport failure does NOT roll the transition back: the response then carries `email.message_id: null` and `email_log` records the failure. **Recovery is out-of-band, and that is the settled Slice-1 posture — there is deliberately no `resend-invite` action** (the invite body is a plain login-page link with no token and no credential, so the admin simply hands the client that URL; see this phase's tail pin 2).
 
 ```ts
 async function openToClient(req: any, res: any) {
@@ -4846,17 +4899,35 @@ async function openToClient(req: any, res: any) {
   await appendEvent(sb, { job_id, actor: 'admin', type: 'opened_to_client', payload: {} });
   await appendEvent(sb, { job_id, actor: 'admin', type: 'status_changed',
     payload: { from: 'draft', to: 'negotiating' } });
-  const clientQ = await sb.from('clients').select('id, email, name')
+  const clientQ = await sb.from('clients').select('id, email, name, setup_completed_at')
     .eq('id', jobQ.data.client_id).single();
   throwIfError(clientQ.error);
+  // N10: an un-set-up client CANNOT sign in, so the invite must carry a setup link or it is a
+  // dead end. Minting here also NULLs both cadence stamps — a job invitation is a fresh ask, so
+  // the reminder clock restarts, and the new link superseding an old unused one is the standing
+  // single-live-token rule, not a side effect to apologise for.
+  let setup_url: string | null = null;
+  if (!clientQ.data.setup_completed_at) {
+    const token = mintAuthToken();
+    const { error: tErr } = await sb.from('clients').update({
+      setup_token_hash: hashAuthToken(token),
+      setup_token_expires_at: tokenExpiry(SETUP_TOKEN_TTL_DAYS),
+      setup_attempts: SETUP_SURNAME_MAX_ATTEMPTS,
+      setup_reminder_sent_at: null,
+      setup_expiry_notified_at: null
+    }).eq('id', clientQ.data.id);
+    throwIfError(tErr);
+    setup_url = `${requestBaseUrl(req)}/setup?t=${token}`;
+  }
   // The caller composes the message (A4 — templates are pure builders; the transport sends).
   const msg = inviteEmail({ client_name: clientQ.data.name, job_title: jobQ.data.title,
-    login_url: `${requestBaseUrl(req)}/` });
+    login_url: `${requestBaseUrl(req)}/`, setup_url });
   const send = await sendEmail({ to: clientQ.data.email, subject: msg.subject,
     html: msg.html, text: msg.text, template_key: 'invite',
     job_id, client_id: clientQ.data.id });
   return res.status(200).json({ ok: true, job_id, status: 'negotiating',
-    email: { to: clientQ.data.email, template_key: 'invite', message_id: send.message_id } });
+    email: { to: clientQ.data.email, template_key: 'invite', message_id: send.message_id },
+    setup_issued: setup_url !== null });
 }
 ```
 
@@ -4871,7 +4942,7 @@ Gate/error table — `open-to-client`:
 | missing `job_id` | 400 `invalid_input` |
 | job not found | 404 `not_found` |
 | status ≠ `draft` (incl. replay) | 409 `must_be_draft` |
-| ok | 200 `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id } }` |
+| ok | 200 `{ ok, job_id, status:"negotiating", email:{ to, template_key:"invite", message_id }, setup_issued }` |
 
 #### 1.2.6 `update-fields` · `review-change` · `agree`
 
@@ -4944,7 +5015,7 @@ Gate/error table — `update-fields`:
 | condition | response |
 |---|---|
 | no/invalid JWT | 401 `unauthorized` |
-| client with `must_change_password` | 403 `password_change_required` |
+| client with `setup_required` | 403 `setup_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
 | malformed body · empty/duplicate/unknown keys · bad value shape · malformed reasoning | 400 `invalid_input` |
 | projection key (`client_email`, `project_title`, `subtotal`, `discount`, `total_due`) | 400 `projection_field` `{field_key}` |
@@ -5032,7 +5103,7 @@ Gate/error table — `review-change`:
 | condition | response |
 |---|---|
 | no/invalid JWT | 401 `unauthorized` |
-| client with `must_change_password` | 403 `password_change_required` |
+| client with `setup_required` | 403 `setup_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
 | malformed body (bad verb, bad target, bad lists) | 400 `invalid_input` |
 | approve | ALWAYS 200 (skips are silent by design; `reviewed` lists may be empty) |
@@ -5153,8 +5224,13 @@ async function agree(req: any, res: any) {
   // durable record of the activate-signing obligation), the client gets
   // contract_agreed_client (the agreement-complete confirmation). Both links
   // are the app root (deep links are a later enhancement; no copy promises one).
-  const clientQ = await sb.from('clients').select('name, email').eq('id', job.client_id).single();
+  const clientQ = await sb.from('clients').select('*').eq('id', job.client_id).single();
   throwIfError(clientQ.error);
+  // THE Stripe moment (design pass v8.4.2 N15). Runs AFTER the post-flip stale re-check —
+  // so no ledger entry is ever created for a flip that gets reverted — and BEFORE the two
+  // sends. Non-blocking by construction: a failure leaves stripe_customer_id null and the
+  // Slice-3 checkout backstop repairs it, because that is where money actually moves.
+  await ensureStripeCustomer(sb, clientQ.data);
   const adminMsg = contractAgreedEmail({ job_title: job.title, client_name: clientQ.data.name,
     job_url: `${requestBaseUrl(req)}/` });
   await sendEmail({ to: ADMIN_NOTIFY_EMAIL, subject: adminMsg.subject, html: adminMsg.html,
@@ -5182,13 +5258,13 @@ Gate/error table — `agree`:
 | condition | response |
 |---|---|
 | no/invalid JWT | 401 `unauthorized` |
-| client with `must_change_password` | 403 `password_change_required` |
+| client with `setup_required` | 403 `setup_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
 | status = `draft` | 400 `invalid_input` (a malformed ask) |
 | status `signing`+ | 423 `edit_locked` (the job is write-frozen) |
 | caller holds any pending flag | 409 `must_review_first` `{ pending: { fields, sections } }` |
 | assent recorded, other party outstanding/stale | 200 `{ ok, status:"negotiating", agreed:false, awaiting:"other_party" }` |
-| completing assent | 200 `{ ok, status:"agreed", agreed:true, agreed_at }` + the `contract_agreed` (admin) / `contract_agreed_client` (client) pair + both digest stamps advanced |
+| completing assent | 200 `{ ok, status:"agreed", agreed:true, agreed_at }` + `ensureStripeCustomer` (non-blocking) + the `contract_agreed` (admin) / `contract_agreed_client` (client) pair + both digest stamps advanced |
 | already `agreed` (replay) | 200 idempotent success (no new event, no email) |
 
 #### 1.2.7 `add-section` · `update-section` · `delete-section` — the mechanic + GAP 1.4 CLOSED
@@ -5309,7 +5385,7 @@ Gate/error table — all three section actions:
 | condition | response |
 |---|---|
 | no/invalid JWT | 401 `unauthorized` |
-| client with `must_change_password` | 403 `password_change_required` |
+| client with `setup_required` | 403 `setup_required` |
 | nonexistent/other-tenant job · client on `draft` | 404 `not_found` |
 | `section_key` matches no row (update/delete) · unknown `after_key` anchor | 404 `not_found` (in-tx `P0404`) |
 | malformed body (per the validations above) | 400 `invalid_input` |
@@ -5369,20 +5445,26 @@ RUN=$(date +%s); \
 R=$(curl -s -X POST "https://dev.contract.august.style/api/auth?_action=create-client" \
   -H "Authorization: Bearer $AJWT" -H "Content-Type: application/json" \
   -d "{\"name\":\"Probe A\",\"email\":\"probe-a-$RUN@august.style\",\"business\":\"Probe A LLC\",\"title\":\"Owner\",\"phone\":\"+1 555 0100\",\"address\":{\"line1\":\"12 Main St\",\"city\":\"Austin\",\"state\":\"TX\",\"postal_code\":\"78701\",\"country\":\"US\"}}"); \
-CUS=$(echo "$R" | jq -r '.client.id'); TP=$(echo "$R" | jq -r '.temp_password'); \
-[ -n "$CUS" ] && [ "$CUS" != null ] || { echo "create-client failed: $R"; exit 1; }; \
+CUS=$(echo "$R" | jq -r '.client.id'); \
+STOK=$(echo "$R" | jq -r '.setup.url' | sed -n 's/.*[?&]t=\([^&]*\).*/\1/p'); \
+[ -n "$CUS" ] && [ "$CUS" != null ] && [ -n "$STOK" ] || { echo "create-client failed: $R"; exit 1; }; \
 { grep -vE '^(TEST_CUS|TEST_CLIENT_EMAIL)=' .gate-scratch 2>/dev/null || true; \
   printf 'TEST_CUS=%s\nTEST_CLIENT_EMAIL=%s\n' "$CUS" "probe-a-$RUN@august.style"; } \
   > .gate-scratch.tmp && mv .gate-scratch.tmp .gate-scratch; \
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 PUB=$(grep -m1 '^SUPABASE_PUBLISHABLE_KEY=' .env.reference | cut -d= -f2-); \
-TJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" \
+TH=$(curl -s -X POST "https://dev.contract.august.style/api/auth?_action=redeem-setup" \
   -H "Content-Type: application/json" \
-  -d "{\"email\":\"probe-a-$RUN@august.style\",\"password\":\"$TP\"}" | jq -r '.access_token'); \
+  -d "{\"token\":\"$STOK\",\"surname\":\"A\"}" | jq -r '.token_hash'); \
+[ -n "$TH" ] && [ "$TH" != null ] || { echo "redeem-setup failed for client A"; exit 1; }; \
+TJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/verify" -H "apikey: $PUB" \
+  -H "Content-Type: application/json" \
+  -d "$(jq -n --arg t "$TH" '{type:"magiclink",token_hash:$t}')" | jq -r '.access_token'); \
+[ -n "$TJWT" ] && [ "$TJWT" != null ] || { echo "token_hash exchange failed for client A"; exit 1; }; \
 NP="probe-pass-$RUN-Aa1"; \
-curl -s -X POST "https://dev.contract.august.style/api/auth?_action=change-password" \
+curl -s -X POST "https://dev.contract.august.style/api/auth?_action=complete-setup" \
   -H "Authorization: Bearer $TJWT" -H "Content-Type: application/json" \
-  -d "{\"new_password\":\"$NP\"}" >/dev/null; \
+  -d "{\"email\":\"probe-a-$RUN@august.style\",\"new_password\":\"$NP\",\"name\":\"Probe A\",\"business\":\"Probe A LLC\",\"title\":\"Owner\",\"phone\":\"+1 555 0100\"}" >/dev/null; \
 CJWT=$(curl -s -X POST "$SUPABASE_URL/auth/v1/token?grant_type=password" -H "apikey: $PUB" \
   -H "Content-Type: application/json" \
   -d "{\"email\":\"probe-a-$RUN@august.style\",\"password\":\"$NP\"}" | jq -r '.access_token'); \
@@ -5737,7 +5819,7 @@ Request `{ job_id, total_cents?, discount_cents? }` → `{ job: <the JOB_KEYS pi
 | condition | response |
 |---|---|
 | missing/invalid JWT | 401 `unauthorized` |
-| client role | 403 `admin_only` (`password_change_required` where the flag gate fires first) |
+| client role | 403 `admin_only` (`setup_required` where the flag gate fires first) |
 | job absent | 404 `not_found` (in-tx `P0404`) |
 | both values absent · non-integer · negative | 400 `invalid_input` (detail `{message}`) |
 | `status ∉ {draft, negotiating, agreed}` | 423 `edit_locked` (in-tx `P0423`) |
@@ -6913,10 +6995,10 @@ export async function runDigestSweep(
 async function endSession(req: any, res: any) {
   const user = await requireUser(req);
   if (!user) return res.status(401).json({ error: 'unauthorized' });
-  if (user.mustChangePassword) {
-    // The standing gate (everything except me/change-password). Harmless here: a
-    // must-change client cannot have authored content events.
-    return res.status(403).json({ error: 'password_change_required' });
+  if (user.setupRequired) {
+    // The standing gate (everything except me/complete-setup). Harmless here: a
+    // setup-incomplete client cannot have authored content events.
+    return res.status(403).json({ error: 'setup_required' });
   }
   let clientId: string | undefined;
   if (user.role === 'client') {
@@ -7296,16 +7378,16 @@ async function handle(r) {
   if (r.ok) return payload;
   // 401 unauthorized → the session is dead/invalid: sign out locally, back to login.
   if (r.status === 401) { await supabase.auth.signOut(); location.assign('/'); }
-  // 403 password_change_required → the must-change gate: route to the change-password view.
-  // The flag lives in the JWT (data-flow: client MUST refreshSession after change-password).
-  if (r.status === 403 && payload.error === 'password_change_required') { location.assign('/#change-password'); }
+  // 403 setup_required → the setup gate: route to the account-setup view (Surface 9).
+  // The claim lives in the JWT (data-flow: client MUST refreshSession after complete-setup).
+  if (r.status === 403 && payload.error === 'setup_required') { location.assign('/#setup'); }
   // Everything else — admin_only, forbidden_field, projection_field, invalid_input, not_found,
   // the 409s, 423 edit_locked — is the SURFACE's business: throw, let the caller render it
   // (the canonical error string is the UI's binding key, per the skeleton's table).
   throw new ApiError(r.status, payload.error ?? 'invalid_input', payload);
 }
 ```
-Posture pins: (a) the two redirects (401, `password_change_required`) are centralized here and ONLY here; (b) every other error surfaces to the calling view as an `ApiError` carrying the canonical code + detail — views bind copy to `err.code`, never to status alone; (c) the change-password route target (`/#change-password` above) matches however CD's shell names that view — reconcile the literal at the audit, don't invent a second router.
+Posture pins: (a) the two redirects (401, `setup_required`) are centralized here and ONLY here; (b) every other error surfaces to the calling view as an `ApiError` carrying the canonical code + detail — views bind copy to `err.code`, never to status alone; (c) the setup route target (`/#setup` above) matches however CD's shell names Surface 9's account-setup mode — reconcile the literal at the audit, don't invent a second router. **The three unauthenticated actions do not route through `handle`'s auth redirects at all** — `redeem-setup`, `request-password-reset` and `redeem-password-reset` are called before a session exists, so `api-client.js` exposes a `callPublic(action, body)` that posts without an `Authorization` header and throws `ApiError` on any non-2xx without redirecting (a 401 redirect on the reset screen would bounce the client off the page they were sent to).
 
 **Per-surface swap map** (mock method → real call; envelopes already match line-for-line by seam construction):
 
@@ -7314,7 +7396,8 @@ Posture pins: (a) the two redirects (401, `password_change_required`) are centra
 | 1 dashboard | `api.listClients()` | `call('auth','list-clients')` |
 | 1 dashboard | `api.getClient(id)` | `call('auth','get-client',{client_id:id})` |
 | 2 create-client | `api.createClient(input)` | `call('auth','create-client',input)` |
-| 2 reset | *(mock lacks it)* | `call('auth','reset-client-password',{client_id})` |
+| 2 re-issue | *(mock lacks it)* | `call('auth','resend-setup-link',{client_id,email?,send?})` — mints a fresh 12-day link, NULLs both cadence stamps, reveals the URL once; `409 setup_already_completed` after setup |
+| 2 reset | *(mock lacks it)* | `call('auth','send-password-reset',{client_id})` — RENAMED from `reset-client-password`; sends the same link the self-service path sends, to the address of record, and cannot retarget it |
 | 3 create-job | *(mock lacks it)* | `call('jobs','create',{client_id,title})` |
 | 4 open | `api.openToClient(id)` | `call('jobs','open-to-client',{job_id:id})` |
 | 5/7 read | `api.getJob(id, role)` | `get('jobs','get',{job_id:id})` — `viewer.role` comes FROM the server envelope; the mock's role argument is dropped (the JWT is the role; passing it was sandbox-only) |
@@ -7327,7 +7410,9 @@ Posture pins: (a) the two redirects (401, `password_change_required`) are centra
 | 6 rows | `api.upsertPayment(id, row)` | `call('jobs','upsert-payment',{job_id:id,...row})` |
 | 6 rows | `api.deletePayment(id, pid)` | `call('jobs','delete-payment',{job_id:id,id:pid})` |
 | 6 cancel | `api.cancel(id)` | `call('jobs','cancel',{job_id:id})` |
-| 7 gate | *(mock lacks it)* | `call('auth','change-password',{new_password})` then `await supabase.auth.refreshSession()` — the refresh is MANDATORY (the flag lives in the JWT; without it the gate loops) |
+| 9 setup | *(mock lacks it)* | `callPublic('auth','redeem-setup',{token,surname})` → navigate `action_link` → `call('auth','complete-setup',{email,new_password,name,business?,title?,phone?,address?,ein?})` then `await supabase.auth.refreshSession()` — the refresh is MANDATORY (the claim lives in the JWT; without it the gate loops) |
+| 9 account | *(mock lacks it)* | `call('auth','update-account',{email?,new_password?,…profile})` — REPLACES `change-password`; partial updates, at least one key |
+| 9 forgot | *(mock lacks it)* | `callPublic('auth','request-password-reset',{email})` — ALWAYS 200, so the screen never branches on the response; then `callPublic('auth','redeem-password-reset',{token,new_password})` |
 | shell | *(auth.js `me`)* | `get('auth','me')` — replaces Slice-0's pretty-path `/api/auth/me` fetch in `auth.js` (the rewrite map is retired; skeleton decision) |
 
 Where the table says *mock lacks it*: CD built those flows against the brief's envelopes with sandbox stand-ins — the audit confirms the stand-in shape matches `data-flow.md` before the real call replaces it.
