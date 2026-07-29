@@ -190,7 +190,7 @@ Slice 1 delivers the admin console + client portal for **client accounts + struc
 
 ### Phase 1.0 — `api/_lib` foundation (shared helpers; COMPLETE file contents)
 
-Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, runtime id minting, the 29-field catalog (19 + the 9 terms rows + `client_ein`), the event vocabulary, the two computed money blocks, the Resend transport, the auth-token helpers, the nine Slice-1 email templates, and the 24-row nested-section prefab library. Every file below is written out COMPLETE — the builder creates each file with exactly these contents (no paraphrase, no "similar to"), commits per file, and runs § 1.0.9 Verification before moving to Phase 1.1.
+Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, runtime id minting, the 29-field catalog (19 + the 9 terms rows + `client_ein`), the event vocabulary, the two computed money blocks, the Resend transport, the auth-token helpers, the nine Slice-1 email templates, and the 24-row nested-section prefab library. Every file below is written out COMPLETE — the builder creates each file with exactly these contents (no paraphrase, no "similar to"), commits per file, and runs § 1.0.10 Verification before moving to Phase 1.1.
 
 **Boundary — what this phase does NOT touch:** `vercel.json` (Phase 1.4 owns the rewrite), the Slice-1 migration (the SQL transaction functions land with their owner phases: `create_job_with_seed`/`update_fields_tx` in 1.2, `cancel_job_tx` in 1.3, session-digest columns in 1.4), `api/auth.ts` (Phase 1.1), `api/jobs.ts` (1.2/1.3), `api/email.ts` + the worker (1.4), `api/google.ts`'s self-closing mint window (Phase 1.4.g — no `requireAdmin` involved: browser navigations cannot carry a Bearer header). Nothing in this phase writes `jobs.status` — the transition owner table stays intact by construction (these modules are gates, pure functions, and a transport).
 
@@ -216,6 +216,12 @@ Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, run
 | `api/_lib/emails/change-review.ts` | NEW | `feat(slice1): change-review digest template — variable-length session change list [phase 1.0]` |
 | `api/_lib/emails/contract-agreed.ts` | NEW | `feat(slice1): contract-agreed template — both-parties-agreed notice to admin [phase 1.0]` |
 | `api/_lib/emails/contract-agreed-client.ts` | NEW | `feat(slice1): contract-agreed-client template — agreement-complete confirmation to the client [phase 1.0]` |
+| `api/_lib/auth-tokens.ts` | NEW | `feat(slice1): auth-tokens.ts — setup/reset token mint + sha256 hash + surname matching + TTL constants [phase 1.0]` |
+| `api/_lib/emails/client-setup.ts` | NEW | `feat(slice1): client-setup template — the 12-day setup link, credential-free by construction [phase 1.0]` |
+| `api/_lib/emails/client-setup-reminder.ts` | NEW | `feat(slice1): client-setup-reminder template — the day-8 firmer re-send [phase 1.0]` |
+| `api/_lib/emails/setup-complete.ts` | NEW | `feat(slice1): setup-complete template — the welcome + address-of-record proof [phase 1.0]` |
+| `api/_lib/emails/password-reset.ts` | NEW | `feat(slice1): password-reset template — the 7-day self-service reset link [phase 1.0]` |
+| `api/_lib/emails/client-setup-alert.ts` | NEW | `feat(slice1): client-setup-alert template — admin notice: expired / bounced / identity-check burned [phase 1.0]` |
 | `scripts/gen-sections-library.mjs` | NEW | `feat(slice1): section-library generator — §4 addendum → TS module, byte-identical, --check mode, §2g REQUIRED_TOKENS + validateSectionBody [phase 1.0]` |
 | `api/_lib/contract-sections-library.ts` | NEW (**GENERATED — never hand-typed**) | `feat(slice1): contract-sections-library.ts — GENERATED from ADDENDUM_TEMPLATES §4 (24 entries, 2-tier parent_key tree) + §2g REQUIRED_TOKENS/validateSectionBody [phase 1.0]` |
 | `.vercelignore` | one line appended (`scripts`) | `chore(slice1): keep scripts/ off the public static root (landmine 24) [phase 1.0]` |
@@ -229,7 +235,7 @@ Everything Slices 1–3 lean on lives in this phase: the auth/tenancy gates, run
 The shipped Slice-0 base (`serviceClient` + `requireUser`) is preserved byte-compatible (same signatures, same behavior — `api/auth.ts` `me` and `api/health.ts` keep working untouched). Additions: the seam's shared literal types, `requireAdmin`, `requireClient`, `requireJobAccess`, and the `GateFail` result shape.
 
 Design points the code encodes (each traces to the skeleton / passes):
-- **`must_change_password` gate**: while the JWT claim is true, every gated action 403s `password_change_required`. The two exemptions are structural, not flag-checked here: `me` and `change-password` compose the shipped `requireUser` directly (Phase 1.1 — change-password must accept any authenticated caller, admin included, which `requireClient`'s no-clients-row 401 would refuse; neither exempt action ever passes through a role gate). The gate reads the **claim** — after a password change the client must `refreshSession()` (seam rule, `data-flow.md`), so a stale token keeps 403ing by design. `requireAdmin` enforces the same gate uniformly (admin accounts never carry the flag in practice; enforcing it keeps the rule literal: "every JWT-gated action except `me`/`change-password`").
+- **`setup_required` gate**: while the JWT claim `app_metadata.setup_required` is true, every gated action 403s `setup_required`. The two exemptions are structural, not flag-checked here: `me` and `complete-setup` compose the shipped `requireUser` directly (Phase 1.1 — `complete-setup` is the action that CLEARS the gate, so it cannot be behind it, and `me` is the shell's identity read). The gate reads the **claim** — after `complete-setup` the client must `refreshSession()` (seam rule, `data-flow.md`), so a stale token keeps 403ing by design. `requireAdmin` enforces the same gate uniformly (admin accounts never carry the claim in practice; enforcing it keeps the rule literal). **RENAMED from `must_change_password` by design pass v8.4.2** — the gate now means "this account's setup is not complete," and redefining the old name in place would leave a builder implementing a password-change screen for a client who has never had a password. The rename is safe because the claim has ZERO production data behind it: Slice 0 shipped only the READ, `create-client` is unbuilt, and an absent claim fails the `=== true` test.
 - **Client identity = the `clients` row, not the role claim.** `requireClient` resolves `auth_user_id → clients`; a valid JWT with no `clients` row returns **401 `unauthorized`** (not a valid client identity — this also covers an admin calling a client-only action without inventing a new code).
 - **`requireJobAccess` existence-hiding**: for a client caller, nonexistent row, OTHER-TENANT row, and `draft` job all collapse into the **same 404 `not_found`** — a 403 would confirm the row exists. Admin gets any job; a plain miss is 404.
 - **Seam-shaped job reads**: `JOB_COLUMNS` selects exactly the columns `jobs.get` serializes — **`work_end` is deliberately absent** (the orphan column stays unwritten and never crosses the seam; `data-flow.md`'s `job` object has no `work_end` key). Handlers can embed the returned row directly without a strip step.
@@ -257,7 +263,7 @@ export type JobStatus =
 export interface AuthedUser {
   userId: string;
   role: Role;
-  mustChangePassword: boolean;
+  setupRequired: boolean;
 }
 
 export interface ClientRow {
@@ -275,6 +281,16 @@ export interface ClientRow {
     postal_code?: string; country?: string;
   } | null;
   stripe_customer_id: string | null;
+  ein: string | null;
+  setup_token_hash: string | null;
+  setup_token_expires_at: string | null;
+  setup_attempts: number | null;
+  setup_reminder_sent_at: string | null;
+  setup_expiry_notified_at: string | null;
+  setup_completed_at: string | null;
+  reset_token_hash: string | null;
+  reset_token_expires_at: string | null;
+  email_bounce_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -302,7 +318,7 @@ export const JOB_COLUMNS =
 export interface GateFail {
   ok: false;
   status: 400 | 401 | 403 | 404;
-  error: 'unauthorized' | 'admin_only' | 'password_change_required'
+  error: 'unauthorized' | 'admin_only' | 'setup_required'
        | 'not_found' | 'invalid_input';
   detail?: Record<string, unknown>;
 }
@@ -320,7 +336,7 @@ export function serviceClient() {
   });
 }
 
-// Verifies the caller's Supabase JWT; returns { userId, role, mustChangePassword } or null.
+// Verifies the caller's Supabase JWT; returns { userId, role, setupRequired } or null.
 export async function requireUser(req: Req): Promise<AuthedUser | null> {
   const h = req.headers['authorization'];
   const token = (Array.isArray(h) ? h[0] : h)?.replace(/^Bearer\s+/i, '');
@@ -331,21 +347,21 @@ export async function requireUser(req: Req): Promise<AuthedUser | null> {
   return {
     userId: claims.sub as string,
     role: (claims.app_metadata?.role ?? 'client') as Role,
-    mustChangePassword: claims.app_metadata?.must_change_password === true
+    setupRequired: claims.app_metadata?.setup_required === true
   };
 }
 
-// admin gate = requireUser + the blanket must_change_password PRE-GATE + role.
+// admin gate = requireUser + the blanket setup_required PRE-GATE + role.
 // ORDERING IS PINNED (see Phase 1.1's gate-ordering pin): the flag check
 // fires BEFORE the role check — a flagged client calling an admin action gets
-// 403 password_change_required, not admin_only (the more actionable signal; the
-// canonical table's "anything except me/change-password" read literally). Only
-// me/change-password are exempt, and neither routes through here.
+// 403 setup_required, not admin_only (the more actionable signal; the
+// canonical table's "anything except me/complete-setup" read literally). Only
+// me/complete-setup are exempt, and neither routes through here.
 export type AdminGate = { ok: true; user: AuthedUser } | GateFail;
 export async function requireAdmin(req: Req): Promise<AdminGate> {
   const user = await requireUser(req);
   if (!user) return fail(401, 'unauthorized');
-  if (user.mustChangePassword) return fail(403, 'password_change_required');
+  if (user.setupRequired) return fail(403, 'setup_required');
   if (user.role !== 'admin') return fail(403, 'admin_only');
   return { ok: true, user };
 }
@@ -358,17 +374,17 @@ async function clientRowFor(userId: string): Promise<ClientRow | null> {
 }
 
 // client gate = requireUser + auth_user_id → clients resolution + the
-// must_change_password 403, always enforced (the flag-exempt actions —
-// me/change-password — compose requireUser directly and never come here;
-// change-password must accept ADMIN callers too, which this gate's no-clients-row
-// 401 would refuse). Slice-1 caller: jobs.ts `list`'s client branch (§1.2.3b).
+// setup_required 403, always enforced (the flag-exempt actions —
+// me/complete-setup — compose requireUser directly and never come here;
+// complete-setup is the action that CLEARS the gate, so it cannot sit behind
+// it). Slice-1 caller: jobs.ts `list`'s client branch (§1.2.3b).
 // A valid JWT with no clients row is NOT a client identity → 401 (this also
 // covers an admin calling a client-only action, without inventing a new code).
 export type ClientGate = { ok: true; user: AuthedUser; client: ClientRow } | GateFail;
 export async function requireClient(req: Req): Promise<ClientGate> {
   const user = await requireUser(req);
   if (!user) return fail(401, 'unauthorized');
-  if (user.mustChangePassword) return fail(403, 'password_change_required');
+  if (user.setupRequired) return fail(403, 'setup_required');
   const client = await clientRowFor(user.userId);
   if (!client) return fail(401, 'unauthorized');
   return { ok: true, user, client };
@@ -386,7 +402,7 @@ export async function requireJobAccess(req: Req, job_id: unknown): Promise<JobAc
   }
   const user = await requireUser(req);
   if (!user) return fail(401, 'unauthorized');
-  if (user.mustChangePassword) return fail(403, 'password_change_required');
+  if (user.setupRequired) return fail(403, 'setup_required');
 
   const { data, error } = await serviceClient()
     .from('jobs').select(JOB_COLUMNS).eq('id', job_id).maybeSingle();
@@ -471,20 +487,20 @@ export function isPkCollision(error: PgError | null | undefined): boolean {
 
 ---
 
-#### 1.0.3 `api/_lib/contract-fields.ts` — NEW (the 28-entry catalog + writeAuth + seedRows)
+#### 1.0.3 `api/_lib/contract-fields.ts` — NEW (the 29-entry catalog + writeAuth + seedRows)
 
-Mirrors `packet/contract-fields.catalog.md` EXACTLY — same order values, same `field_key`s, same label/type/class/edit/req columns (**28 entries** = the original 19 + the 9 terms rows at orders 230–310; still 5 projections: `client_email`, `project_title`, `subtotal`, `discount`, `total_due`). This module is the **single write-authorization authority**: `update-fields` (Phase 1.2) authorizes every key through `writeAuth`, and the job-creation seeder builds its rows through `seedRows` — both read the same array, so the guard and the seeder cannot drift.
+Mirrors `packet/contract-fields.catalog.md` EXACTLY — same order values, same `field_key`s, same label/type/class/edit/req columns (**29 entries** = the original 19 + the 9 terms rows at orders 230–310 + `client_ein` at order 105 (design pass v8.4.2); still 5 projections: `client_email`, `project_title`, `subtotal`, `discount`, `total_due`). This module is the **single write-authorization authority**: `update-fields` (Phase 1.2) authorizes every key through `writeAuth`, and the job-creation seeder builds its rows through `seedRows` — both read the same array, so the guard and the seeder cannot drift.
 
 - `writeAuth(field_key, role)` maps straight onto the canonical table: unknown key → `400 invalid_input` (detail `{message}`), any projection key from anyone → `400 projection_field` (detail `{field_key}`), an admin-only key from a client → `403 forbidden_field` (detail `{field_key}`).
 - **Type validation note:** the catalog gains the `number` type. `number`-typed values are decimal strings (`"7"`, `"30"`); `money`-typed terms values are integer-cent strings (`"15000"`). Phase 1.2's `update-fields` validates the value shape alongside `writeAuth` (a non-numeric string on a number/money key → `400 invalid_input`); rendering (`format_count_legal` legal spell-outs, currency) is Slice-2 territory.
-- `seedRows(job_id, client)` returns plain row objects for the `contract_fields` insert (Phase 1.2 passes them into the `create_job_with_seed` RPC as jsonb): one row per **stored + identity** entry (**23 rows**), identity values snapshotted from the `clients` row (`client_address_postal` ← `address.postal_code`), stored entries seeded `value: entry.default ?? null` — **the 9 terms rows seed WITH their legacy-verbatim starters** (GOALS #6: negotiable starter defaults, never hardcoded policy) — and **NO row for any projection entry** (the seeder-skips-projections invariant). `updated_by`/`pending_review_by` are omitted → NULL (a freshly-seeded field is settled for both parties).
+- `seedRows(job_id, client)` returns plain row objects for the `contract_fields` insert (Phase 1.2 passes them into the `create_job_with_seed` RPC as jsonb): one row per **stored + identity** entry (**24 rows**), identity values snapshotted from the `clients` row (`client_address_postal` ← `address.postal_code`), stored entries seeded `value: entry.default ?? null` — **the 9 terms rows seed WITH their legacy-verbatim starters** (GOALS #6: negotiable starter defaults, never hardcoded policy) — and **NO row for any projection entry** (the seeder-skips-projections invariant). `updated_by`/`pending_review_by` are omitted → NULL (a freshly-seeded field is settled for both parties).
 - `contractor_legal_name` is identity-class but seeds from the JOB, not the client. **ONE home:** the seeder emits its row with `value: null` and `create_job_with_seed` fills it from the just-inserted job row's `contractor_legal_name` INSIDE the transaction (§1.2.0) — the schema default is the single source; no TS constant duplicates it.
 
 ```ts
 import type { ClientRow } from './supa.js';
 
 // ————————————————————————————————————————————————————————————————————————————
-// The 28-field contract catalog — MIRRORS packet/contract-fields.catalog.md
+// The 29-field contract catalog — MIRRORS packet/contract-fields.catalog.md
 // EXACTLY (order / field_key / label / type / class / edit / req / default).
 // That file is authoritative; any change lands THERE first, then here, then the
 // frontend mirror. Slice-2 template placeholders are {{field_key}} drawn from
@@ -495,6 +511,13 @@ import type { ClientRow } from './supa.js';
 // default = the seed starter (terms rows only — legacy contract values
 // VERBATIM; 'number' defaults are decimal strings, 'money' defaults
 // are integer-cent strings). GOALS #6: starters, never hardcoded policy.
+// client_ein (order 105, identity, optional) is the counterparty's tax id: the
+// reusable value lives on clients.ein (the client sets it at setup) and the
+// per-job row is the legal snapshot, like every other identity attribute.
+// {{client_ein}} therefore becomes a legal body token for free (ALLOWED_BODY_TOKENS
+// is derived from this array); no library body uses it, so REQUIRED_TOKENS is
+// unaffected and the generator is untouched. Whether the Slice-2 contract FRAME
+// prints it is a Slice-2 template decision, not a Slice-1 one.
 // ————————————————————————————————————————————————————————————————————————————
 
 export type FieldClass = 'stored' | 'identity' | 'projection';
@@ -523,6 +546,7 @@ export const CONTRACT_FIELD_CATALOG: readonly CatalogEntry[] = [
   { order: 80,  field_key: 'client_address_state',   label: 'State / region',                          type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 90,  field_key: 'client_address_postal',  label: 'Postal code',                             type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 100, field_key: 'client_address_country', label: 'Country',                                 type: 'text',     class: 'identity',   edit: 'either-party', req: false },
+  { order: 105, field_key: 'client_ein',             label: 'Client EIN / tax id',                     type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 110, field_key: 'contractor_legal_name',  label: 'Contractor legal name',                   type: 'text',     class: 'identity',   edit: 'admin-only',   req: true  },
   { order: 120, field_key: 'project_title',          label: 'Project name',                            type: 'text',     class: 'projection', edit: 'read-only',    req: true  },
   { order: 130, field_key: 'project_scope',          label: 'Scope of work (client-readable)',         type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
@@ -588,10 +612,10 @@ export interface ContractFieldSeedRow {
   value: string | null;
 }
 
-type ClientSeedSource = Pick<ClientRow, 'name' | 'business' | 'title' | 'phone' | 'address'>;
+type ClientSeedSource = Pick<ClientRow, 'name' | 'business' | 'title' | 'phone' | 'address' | 'ein'>;
 
 // Job-creation seeder (consumed by Phase 1.2's create_job_with_seed RPC as a
-// jsonb array): one row per stored + identity entry — 23 rows (13 identity/
+// jsonb array): one row per stored + identity entry — 24 rows (14 identity/
 // stored originals + contractor_legal_name + 9 terms); identity values
 // snapshotted from the clients row (the per-job legal snapshot); stored entries
 // seed entry.default ?? null — the terms rows seed WITH their legacy starters
@@ -612,6 +636,7 @@ export function seedRows(job_id: string, client: ClientSeedSource): ContractFiel
     client_address_state:   address.state ?? null,
     client_address_postal:  address.postal_code ?? null,
     client_address_country: address.country ?? null,
+    client_ein:             client.ein ?? null,
     contractor_legal_name:  null            // filled in-tx from the job row (A7)
   };
   return CONTRACT_FIELD_CATALOG
@@ -919,9 +944,12 @@ export const STANDING_BCC = 'sean@august.style';
 // suppressed in sendEmail below.
 export const ADMIN_NOTIFY_EMAIL = 'sean@august.style';
 
-// Slice-1 keys; later slices extend this union (payment_request, receipt, …).
+// Slice-1 keys (nine — design pass v8.4.2 added the five auth-flow kinds);
+// later slices extend this union (payment_request, receipt, …).
 export type TemplateKey =
-  | 'invite' | 'change_review' | 'contract_agreed' | 'contract_agreed_client';
+  | 'invite' | 'change_review' | 'contract_agreed' | 'contract_agreed_client'
+  | 'client_setup' | 'client_setup_reminder' | 'setup_complete'
+  | 'password_reset' | 'client_setup_alert';
 
 export interface EmailAttachment {
   filename: string;
@@ -1022,29 +1050,32 @@ export function requestBaseUrl(req: Req): string {
 
 ---
 
-#### 1.0.7 `api/_lib/emails/` — the four Slice-1 template modules (full contents)
+#### 1.0.7 `api/_lib/emails/` — the nine Slice-1 template modules (full contents)
 
-Shared characteristics (each module is self-contained by design — the pinned file inventory names exactly four modules, and a template must survive a transport swap untouched):
+Shared characteristics (each module is self-contained by design — the pinned file inventory names exactly nine modules, and a template must survive a transport swap untouched):
 
 - Each exports one pure builder returning `{ subject, html, text }`. The transport (`email.ts`) sends whatever it's given; templates never import the transport.
-- **No template accepts a password-shaped parameter** — the credential-free rule is enforced by the type signatures (and the Verification grep). The invite explicitly tells the client the password travels out-of-band.
+- **No template accepts a password-shaped parameter** — the credential-free rule is enforced by the type signatures (and the Verification grep). Under design pass v8.4.2 the rule is trivially satisfied: **no credential exists anywhere in the system**, so there is nothing to leak. The only templates that may contain the WORD "password" are `password-reset.ts` ("Reset your password", "choose a new password") and `setup-complete.ts` ("the password you just chose") — both describe an act the recipient performs, never a value; §1.0.10's grep allowlist names those exact phrases.
 - Every interpolated value is HTML-escaped (`esc()`), so a client name like `<script>` renders inert. Text fallbacks are complete, not stubs.
 - Layout: table-based, 600px max, inline styles only (email clients ignore stylesheets). The palette mirrors the Slice-0 `:root` token VALUES in `assets/css/main.css` (`#faf9f7` bg · `#1a1a18` ink · `#6b6a66` muted · `#e3e0da` line · `#2f5d50` accent) — when CD's tokens land through that block, the email constants get the same values in the Phase 1.5 integration lap (flagged there, not silently divergent).
 - File names are hyphenated (`change-review.ts`); `template_key` values are underscored (`change_review`) to stay legal in the seam's JSON — the mapping is one-to-one and stated in each module header.
 
-**`api/_lib/emails/invite.ts`** — sent by `open-to-client` (Phase 1.2) to `clients.email`. A **plain link to the login page** — no token, no magic link, no credential (locked decision 3; the caller builds `login_url` as `` `${requestBaseUrl(req)}/` ``).
+**`api/_lib/emails/invite.ts`** — sent by `open-to-client` (Phase 1.2) to `clients.email`. **Two states, one template (design pass v8.4.2 N10):** when the client has completed setup it is a plain link to the login page; when `setup_completed_at IS NULL` the caller has minted a fresh setup token and passes `setup_url`, so the button becomes "Set up your account and review the contract" — because a client who has not set up CANNOT sign in (the account's password is the discarded random secret), and an invite pointing at the login page would be a dead end. No token, no credential either way (locked decision 3).
 
 ```ts
 // ————————————————————————————————————————————————————————————————————————————
 // invite (template_key 'invite') — sent by jobs?_action=open-to-client to
-// clients.email. A PLAIN login-page link: no token, no magic link, NO
-// credential (locked decision 3 — the temp password travels out-of-band).
+// clients.email. TWO STATES, ONE TEMPLATE (design pass v8.4.2 N10): a plain
+// login-page link once setup is complete; a SETUP link while it is not (an
+// un-set-up client cannot sign in, so a login link would be a dead end).
+// No token, no magic link, NO credential either way (locked decision 3).
 // ————————————————————————————————————————————————————————————————————————————
 
 export interface InviteParams {
   client_name: string;
   job_title: string;
-  login_url: string;   // `${requestBaseUrl(req)}/` — the login page
+  login_url: string;            // `${requestBaseUrl(req)}/` — the login page
+  setup_url: string | null;     // non-null ⟺ setup_completed_at IS NULL (N10)
 }
 
 const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
@@ -1087,20 +1118,31 @@ ${bodyHtml}
 
 export function inviteEmail(p: InviteParams): { subject: string; html: string; text: string } {
   const subject = `Your contract is ready to review — ${p.job_title}`;
+  // N10: setup_url non-null ⟺ the client has NOT completed setup, so the link
+  // must open setup (an un-set-up account cannot sign in — its password is the
+  // discarded random secret). Neither state carries a credential.
+  const href = p.setup_url ?? p.login_url;
+  const label = p.setup_url ? 'Set up your account and review the contract' : 'Review the contract';
+  const signInHtml = p.setup_url
+    ? `This link both sets up your account and opens the contract &mdash; we&#39;ll ask for your last name to confirm it&#39;s you.`
+    : `Sign in with this email address using the password you chose when you set up your account.`;
+  const signInText = p.setup_url
+    ? `This link both sets up your account and opens the contract — we'll ask for your last name to confirm it's you.`
+    : `Sign in with this email address using the password you chose when you set up your account.`;
   const html = shell(subject, 'Read every term, suggest changes, and agree — all in one place.', `
 <h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">Your contract is ready to review</h1>
 <p style="${P}">Hi ${esc(p.client_name)},</p>
 <p style="${P}">The contract for <strong>${esc(p.job_title)}</strong> is ready for your review. Everything happens in one place: read each term, suggest changes where something doesn&#39;t fit, and agree when it reads right.</p>
-${button(p.login_url, 'Review the contract')}
-<p style="${P_MUTED}">Sign in with this email address. Your password was provided to you directly &mdash; for your security, no password is ever included in email.</p>
-<p style="${P_MUTED}">If the button doesn&#39;t work, copy this link: <a href="${esc(p.login_url)}" style="color:#2f5d50;">${esc(p.login_url)}</a></p>`);
+${button(href, label)}
+<p style="${P_MUTED}">${signInHtml} For your security, no password is ever included in email.</p>
+<p style="${P_MUTED}">If the button doesn&#39;t work, copy this link: <a href="${esc(href)}" style="color:#2f5d50;">${esc(href)}</a></p>`);
   const text = `Hi ${p.client_name},
 
 The contract for "${p.job_title}" is ready for your review. Read each term, suggest changes where something doesn't fit, and agree when it reads right — all in one place.
 
-Review the contract: ${p.login_url}
+${label}: ${href}
 
-Sign in with this email address. Your password was provided to you directly — for your security, no password is ever included in email.
+${signInText} For your security, no password is ever included in email.
 
 — Sean August Horvath · sean@contract.august.style`;
   return { subject, html, text };
@@ -1408,6 +1450,428 @@ If anything changes before signing, both of you will be notified by email and as
 }
 ```
 
+**`api/_lib/emails/client-setup.ts`** — sent by `create-client` (Phase 1.1) to the address the admin typed, and re-sent verbatim by `reissue-setup`. Carries the 12-day setup URL. **TERMINOLOGY PIN: it is "your setup link" — never a passkey, never a code, never a password** (WebAuthn passkeys are the separate Slice-4 post-login enrollment, and no credential exists in this system at all).
+
+```ts
+// ————————————————————————————————————————————————————————————————————————————
+// client-setup (template_key 'client_setup') — the 12-day setup link, sent by
+// auth?_action=create-client and re-sent by reissue-setup (design pass v8.4.2
+// N1/N16). NO credential: the link is a one-time application-owned token and
+// the account has no password until the client chooses one. The surname
+// challenge at redemption is stated here so it is never a surprise.
+// ————————————————————————————————————————————————————————————————————————————
+
+export interface ClientSetupParams {
+  client_name: string;
+  contractor_name: string;     // jobs are not in scope yet; the platform's voice
+  setup_url: string;
+  expires_human: string;       // '%B %d, %Y' — the composer formats; this renders
+}
+
+const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+const P = `margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:#1a1a18;`;
+const P_MUTED = `margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#6b6a66;`;
+
+function esc(v: string): string {
+  return v
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  <td style="border-radius:6px;background:#2f5d50;">
+    <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(label)}</a>
+  </td></tr></table>`;
+}
+
+function shell(title: string, preheader: string, bodyHtml: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#faf9f7;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f7;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="font-family:${FONT};font-size:12px;letter-spacing:0.08em;color:#6b6a66;padding:0 8px 12px;">SEAN AUGUST HORVATH &middot; CONTRACT &amp; PAYMENTS</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e3e0da;border-radius:6px;padding:32px;">
+${bodyHtml}
+        </td></tr>
+        <tr><td style="font-family:${FONT};font-size:12px;line-height:1.5;color:#6b6a66;padding:16px 8px 0;">Sent by Sean August Horvath &middot; sean@contract.august.style<br>Questions? Just reply to this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function clientSetupEmail(p: ClientSetupParams): { subject: string; html: string; text: string } {
+  const subject = `Set up your account — ${p.contractor_name}`;
+  const html = shell(subject, 'One link, one step — then your contract lives in one place.', `
+<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">Set up your account</h1>
+<p style="${P}">Hi ${esc(p.client_name)},</p>
+<p style="${P}">${esc(p.contractor_name)} is setting up your contract, and this link opens your account. You&#39;ll choose the email address you want everything sent to and pick a password &mdash; it takes about a minute.</p>
+${button(p.setup_url, 'Set up your account')}
+<p style="${P_MUTED}">We&#39;ll ask for your last name when you open it, just so we know it&#39;s you. This link works until <strong>${esc(p.expires_human)}</strong>.</p>
+<p style="${P_MUTED}">If the button doesn&#39;t work, copy this link: <a href="${esc(p.setup_url)}" style="color:#2f5d50;">${esc(p.setup_url)}</a></p>`);
+  const text = `Hi ${p.client_name},
+
+${p.contractor_name} is setting up your contract, and this link opens your account. You'll choose the email address you want everything sent to and pick a password — it takes about a minute.
+
+Set up your account: ${p.setup_url}
+
+We'll ask for your last name when you open it, just so we know it's you. This link works until ${p.expires_human}.
+
+— Sean August Horvath · sean@contract.august.style`;
+  return { subject, html, text };
+}
+```
+
+**`api/_lib/emails/client-setup-reminder.ts`** — the day-8 re-send, fired by the cadence sweep (`onboarding.ts`, §1.4.e) when `setup_completed_at IS NULL`. **It never claims to know whether the first email was opened** — opens fail in both directions (Apple MPP fabricates them, image-blocking suppresses them), so the copy is deadline-forward, not behaviour-forward.
+
+```ts
+// ————————————————————————————————————————————————————————————————————————————
+// client-setup-reminder (template_key 'client_setup_reminder') — the day-8
+// firmer re-send (design pass v8.4.2 N11). Triggered by a fact we own
+// (setup_completed_at IS NULL), NEVER by an open signal. Same token, same URL:
+// the reminder does not re-mint, so the original link stays valid.
+// ————————————————————————————————————————————————————————————————————————————
+
+export interface ClientSetupReminderParams {
+  client_name: string;
+  contractor_name: string;
+  setup_url: string;
+  expires_human: string;
+}
+
+const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+const P = `margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:#1a1a18;`;
+const P_MUTED = `margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#6b6a66;`;
+
+function esc(v: string): string {
+  return v
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  <td style="border-radius:6px;background:#2f5d50;">
+    <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(label)}</a>
+  </td></tr></table>`;
+}
+
+function shell(title: string, preheader: string, bodyHtml: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#faf9f7;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f7;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="font-family:${FONT};font-size:12px;letter-spacing:0.08em;color:#6b6a66;padding:0 8px 12px;">SEAN AUGUST HORVATH &middot; CONTRACT &amp; PAYMENTS</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e3e0da;border-radius:6px;padding:32px;">
+${bodyHtml}
+        </td></tr>
+        <tr><td style="font-family:${FONT};font-size:12px;line-height:1.5;color:#6b6a66;padding:16px 8px 0;">Sent by Sean August Horvath &middot; sean@contract.august.style<br>Questions? Just reply to this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function clientSetupReminderEmail(p: ClientSetupReminderParams): { subject: string; html: string; text: string } {
+  const subject = `Your setup link closes ${p.expires_human}`;
+  const html = shell(subject, 'One small step is holding up your contract.', `
+<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">One step left</h1>
+<p style="${P}">Hi ${esc(p.client_name)},</p>
+<p style="${P}">Your contract with ${esc(p.contractor_name)} is waiting on one small step &mdash; setting up your account. It takes about a minute.</p>
+${button(p.setup_url, 'Set up your account')}
+<p style="${P_MUTED}">This link closes on <strong>${esc(p.expires_human)}</strong>. If it does, just reply to this email and we&#39;ll send a fresh one.</p>
+<p style="${P_MUTED}">If the button doesn&#39;t work, copy this link: <a href="${esc(p.setup_url)}" style="color:#2f5d50;">${esc(p.setup_url)}</a></p>`);
+  const text = `Hi ${p.client_name},
+
+Your contract with ${p.contractor_name} is waiting on one small step — setting up your account. It takes about a minute.
+
+Set up your account: ${p.setup_url}
+
+This link closes on ${p.expires_human}. If it does, just reply to this email and we'll send a fresh one.
+
+— Sean August Horvath · sean@contract.august.style`;
+  return { subject, html, text };
+}
+```
+
+**`api/_lib/emails/setup-complete.ts`** — sent by `complete-setup` (Phase 1.1) to the **newly chosen** email of record. It is both the welcome and the **proof that the chosen address receives mail**: a permanent bounce on this send fires the admin alert (§1.4.h), which is the only way to learn that a client typed their own address wrong.
+
+```ts
+// ————————————————————————————————————————————————————————————————————————————
+// setup-complete (template_key 'setup_complete') — sent by complete-setup to
+// the client's chosen email of record (design pass v8.4.2 N5/N16). Doubles as
+// the deliverability proof for that address: a hard bounce here is what tells
+// the admin the client mistyped their own email. email_changed makes the new
+// address explicit rather than leaving the client to notice.
+// ————————————————————————————————————————————————————————————————————————————
+
+export interface SetupCompleteParams {
+  client_name: string;
+  contractor_name: string;
+  email_of_record: string;
+  email_changed: boolean;      // true ⟹ state the change explicitly
+  portal_url: string;
+}
+
+const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+const P = `margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:#1a1a18;`;
+const P_MUTED = `margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#6b6a66;`;
+
+function esc(v: string): string {
+  return v
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  <td style="border-radius:6px;background:#2f5d50;">
+    <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(label)}</a>
+  </td></tr></table>`;
+}
+
+function shell(title: string, preheader: string, bodyHtml: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#faf9f7;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f7;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="font-family:${FONT};font-size:12px;letter-spacing:0.08em;color:#6b6a66;padding:0 8px 12px;">SEAN AUGUST HORVATH &middot; CONTRACT &amp; PAYMENTS</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e3e0da;border-radius:6px;padding:32px;">
+${bodyHtml}
+        </td></tr>
+        <tr><td style="font-family:${FONT};font-size:12px;line-height:1.5;color:#6b6a66;padding:16px 8px 0;">Sent by Sean August Horvath &middot; sean@contract.august.style<br>Questions? Just reply to this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function setupCompleteEmail(p: SetupCompleteParams): { subject: string; html: string; text: string } {
+  const subject = 'Your account is ready';
+  const changedHtml = p.email_changed
+    ? `<p style="${P}">You changed where your mail goes: from now on everything arrives at <strong>${esc(p.email_of_record)}</strong>, and that is also the address you sign in with.</p>`
+    : `<p style="${P}">Everything about your contracts, invoices and payments comes to <strong>${esc(p.email_of_record)}</strong>, and that is also the address you sign in with.</p>`;
+  const changedText = p.email_changed
+    ? `You changed where your mail goes: from now on everything arrives at ${p.email_of_record}, and that is also the address you sign in with.`
+    : `Everything about your contracts, invoices and payments comes to ${p.email_of_record}, and that is also the address you sign in with.`;
+  const html = shell(subject, `You're set up — here's where everything will arrive.`, `
+<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">Your account is ready</h1>
+<p style="${P}">Hi ${esc(p.client_name)},</p>
+<p style="${P}">You&#39;re all set. Your contract with ${esc(p.contractor_name)} is waiting for you.</p>
+${changedHtml}
+${button(p.portal_url, 'Open your contracts')}
+<p style="${P_MUTED}">Sign in with that address and the password you just chose. If you ever forget it, use the &ldquo;Forgot password&rdquo; link on the sign-in page.</p>`);
+  const text = `Hi ${p.client_name},
+
+You're all set. Your contract with ${p.contractor_name} is waiting for you.
+
+${changedText}
+
+Open your contracts: ${p.portal_url}
+
+Sign in with that address and the password you just chose. If you ever forget it, use the "Forgot password" link on the sign-in page.
+
+— Sean August Horvath · sean@contract.august.style`;
+  return { subject, html, text };
+}
+```
+
+**`api/_lib/emails/password-reset.ts`** — sent by `request-password-reset` (Phase 1.1) to a client's email of record, carrying the 7-day reset URL. The endpoint is **enumeration-silent** — it returns the same envelope whether or not the address matches a client — so this template is simply never built when there is no match.
+
+```ts
+// ————————————————————————————————————————————————————————————————————————————
+// password-reset (template_key 'password_reset') — the 7-day self-service
+// reset link (design pass v8.4.2 N8/N16). The lifetime rides OUR token, not
+// Supabase's global email-OTP expiry, which is capped at 24h and shared by
+// every link type. Three lines and one button — nothing to decide.
+// ————————————————————————————————————————————————————————————————————————————
+
+export interface PasswordResetParams {
+  client_name: string;
+  reset_url: string;
+  expires_human: string;
+}
+
+const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+const P = `margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:#1a1a18;`;
+const P_MUTED = `margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#6b6a66;`;
+
+function esc(v: string): string {
+  return v
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  <td style="border-radius:6px;background:#2f5d50;">
+    <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(label)}</a>
+  </td></tr></table>`;
+}
+
+function shell(title: string, preheader: string, bodyHtml: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#faf9f7;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f7;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="font-family:${FONT};font-size:12px;letter-spacing:0.08em;color:#6b6a66;padding:0 8px 12px;">SEAN AUGUST HORVATH &middot; CONTRACT &amp; PAYMENTS</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e3e0da;border-radius:6px;padding:32px;">
+${bodyHtml}
+        </td></tr>
+        <tr><td style="font-family:${FONT};font-size:12px;line-height:1.5;color:#6b6a66;padding:16px 8px 0;">Sent by Sean August Horvath &middot; sean@contract.august.style<br>Questions? Just reply to this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function passwordResetEmail(p: PasswordResetParams): { subject: string; html: string; text: string } {
+  const subject = 'Reset your password';
+  const html = shell(subject, 'Choose a new password for your account.', `
+<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">Reset your password</h1>
+<p style="${P}">Hi ${esc(p.client_name)},</p>
+<p style="${P}">Use this link to choose a new password. It works until <strong>${esc(p.expires_human)}</strong>.</p>
+${button(p.reset_url, 'Choose a new password')}
+<p style="${P_MUTED}">If you didn&#39;t ask for this, you can ignore this email &mdash; nothing has changed.</p>
+<p style="${P_MUTED}">If the button doesn&#39;t work, copy this link: <a href="${esc(p.reset_url)}" style="color:#2f5d50;">${esc(p.reset_url)}</a></p>`);
+  const text = `Hi ${p.client_name},
+
+Use this link to choose a new password. It works until ${p.expires_human}.
+
+Choose a new password: ${p.reset_url}
+
+If you didn't ask for this, you can ignore this email — nothing has changed.
+
+— Sean August Horvath · sean@contract.august.style`;
+  return { subject, html, text };
+}
+```
+
+**`api/_lib/emails/client-setup-alert.ts`** — the only **admin-facing** template in the set. Three reasons, one module; `To` is `ADMIN_NOTIFY_EMAIL` and the transport suppresses the duplicate standing BCC. Every reason is recoverable by one click in the console, and the copy says so — an alert that does not name its remedy is just noise.
+
+```ts
+// ————————————————————————————————————————————————————————————————————————————
+// client-setup-alert (template_key 'client_setup_alert') — ADMIN-facing
+// onboarding exception notice (design pass v8.4.2 N12/N13/N16). Three reasons:
+//   expired               — the 12-day setup token lapsed (cadence sweep)
+//   bounced               — Resend reported a permanent failure (§1.4.h webhook)
+//   identity_check_burned — five failed surname attempts burned the token
+// To == ADMIN_NOTIFY_EMAIL; the transport suppresses the duplicate BCC.
+// ————————————————————————————————————————————————————————————————————————————
+
+export type SetupAlertReason = 'expired' | 'bounced' | 'identity_check_burned';
+
+export interface ClientSetupAlertParams {
+  reason: SetupAlertReason;
+  client_name: string;
+  client_email: string;
+  detail: string | null;       // the bounce reason, or null
+  console_url: string;         // the app root
+}
+
+const FONT = "ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', sans-serif";
+const P = `margin:0 0 16px;font-family:${FONT};font-size:16px;line-height:1.5;color:#1a1a18;`;
+const P_MUTED = `margin:0 0 12px;font-family:${FONT};font-size:13px;line-height:1.5;color:#6b6a66;`;
+
+function esc(v: string): string {
+  return v
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function button(href: string, label: string): string {
+  return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0;"><tr>
+  <td style="border-radius:6px;background:#2f5d50;">
+    <a href="${esc(href)}" style="display:inline-block;padding:12px 24px;font-family:${FONT};font-size:16px;font-weight:600;color:#ffffff;text-decoration:none;border-radius:6px;">${esc(label)}</a>
+  </td></tr></table>`;
+}
+
+function shell(title: string, preheader: string, bodyHtml: string): string {
+  return `<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title></head>
+<body style="margin:0;padding:0;background:#faf9f7;">
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;">${esc(preheader)}</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#faf9f7;">
+    <tr><td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;">
+        <tr><td style="font-family:${FONT};font-size:12px;letter-spacing:0.08em;color:#6b6a66;padding:0 8px 12px;">SEAN AUGUST HORVATH &middot; CONTRACT &amp; PAYMENTS</td></tr>
+        <tr><td style="background:#ffffff;border:1px solid #e3e0da;border-radius:6px;padding:32px;">
+${bodyHtml}
+        </td></tr>
+        <tr><td style="font-family:${FONT};font-size:12px;line-height:1.5;color:#6b6a66;padding:16px 8px 0;">Sent by Sean August Horvath &middot; sean@contract.august.style<br>Questions? Just reply to this email.</td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>`;
+}
+
+export function clientSetupAlertEmail(p: ClientSetupAlertParams): { subject: string; html: string; text: string } {
+  const detailLine = p.detail ? ` (${p.detail})` : '';
+  let subject: string;
+  let heading: string;
+  let bodyHtml: string;
+  let bodyText: string;
+  switch (p.reason) {
+    case 'expired':
+      subject = `${p.client_name} never finished setting up`;
+      heading = 'Setup link expired';
+      bodyHtml = `<p style="${P}">The setup link for <strong>${esc(p.client_name)}</strong> (${esc(p.client_email)}) expired before it was used. Re-issuing is one click &mdash; it sends a fresh 12-day link to the same address, or to a corrected one.</p>`;
+      bodyText = `The setup link for ${p.client_name} (${p.client_email}) expired before it was used. Re-issuing is one click — it sends a fresh 12-day link to the same address, or to a corrected one.`;
+      break;
+    case 'bounced':
+      subject = `Delivery failed for ${p.client_name}`;
+      heading = 'Delivery failed';
+      bodyHtml = `<p style="${P}">Mail to <strong>${esc(p.client_email)}</strong> for ${esc(p.client_name)} could not be delivered${esc(detailLine)}. The address is probably wrong &mdash; correct it and re-issue the setup link.</p>`;
+      bodyText = `Mail to ${p.client_email} for ${p.client_name} could not be delivered${detailLine}. The address is probably wrong — correct it and re-issue the setup link.`;
+      break;
+    case 'identity_check_burned':
+      subject = `Setup link closed for ${p.client_name}`;
+      heading = 'Setup link closed';
+      bodyHtml = `<p style="${P}">Someone failed the last-name check five times on <strong>${esc(p.client_name)}</strong>&#39;s setup link, so the link is now closed. If that was them, re-issue and the new link works immediately.</p>`;
+      bodyText = `Someone failed the last-name check five times on ${p.client_name}'s setup link, so the link is now closed. If that was them, re-issue and the new link works immediately.`;
+      break;
+  }
+  const html = shell(subject, `${p.client_name} — onboarding needs a look.`, `
+<h1 style="margin:0 0 16px;font-family:${FONT};font-size:22px;line-height:1.3;color:#1a1a18;">${esc(heading)}</h1>
+${bodyHtml}
+${button(p.console_url, 'Open the client')}
+<p style="${P_MUTED}">Client: ${esc(p.client_name)} &middot; ${esc(p.client_email)}</p>`);
+  const text = `${heading}
+
+${bodyText}
+
+Open the client: ${p.console_url}
+
+Client: ${p.client_name} · ${p.client_email}
+
+— contract.august.style`;
+  return { subject, html, text };
+}
+```
+
 ---
 
 #### 1.0.8 `api/_lib/contract-sections-library.ts` — GENERATED from ADDENDUM_TEMPLATES §4 (never hand-typed)
@@ -1525,7 +1989,7 @@ const ts = `// GENERATED FILE — do not hand-edit.
 // Regenerate: node scripts/gen-sections-library.mjs
 // Verify:     node scripts/gen-sections-library.mjs --check
 // Each body is byte-identical to its §4 fenced block (LF endings, no trailing newline).
-// DELIBERATELY import-free: node --experimental-strip-types (the §1.0.9 verify path)
+// DELIBERATELY import-free: node --experimental-strip-types (the §1.0.10 verify path)
 // does not remap a runtime './x.js' specifier onto an on-disk x.ts, so this module
 // must stay self-contained to be importable there. The allowed-token vocabulary
 // therefore lives with its own source (ALLOWED_BODY_TOKENS in contract-fields.ts)
@@ -1691,7 +2155,86 @@ Build order for this sub-part: write the generator → append the `.vercelignore
 
 ---
 
-#### 1.0.9 Verification (run all; every command is self-contained — landmine-25 clean: no `.env.reference` reads/writes, no cross-tool-call values, no bare placeholders)
+#### 1.0.9 `api/_lib/auth-tokens.ts` — NEW (the application-owned setup/reset token layer)
+
+The setup link and the password-reset link are **application-owned** tokens, so their lifetimes are ours to choose and Supabase's GLOBAL email-OTP expiry setting is never raised (research memo §2b/2c: that one setting governs magic links, recovery, signup confirmation and email change ALIKE, so buying a 12-day setup link there would put 12-day RESET links in inboxes). Redemption exchanges our token for a seconds-lived platform magic link. Shared by `api/auth.ts` (issue + redeem) and `api/_lib/onboarding.ts` (the cadence).
+
+```ts
+import { randomBytes, createHash } from 'node:crypto';
+
+// ————————————————————————————————————————————————————————————————————————————
+// THE auth-token layer (design pass v8.4.2): the setup link and the password-reset
+// link are APPLICATION-OWNED tokens, so their lifetimes are ours to choose and
+// Supabase's GLOBAL email-OTP expiry setting is never raised (research memo §2b/2c:
+// that setting governs magic links, recovery, signup confirmation and email change
+// ALIKE, so buying a 12-day setup link there would put 12-day RESET links in
+// inboxes). Redemption exchanges our token for a seconds-lived platform magiclink.
+// Shared by api/auth.ts (issue + redeem) and api/_lib/onboarding.ts (the cadence).
+// NO credential is ever minted here — a token is not a password and is never
+// called one; WebAuthn passkeys are the separate Slice-4 enrollment.
+// ————————————————————————————————————————————————————————————————————————————
+
+export const SETUP_TOKEN_TTL_DAYS = 12;              // Sean's call: real people answer mail in days
+export const RESET_TOKEN_TTL_DAYS = 7;
+export const SETUP_REMINDER_BEFORE_EXPIRY_DAYS = 4;  // ⇒ day 8 at a 12-day TTL, and stable if the TTL moves
+export const SETUP_SURNAME_MAX_ATTEMPTS = 5;
+export const RESET_REISSUE_THROTTLE_MINUTES = 15;
+
+// 32 CSPRNG bytes, base64url — 43 URL-safe chars, 256 bits. Never stored raw.
+export function mintAuthToken(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+// sha256 hex — DELIBERATELY a fast deterministic hash, not bcrypt/argon: the token
+// is 256 bits of CSPRNG (no dictionary to attack) and redemption must LOOK THE ROW
+// UP BY HASH, which a salted adaptive hash cannot do without scanning every client.
+export function hashAuthToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
+export function tokenExpiry(days: number): string {
+  return new Date(Date.now() + days * 86_400_000).toISOString();
+}
+
+// The discarded password create-client gives the GoTrue user: 32 CSPRNG bytes,
+// returned to NOBODY, stored NOWHERE, logged NEVER. It exists so the account is
+// password-protected by an unguessable secret until the client chooses their own,
+// and so the self-service reset path works from the first second (recovery does
+// not care what the current password is). Chosen over a password-less GoTrue user
+// deliberately: it removes an unverified platform behaviour from the critical path.
+export function mintUnusablePassword(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+// Surname normalisation: NFKD, combining marks stripped, lowercased, everything
+// outside [a-z0-9 ] removed, whitespace collapsed. Deliberately generous — the
+// TOKEN is the secret; the surname is a light second factor (research memo §5).
+// The combining range is written ESCAPED (\u0300-\u036f) on purpose: the literal
+// form is two invisible characters that do not survive copy/paste reliably.
+// §1.0.10 step 4d is the tripwire — normaliseSurname('José Núñez') === 'jose nunez'.
+export function normaliseSurname(v: string): string {
+  return v.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    .replace(/[^a-z0-9 ]+/g, ' ').trim().replace(/\s+/g, ' ');
+}
+
+// Accepts: the last token of the name · a token-boundary suffix of the whole name ·
+// the whole name. Rejects a forename alone, which is the discrimination that matters.
+export function surnameMatches(fullName: string, submitted: string): boolean {
+  const name = normaliseSurname(fullName ?? '');
+  const sub = normaliseSurname(submitted ?? '');
+  if (!name || !sub) return false;
+  if (sub === name) return true;
+  const parts = name.split(' ');
+  if (sub === parts[parts.length - 1]) return true;
+  return name.endsWith(' ' + sub);
+}
+```
+
+**Verified by running it** (2026-07-29, Node v22.21.0, `--experimental-strip-types`): `mintAuthToken()` returns 43 URL-safe chars with zero collisions across 500 mints; `hashAuthToken` is 64-hex and deterministic; `normaliseSurname('José Núñez') === 'jose nunez'`; all seven accept-cases and all three reject-cases in §1.0.10 step 4d behave as specified. The escaped `\u0300-\u036f` form is used above deliberately — the design pass wrote the range as two literal invisible characters, which is correct but not copy-safe.
+
+---
+
+#### 1.0.10 Verification (run all; every command is self-contained — landmine-25 clean: no `.env.reference` reads/writes, no cross-tool-call values, no bare placeholders)
 
 All commands run from the repo root (`~/Development/contract-payments`), branch `dev`.
 
@@ -1712,7 +2255,7 @@ Expect: no output, exit 0. This covers `supa.ts`/`email.ts`/`events.ts` (which i
 BAD=$(grep -rn "from '\.\{1,2\}/" api --include='*.ts' | grep -v "\.js'" || true); [ -z "$BAD" ] && echo "OK: all relative api imports carry .js" || { echo "FAIL — extensionless relative import:"; echo "$BAD"; }
 ```
 
-**4 — Behavioral spot-checks of the pure modules** via Node's type-stripping loader. [needs-verify: the local Node is v22 (Slice-0 preflight); `--experimental-strip-types` needs ≥22.6 — check `node -v` first. If the flag is unavailable, SKIP these three (steps 1–3 carry the load-bearing guarantees; the id/money logic is then proven at Phase 1.6's curl gate instead) — do not install a TS runner for this.]
+**4 — Behavioral spot-checks of the pure modules** via Node's type-stripping loader. [needs-verify: the local Node is v22 (Slice-0 preflight); `--experimental-strip-types` needs ≥22.6 — check `node -v` first. If the flag is unavailable, SKIP these four (steps 1–3 carry the load-bearing guarantees; the id/money/token logic is then proven at Phase 1.6's curl gate instead) — do not install a TS runner for this.]
 
 ```bash
 node --experimental-strip-types --input-type=module -e "
@@ -1754,13 +2297,15 @@ node --experimental-strip-types --input-type=module -e "
 const { CONTRACT_FIELD_CATALOG, writeAuth, seedRows, ALLOWED_BODY_TOKENS } = await import('./api/_lib/contract-fields.ts');
 const { EVENT_TYPES, CONTENT_CHANGE, DIGEST_EVENTS } = await import('./api/_lib/events.ts');
 const { SECTION_LIBRARY, seedSectionRows, REQUIRED_TOKENS, validateSectionBody } = await import('./api/_lib/contract-sections-library.ts');
-if (CONTRACT_FIELD_CATALOG.length !== 28) { console.error('catalog != 28'); process.exit(1); }
+if (CONTRACT_FIELD_CATALOG.length !== 29) { console.error('catalog != 29'); process.exit(1); }
 const proj = CONTRACT_FIELD_CATALOG.filter((e) => e.class === 'projection').map((e) => e.field_key);
 if (JSON.stringify(proj) !== JSON.stringify(['client_email', 'project_title', 'subtotal', 'discount', 'total_due'])) { console.error('projection set drift: ' + proj); process.exit(1); }
-const rows = seedRows('job_test', { name: 'Dana Reyes', business: 'Reyes Studio', title: 'Owner', phone: '+1 555 0100', address: { line1: '12 Main St', city: 'Austin', state: 'TX', postal_code: '78701', country: 'US' } });
-if (rows.length !== 23) { console.error('seed rows != 23'); process.exit(1); }
+const rows = seedRows('job_test', { name: 'Dana Reyes', business: 'Reyes Studio', title: 'Owner', phone: '+1 555 0100', ein: '12-3456789', address: { line1: '12 Main St', city: 'Austin', state: 'TX', postal_code: '78701', country: 'US' } });
+if (rows.length !== 24) { console.error('seed rows != 24'); process.exit(1); }
 if (rows.some((r) => proj.includes(r.field_key))) { console.error('a projection key got seeded'); process.exit(1); }
 if (rows.find((r) => r.field_key === 'client_address_postal').value !== '78701') { console.error('postal_code mapping broken'); process.exit(1); }
+if (rows.find((r) => r.field_key === 'client_ein').value !== '12-3456789') { console.error('client_ein seed broken'); process.exit(1); }
+if (!ALLOWED_BODY_TOKENS.has('client_ein')) { console.error('§2g: client_ein must be an allowed body token'); process.exit(1); }
 if (rows.find((r) => r.field_key === 'contractor_legal_name').value !== null) { console.error('contractor must seed null — the RPC fills it from the job row (A7)'); process.exit(1); }
 if (rows.find((r) => r.field_key === 'net_payment_days').value !== '7') { console.error('terms default seed broken'); process.exit(1); }
 if (rows.find((r) => r.field_key === 'adjustment_window_days').value !== '30') { console.error('E5 starter (30) broken'); process.exit(1); }
@@ -1785,22 +2330,44 @@ console.log('catalog + events + library OK');
 "
 ```
 
-**5 — Credential-free templates** (the standing NEVER-a-credential rule, checked mechanically):
+```bash
+node --experimental-strip-types --input-type=module -e "
+const { mintAuthToken, hashAuthToken, surnameMatches, SETUP_TOKEN_TTL_DAYS, RESET_TOKEN_TTL_DAYS, SETUP_SURNAME_MAX_ATTEMPTS } = await import('./api/_lib/auth-tokens.ts');
+if (SETUP_TOKEN_TTL_DAYS !== 12 || RESET_TOKEN_TTL_DAYS !== 7 || SETUP_SURNAME_MAX_ATTEMPTS !== 5) { console.error('TTL/attempt constants drift'); process.exit(1); }
+const seen = new Set();
+for (let i = 0; i < 500; i++) { const t = mintAuthToken(); if (t.length < 40) { console.error('token too short'); process.exit(1); } seen.add(t); }
+if (seen.size !== 500) { console.error('token collision — CSPRNG wiring broken'); process.exit(1); }
+const t = mintAuthToken();
+if (!/^[0-9a-f]{64}\$/.test(hashAuthToken(t))) { console.error('hash is not sha256 hex'); process.exit(1); }
+if (hashAuthToken(t) !== hashAuthToken(t)) { console.error('hash is not deterministic — lookup by hash would break'); process.exit(1); }
+for (const [name, sub] of [['Dana Reyes','Reyes'],['Dana Reyes','reyes'],['Dana Reyes Jr.','Reyes Jr'],['Dana Reyes','Dana Reyes'],['Cher','Cher'],['Ana van der Berg','van der Berg'],['José Núñez','nunez']])
+  if (!surnameMatches(name, sub)) { console.error('surname false negative: ' + name + ' / ' + sub); process.exit(1); }
+for (const [name, sub] of [['Dana Reyes','Dana'],['Dana Reyes','Smith'],['Dana Reyes','']])
+  if (surnameMatches(name, sub)) { console.error('surname false positive: ' + name + ' / ' + sub); process.exit(1); }
+console.log('auth-tokens OK');
+"
+```
+
+**5 — Credential-free templates** (the standing NEVER-a-credential rule, checked mechanically). Under design pass v8.4.2 the rule is trivially satisfied — **no credential exists anywhere in the system** — so the first grep is the hard gate and the second is a copy review. Comment lines are excluded from the review grep: they explain the credential-free design and legitimately say the word.
 ```bash
 grep -rn -i 'temp_password\|password:' api/_lib/emails/ && echo 'FAIL: a template touches a password value' || echo 'OK: no password-shaped parameter in any template'
-grep -rn -i 'password' api/_lib/emails/ | grep -v 'provided to you directly\|no password is ever included' && echo 'REVIEW the lines above' || echo 'OK: only the out-of-band copy mentions passwords'
+grep -rn -i 'password' api/_lib/emails/ | grep -vE '^[^:]+:[0-9]+:[[:space:]]*//' \
+  | grep -vi 'no password is ever included\|Reset your password\|choose a new password\|the password you just chose\|the password you chose when you set up\|pick a password\|Forgot password' \
+  && echo 'REVIEW the lines above' || echo 'OK: only the sanctioned act-describing copy mentions passwords'
 ```
+
+(The v8.4.2 allowlist replaces v8.4.1's `provided to you directly`, which described a credential that no longer exists.)
 
 **6 — Function count unchanged** (landmine 6 — `_lib` is excluded; this phase must add zero function files):
 ```bash
 ls api/*.ts   # expect exactly: api/auth.ts api/google.ts api/health.ts
 ```
 
-**7 — Commits.** `git log --oneline dev` shows the 13 per-file commits from the table; `git status` clean; push `dev`.
+**7 — Commits.** `git log --oneline dev` shows the 19 per-file commits from the table; `git status` clean; push `dev`.
 
 ---
 
-#### 1.0.10 Rollback
+#### 1.0.11 Rollback
 
 Pure git: `git revert` the phase's commits (or reset the range on `dev` before pushing). `api/_lib/supa.ts` returns to the shipped Slice-0 version — `api/auth.ts` (`me`), `api/health.ts`, and `api/google.ts` only use `serviceClient`/`requireUser`, whose signatures are unchanged, so the shipped endpoints cannot break in either direction. Every other file is NEW with **zero callers** until Phases 1.1+ import them (nothing in the deployed app resolves them), so a rollback is invisible at runtime. No external system was touched: no DB writes occurred (the Verification never inserts), no email was sent (`sendEmail` has no caller yet), no env var / Vercel scope / DNS change happened, `vercel.json` and the migrations are untouched.
 
@@ -3323,7 +3890,7 @@ validateSectionBody(section_key: string | null, body: string, allowed: ReadonlyS
   // §2g (v8_4_1_ADDENDUM_TEMPLATES.md): (a) token syntax, (b) known tokens vs the
   // caller-passed 'allowed' set — ALWAYS contract-fields.ts's ALLOWED_BODY_TOKENS
   // (a parameter, not an import: the generated module stays import-free so the
-  // §1.0.9 node verify can load it), (c) the library row's REQUIRED_TOKENS set
+  // §1.0.10 node verify can load it), (c) the library row's REQUIRED_TOKENS set
   // (skipped when section_key is null — a party-added row). Returns { ok: true } or
   // { ok: false, error: 'token_syntax'|'unknown_token'|'required_token_missing', detail }.
   // Both §1.2.7 section writers call it BEFORE any write; its three 422s are canonical.
@@ -6398,7 +6965,7 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 *Vercel / host (14–16)*
 14. `x-forwarded-host` carries the requested alias domain (`requestBaseUrl`) — **the first deployed send (Phase 1.2's `open-to-client`: the invite link must read `https://dev.contract.august.style/`).** Fallback if it fails: Phase 1.0's tail pin 3.
-15. `node --experimental-strip-types` on the local Node v22 (≥22.6) — **`node -v` before §1.0.9 step 4; else those checks defer to the curl gate.**
+15. `node --experimental-strip-types` on the local Node v22 (≥22.6) — **`node -v` before §1.0.10 step 4; else those checks defer to the curl gate.**
 16. `jobs(count)` embed zero-row shape — **V4 + exit-gate item 4.**
 
 *Cloudflare — Phase 1.4 (17–22)*
