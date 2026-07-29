@@ -1,6 +1,6 @@
 # Contract-Field Catalog — Slice 1 (Sean-revised 2026-07-22, seam artifact)
 
-**Packet v8.4.0** — same stamp on every file in this packet.
+**Packet v8.4.1** — same stamp on every file in this packet.
 
 **What this is.** The authoritative list of every contract `field_key` — the spec that `api/_lib/contract-fields.ts` (mirrored to the frontend) will implement. It is a **seam-pin deliverable**: the `data.js` mock and the negotiation form render from it, job creation seeds `contract_fields` rows from it (stored/identity classes only), and Slice-2's Google-Docs template placeholders are `{{field_key}}` drawn from it — never invented separately. This list is complete on its own — the closing "Sean's calls" section records what changed and why, so nothing outside this packet needs opening.
 

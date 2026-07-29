@@ -1,15 +1,16 @@
 # brief.md — Claude Design packet, Slice 1 (Clients & structured contract negotiation)
 
-**Packet v8.4.0.** Every file in this packet carries the same stamp — if any two disagree, you are holding a mixed set and should say so.
+**Packet v8.4.1.** Every file in this packet carries the same stamp — if any two disagree, you are holding a mixed set and should say so.
 
 ## 1. How to use this (for Claude Design)
 
-This packet is your whole world. Design **to** it — do not integrate it, and do not write application/back-end code. There is no repo behind this brief that you should reach for; if something about a surface seems to live "elsewhere," it is a gap in this packet, not a signal to go looking. Everything you need to build every Slice-1 surface — what each screen does, how it should feel, every state it must render, and the exact data it binds — is inside these four files:
+This packet is your whole world. Design **to** it — do not integrate it, and do not write application/back-end code. There is no repo behind this brief that you should reach for; if something about a surface seems to live "elsewhere," it is a gap in this packet, not a signal to go looking. Everything you need to build every Slice-1 surface — what each screen does, how it should feel, every state it must render, and the exact data it binds — is inside these five files:
 
 - **`brief.md` (this file)** — the thesis, what NOT to build, the complete surface list, and a full functionality + UX + states description per surface. Behavior is decided here; the visual treatment is yours.
 - **`data-flow.md`** — the data contract: every entity, every field name, every action (the request/response envelopes). This is the seam. Field names here match the real `/api` line-for-line.
 - **`contract-fields.catalog.md`** — the field set: the 28 contract fields the negotiation form renders, each with its label, type, class, editability, required flag, and (for the terms group) its seeded default.
 - **`data.js`** — the mock. Realizes the contract as importable arrays + helpers, so your static screens are interactive in your sandbox and later swap to real responses without touching markup.
+- **`CHANGES.md`** — what changed between packet versions and what it means for a build already in progress. Read the entry for the version you were last holding; starting fresh, you can skip it.
 
 **Handback tags** — mark every file you return so we both know what is safe to copy into the real project:
 
@@ -29,7 +30,7 @@ Some things MUST match the real project so your work integrates cleanly. Everyth
 - **Design tokens as CSS custom properties in a `:root` block** — color, type, space, radius. You choose the *values* (that is the aesthetic call — carried by the aesthetic anchor, the `tokens.css` + `controls.html` system converged in the human-led design session; it travels alongside this packet, not inside it). But the **token names / structure are the integration contract**: the real project already ships a `:root` token block, and Slice 1's system replaces those *values* through the same block rather than scattering hardcoded values below it. Keep hardcoded colors/sizes out of the rules below `:root`; drive them from tokens.
 - **The seam file `data.js` — field names untouched.** Read from it, compute with it, add helpers if you need them, but never rename a field. A renamed field is a silent break at integration time. This is the one place "exact, no guessing" applies.
 - **The accessibility floor** — a real `prefers-reduced-motion` fallback (not a no-op — motion actually reduces), full keyboard reach (every action operable without a mouse; visible focus), and legible contrast in whatever palette you choose.
-- **Inactivity auto-logout + end-session beacon.** Both the console and the portal are required to end idle sessions: after a period of inactivity the session logs out, and leaving or ending a session fires a small "session ended" signal (a beacon — its JS arrives at integration; treat it as a stub you call). The timeout UX is yours to design — the idle warning, the logged-out state, and a clean return to login. This is load-bearing behavior (it closes editing sessions, which is what triggers the one-per-session digest email — Surface 8), not a nice-to-have.
+- **Inactivity auto-logout + end-session beacon.** Both the console and the portal are required to end idle sessions: after a period of inactivity the session logs out, and leaving or ending a session fires a small "session ended" signal (the `end-session` beacon — its wire contract is in `data-flow.md`'s auth section, the mock realizes it as `api.endSession`, and the real transport wiring arrives at integration). The timeout UX is yours to design — the idle warning, the logged-out state, and a clean return to login. This is load-bearing behavior (it closes editing sessions, which is what triggers the one-per-session digest email — Surface 8), not a nice-to-have.
 
 **Yours (CD-free), as long as it integrates and the PORTABLE files port clean:**
 
@@ -70,7 +71,7 @@ Every Slice-1 surface, flat. Nothing is discovered later; this is the whole set.
 5. **Contract-details / negotiation form** — the field-by-field negotiation surface with the change-flag/review mechanic and the `agree` action. ADMIN + CLIENT (the same surface, role-filtered; the client's view is Surface 7).
 6. **Payment-schedule editor** — where the admin authors the money (total, discount, booking + milestone rows) with a live balance meter; job cancellation lives here too. ADMIN-ONLY.
 7. **Client portal fill-in view** — the client's role-filtered view of Surface 5, gated behind a mandatory first-login password change. CLIENT-FACING.
-8. **Notification email templates** — the three transactional HTML emails (invite, change-review, contract-agreed). SYSTEM.
+8. **Notification email templates** — the four transactional HTML emails (invite, change-review digest, contract-agreed to the admin, agreement-complete to the client). SYSTEM.
 
 **Two auth-entry surfaces that feed the above, noted so you skin them consistently** (they are not separate numbered build items — the change-password screen is a *state* of Surface 7, and login already exists as a minimal shell): the **login page** (an existing functional-minimal shell that inherits this same `:root` token system — apply the aesthetic so it matches; both admin and client sign in here) and the **mandatory change-password screen** (the client's first-login gate — detailed inside Surface 7).
 
@@ -213,7 +214,8 @@ with the change in the list, the feed, and the digest.
 After you clear your review list, if you'd been done before the other party's edits, the surface
 asks **"Are you still done making edits?"** (default YES; declining keeps you editing). When BOTH
 are done with zero pending flags, the job is agreed — show "Both parties are done — ready to
-finalize"; the admin is emailed to activate signing. Any content edit while agreed (fields,
+finalize"; BOTH parties are emailed (the admin his finalize to-do; the client an
+agreement-complete confirmation of what happens next). Any content edit while agreed (fields,
 sections, money, OR schedule rows) reverts to negotiating — both re-confirm; surface the revert
 clearly. Binds: the `agreement` block in jobs.get { last_content_change_at, admin_agreed_at,
 client_agreed_at, agreed } drives the done/still-done prompts.
@@ -337,21 +339,22 @@ client_agreed_at, agreed } drives the done/still-done prompts.
 
 ### Surface 8 — Notification email templates (SYSTEM)
 
-**What it does.** The transactional HTML emails the platform sends. Three in Slice 1: the **invite** (on open-to-client), the **change-review digest** (one per editing session — the out-of-app face of the directed review list), and the **contract-agreed** email to the admin (when both parties are done making edits). They share the platform's visual language and NEVER carry a password or credential.
+**What it does.** The transactional HTML emails the platform sends. Four in Slice 1: the **invite** (on open-to-client), the **change-review digest** (one per editing session — the out-of-app face of the directed review list), the **contract-agreed** email to the admin, and the **agreement-complete** email to the client (the last two fire together, on the flip to `agreed`). They share the platform's visual language and NEVER carry a password or credential.
 
-**What the user experiences.** The client receives an invite email — a link to log in and review/fill the contract, with no password inside. During negotiation, when the other party's editing session ENDS, the party now on the hook receives ONE digest email — "there are updates to review" — listing every change from that session (each legible, old → new, with the author's `reasoning` line when present), deep-linking into the directed review list. One digest per editing session per party — never per keystroke, never per field, and a session with no content changes sends NOTHING. When both parties are done making edits, the admin receives a "ready to finalize" email. Each is plain, robust HTML consistent with the app's look (design for broad email-client rendering — inline-safe, table-tolerant, no reliance on modern CSS that mail clients drop).
+**What the user experiences.** The client receives an invite email — a link to log in and review/fill the contract, with no password inside. During negotiation, when the other party's editing session ENDS, the party now on the hook receives ONE digest email covering that session's actions: the content changes (each legible — old → new with real labels and section titles, money formatted as `$1,500.00`, never internal names or cents — plus the author's `reasoning` line when present), a single roll-up line for approvals ("Approved 3 of your changes"), a distinguished notice when the session reopened an already-agreed contract, and — when the closer declared done and it stands — a distinguished "«Name» is done making edits" line with the recipient's next step. One digest per editing session per party — never per keystroke — and a session with no digest-worthy action (edits, approvals, or a done-declaration; reading is not one) sends NOTHING. When both parties are done making edits, BOTH are emailed at once: the admin a "ready to finalize" to-do, the client an "agreement complete — here's what happens next" confirmation. Each is plain, robust HTML consistent with the app's look (design for broad email-client rendering — inline-safe, table-tolerant, no reliance on modern CSS that mail clients drop). Every email links to the app itself (login/portal); no email promises a per-change deep link.
 
 **States it must render:**
 - **Invite** (`template_key: "invite"`) — a login/review link, no password.
-- **Change-review digest** (`template_key: "change_review"`) — the session's change list: per change, what changed (old → new) and the author's reasoning line when present; a deep link into the review list. Design for one change and for many.
+- **Change-review digest** (`template_key: "change_review"`) — the session's change list (one change and many); the approvals roll-up row; the reasoning line per change; the "reopened" notice variant; the "«Name» is done making edits" closing variant (admin-bound and client-bound next-step copy differ); the approvals-only variant (no content changes at all).
 - **Contract-agreed** (`template_key: "contract_agreed"`) — to the admin: both parties are done making edits, ready to activate signing.
-- **The shared header / footer / visual language** across all three.
+- **Agreement-complete** (`template_key: "contract_agreed_client"`) — to the client: terms are settled, nothing needed now, the signature copy arrives by email.
+- **The shared header / footer / visual language** across all four.
 - **The load-bearing rule, surfaced as a design constraint:** never a password or credential in any email.
 
 **Data it binds:**
 - Invite fires from open-to-client (`email: { to, template_key: "invite", message_id }`).
-- The change-review digest (`template_key: "change_review"`) fires at the END of a party's editing session (session close / idle timeout — see § 2's end-session behavior), covering all of that session's content changes; no changes → no email.
-- Contract-agreed fires from `agree` on the flip to `agreed` (`template_key: "contract_agreed"`).
+- The change-review digest (`template_key: "change_review"`) fires at the END of a party's editing session (session close / idle timeout — see § 2's end-session behavior), covering all of that session's digest-worthy actions; no digest-worthy action → no email.
+- The contract-agreed / agreement-complete pair fires from `agree` on the flip to `agreed` (`template_key: "contract_agreed"` to the admin, `"contract_agreed_client"` to the client) — on every flip, whichever party completed it.
 - Deliberate absence: `cancel` sends NO automated email (out-of-band by design).
 
 ## 7. Fixed elements

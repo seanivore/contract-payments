@@ -1,5 +1,5 @@
 // data.js — SEAM artifact (Slice 1: Clients & negotiation)
-// Packet v8.4.0 — same stamp on every file in this packet.
+// Packet v8.4.1 — same stamp on every file in this packet.
 // ---------------------------------------------------------------------------
 // Field names match the real /api responses LINE-FOR-LINE (see data-flow.md), so
 // these arrays can later swap for real responses without touching markup.
@@ -18,7 +18,7 @@ export const CATALOG = [
   { order: 10,  field_key: 'client_name',            label: 'Client full / legal name',  type: 'text',     class: 'identity',   edit: 'either-party', req: true  },
   { order: 20,  field_key: 'client_business',        label: 'Client business name',       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 30,  field_key: 'client_title',           label: 'Client title / role',        type: 'text',     class: 'identity',   edit: 'either-party', req: false },
-  { order: 40,  field_key: 'client_email',           label: 'Client email (on contract)', type: 'email',    class: 'projection', edit: 'read-only',    req: true  },
+  { order: 40,  field_key: 'client_email',           label: 'Client email (as printed on contract)', type: 'email', class: 'projection', edit: 'read-only', req: true  },
   { order: 50,  field_key: 'client_phone',           label: 'Client phone',               type: 'tel',      class: 'identity',   edit: 'either-party', req: false },
   { order: 60,  field_key: 'client_address_line1',   label: 'Street address',             type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 70,  field_key: 'client_address_city',    label: 'City',                       type: 'text',     class: 'identity',   edit: 'either-party', req: false },
@@ -27,7 +27,7 @@ export const CATALOG = [
   { order: 100, field_key: 'client_address_country', label: 'Country',                    type: 'text',     class: 'identity',   edit: 'either-party', req: false },
   { order: 110, field_key: 'contractor_legal_name',  label: 'Contractor legal name',      type: 'text',     class: 'identity',   edit: 'admin-only',   req: true  },
   { order: 120, field_key: 'project_title',          label: 'Project name',               type: 'text',     class: 'projection', edit: 'read-only',    req: true  },
-  { order: 130, field_key: 'project_scope',          label: 'Scope of work (client-read)',type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
+  { order: 130, field_key: 'project_scope',          label: 'Scope of work (client-readable)', type: 'textarea', class: 'stored', edit: 'either-party', req: true  },
   { order: 140, field_key: 'deliverables',           label: 'Deliverables',               type: 'textarea', class: 'stored',     edit: 'either-party', req: true  },
   { order: 160, field_key: 'work_start',             label: 'Work start date',            type: 'date',     class: 'stored',     edit: 'either-party', req: true  },
   { order: 180, field_key: 'legal_jurisdiction',     label: 'Governing-law jurisdiction', type: 'text',     class: 'stored',     edit: 'either-party', req: true  },
@@ -131,7 +131,8 @@ const payments = [
 let events = [
   ev(124, 'job_7q4r9t', 'client', 'field_changed', { field_key: 'client_business', old_value: 'Reyes Co', new_value: 'Reyes Studio', pending_review_by: 'admin' }, '2026-07-22T06:20:00Z'),
   ev(123, 'job_7q4r9t', 'admin', 'field_changed', { field_key: 'project_scope', old_value: '', new_value: 'Design + build a 6-page marketing site', pending_review_by: 'client' }, '2026-07-22T06:19:00Z'),
-  ev(120, 'job_7q4r9t', 'system', 'job_created', {}, '2026-07-22T06:14:52Z'),
+  // job_created is written by the create action itself — actor 'admin', payload { client_id, title }.
+  ev(120, 'job_7q4r9t', 'admin', 'job_created', { client_id: 'cus_ab12cd', title: 'Marketing site build' }, '2026-07-22T06:14:52Z'),
 ];
 
 // small field/event constructors
@@ -144,6 +145,17 @@ function ev(id, job_id, actor, type, payload, created_at) { return { id, job_id,
 let _seq = 1000;
 const mintId = (prefix) => `${prefix}_${(++_seq).toString(36)}`;
 let _eventSeq = 200;
+
+// The error the REAL api client throws on a non-2xx response: status (HTTP), code (the canonical
+// error string — bind your copy to THIS), detail (the whole error body, e.g. { error, kind, key }).
+// The mock throws it from review-change reject so your catch path matches integration unchanged.
+export class ApiError extends Error {
+  constructor(status, code, detail) { super(code); this.status = status; this.code = code; this.detail = detail; }
+}
+
+// end-session bookkeeping: the highest event id each party's last beacon covered. Lets the mock
+// answer digests_sent honestly — one digest per job with your unnotified content changes.
+let _lastBeacon = { admin: 0, client: 0 };
 
 // The set of event types that count as a "content change" (invalidates prior agrees; drives the
 // session digest). Nine types — schedule edits and rejects change the contract that will be
@@ -284,28 +296,45 @@ export const api = {
       payments: paymentsFor(job_id),
       schedule_summary: computeScheduleSummary(job),
       agreement: computeAgreement(job_id),
-      events: events.filter(e => e.job_id === job_id).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 50),
+      events: events.filter(e => e.job_id === job_id).sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id - a.id).slice(0, 50),
       viewer: { role: viewerRole },
     };
   },
 
   updateMoney(job_id, { total_cents, discount_cents }, callerRole = 'admin') {
     const job = jobs.find(j => j.id === job_id);
+    const old = { total_cents: job.total_cents, discount_cents: job.discount_cents };
     if (total_cents != null) job.total_cents = total_cents;
     if (discount_cents != null) job.discount_cents = discount_cents;
-    _pushEvent(job_id, callerRole, 'money_changed', { total_cents: job.total_cents, discount_cents: job.discount_cents });
-    if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    const changed = job.total_cents !== old.total_cents || job.discount_cents !== old.discount_cents;
+    if (changed) {
+      // money_changed payload: { old: {…}, new: {…} } — both sides, nested. A same-values save
+      // writes NOTHING (no event, no revert) — exactly like the real API.
+      _pushEvent(job_id, callerRole, 'money_changed',
+        { old, new: { total_cents: job.total_cents, discount_cents: job.discount_cents } });
+      if (job.status === 'agreed') job.status = 'negotiating'; // the revert
+    }
     return { job: { id: job.id, status: job.status, total_cents: job.total_cents, discount_cents: job.discount_cents, updated_at: new Date().toISOString() },
       schedule_summary: computeScheduleSummary(job) };
   },
   upsertPayment(job_id, row) {
     const job = jobs.find(j => j.id === job_id);
     let payment;
+    let before = null;   // payment_upserted payload carries full row snapshots: before/after
+    let created = false;
     if (row.id) {
       payment = payments.find(p => p.id === row.id);
+      before = { ...payment };
       Object.assign(payment, { amount_cents: row.amount_cents, kind: row.kind, milestone: row.milestone ?? payment.milestone,
-        trigger_type: row.trigger_type, due_date: row.trigger_type === 'manual' ? null : row.due_date, updated_at: new Date().toISOString() });
+        trigger_type: row.trigger_type, due_date: row.trigger_type === 'manual' ? null : row.due_date });
+      const same = ['amount_cents', 'kind', 'milestone', 'trigger_type', 'due_date'].every(k => payment[k] === before[k]);
+      if (same) {
+        // A no-op edit writes NOTHING — no event, no revert (exactly like the real API).
+        return { payment, status: job.status, schedule_summary: computeScheduleSummary(job) };
+      }
+      payment.updated_at = new Date().toISOString();
     } else {
+      created = true;
       const position = Math.max(0, ...payments.filter(p => p.job_id === job_id).map(p => p.position)) + 1;
       payment = { id: mintId('pay'), job_id, position, amount_cents: row.amount_cents, kind: row.kind,
         milestone: row.milestone || null, trigger_type: row.trigger_type,
@@ -315,15 +344,20 @@ export const api = {
       payments.push(payment);
     }
     // Schedule edits ARE content changes (the schedule prints in the contract).
-    _pushEvent(job_id, 'admin', 'payment_upserted', { id: payment.id, amount_cents: payment.amount_cents, kind: payment.kind });
+    // payment_upserted payload: { payment_id, created, before, after } — before null on create.
+    _pushEvent(job_id, 'admin', 'payment_upserted',
+      { payment_id: payment.id, created, before, after: { ...payment } });
     if (job.status === 'agreed') job.status = 'negotiating'; // the revert
     return { payment, status: job.status, schedule_summary: computeScheduleSummary(job) };
   },
   deletePayment(job_id, id) {
     const job = jobs.find(j => j.id === job_id);
     const i = payments.findIndex(p => p.id === id);
+    const removed = i >= 0 ? payments[i] : null;
     if (i >= 0) payments.splice(i, 1);
-    _pushEvent(job_id, 'admin', 'payment_deleted', { id }); // a content change, like upsert
+    // payment_deleted payload: { payment_id, row } — the ENTIRE deleted row, snapshotted.
+    // The snapshot is what makes the hard delete history-safe.
+    _pushEvent(job_id, 'admin', 'payment_deleted', { payment_id: id, row: removed ? { ...removed } : null }); // a content change, like upsert
     if (job.status === 'agreed') job.status = 'negotiating'; // the revert
     return { ok: true, deleted_id: id, status: job.status, schedule_summary: computeScheduleSummary(job) };
   },
@@ -354,27 +388,48 @@ export const api = {
     const other = callerRole === 'admin' ? 'client' : 'admin';
     if (payload.verb === 'approve') {
       const { fields = [], sections = [] } = payload;
+      const clearedFields = [];
+      const clearedSections = [];
       const evts = [];
       for (const key of fields) {
         const row = contract_fields.find(r => r.job_id === job_id && r.field_key === key);
-        if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; evts.push(_pushEvent(job_id, callerRole, 'field_reviewed', { field_key: key })); }
+        if (row && row.pending_review_by === callerRole) {
+          row.pending_review_by = null;
+          evts.push(_pushEvent(job_id, callerRole, 'field_reviewed',
+            { field_key: key, reviewed_change_by: row.updated_by, value: row.value }));
+          clearedFields.push(key);
+        }
       }
       for (const key of sections) {
         const row = contract_sections.find(r => r.job_id === job_id && r.section_key === key);
-        if (row && row.pending_review_by === callerRole) { row.pending_review_by = null; evts.push(_pushEvent(job_id, callerRole, 'section_reviewed', { section_key: key })); }
+        if (row && row.pending_review_by === callerRole) {
+          row.pending_review_by = null;
+          evts.push(_pushEvent(job_id, callerRole, 'section_reviewed',
+            { section_key: key, reviewed_change_by: row.updated_by, title: row.title }));
+          clearedSections.push(key);
+        }
       }
-      return { ok: true, reviewed: { fields, sections }, events: evts };
+      // `reviewed` lists the keys ACTUALLY cleared — not an echo of the request. Other-party
+      // flags, already-clear rows, and unknown keys are silently skipped and do NOT appear here;
+      // marking the requested keys as reviewed would mark the other party's flags by mistake.
+      return { ok: true, job_id, reviewed: { fields: clearedFields, sections: clearedSections }, events: evts };
     }
-    // verb 'reject'. Mock simplification: restore from the NEWEST matching event's old values.
+    // verb 'reject'. Errors THROW an ApiError (status/code/detail) — exactly what the real api
+    // client does on a non-2xx response — so wrap reject calls in try/catch and bind to e.code.
+    // Mock simplification: restore from the NEWEST matching event's old values.
     // The REAL server (review_reject_tx) restores from the OLDEST event of the author's full
     // pending run — the last state the rejecter actually stood on.
     const { target, reasoning } = payload;
-    if (!reasoning || !reasoning.trim()) return { ok: false, error: 'reasoning_required' };
+    if (!reasoning || !reasoning.trim()) {
+      throw new ApiError(422, 'reasoning_required', { error: 'reasoning_required', kind: target.kind, key: target.key });
+    }
     const job = jobs.find(j => j.id === job_id);
     const newestFirst = [...events].sort((a, b) => b.id - a.id);
     if (target.kind === 'field') {
       const row = contract_fields.find(r => r.job_id === job_id && r.field_key === target.key);
-      if (!row || row.pending_review_by !== callerRole) return { ok: false, error: 'no_rejectable_change' };
+      if (!row || row.pending_review_by !== callerRole) {
+        throw new ApiError(409, 'no_rejectable_change', { error: 'no_rejectable_change', kind: 'field', key: target.key });
+      }
       const src = newestFirst.find(e => e.job_id === job_id && e.type === 'field_changed' && e.payload.field_key === target.key);
       const rejected_value = row.value;
       const restored_value = src && 'old_value' in src.payload ? src.payload.old_value : row.value;
@@ -385,14 +440,16 @@ export const api = {
       return { ok: true, job_id, status: job.status, target, restored: row, events: [e] };
     }
     const row = contract_sections.find(r => r.job_id === job_id && r.section_key === target.key);
-    if (!row || row.pending_review_by !== callerRole) return { ok: false, error: 'no_rejectable_change' };
+    if (!row || row.pending_review_by !== callerRole) {
+      throw new ApiError(409, 'no_rejectable_change', { error: 'no_rejectable_change', kind: 'section', key: target.key });
+    }
     const src = newestFirst.find(e => e.job_id === job_id
       && (e.type === 'section_changed' || e.type === 'section_added') && e.payload.section_key === target.key);
     if (src && src.type === 'section_added') {
       // Rejecting an ADDED section restores "it didn't exist": the row is deleted (snapshotted in the event).
       contract_sections.splice(contract_sections.indexOf(row), 1);
       const e = _pushEvent(job_id, callerRole, 'section_rejected',
-        { section_key: target.key, reasoning, rejected_change_by: other, restored: null, deleted: true, body_snapshot: row.body });
+        { section_key: target.key, title: row.title, reasoning, rejected_change_by: other, restored: null, deleted: true, body_snapshot: row.body });
       if (job.status === 'agreed') job.status = 'negotiating';
       return { ok: true, job_id, status: job.status, target, restored: null, deleted_section_key: target.key, events: [e] };
     }
@@ -404,7 +461,7 @@ export const api = {
       parent_key: p.old_parent_key !== undefined ? p.old_parent_key : row.parent_key,
       updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString(),
     });
-    const e = _pushEvent(job_id, callerRole, 'section_rejected', { section_key: target.key, reasoning, rejected_change_by: other,
+    const e = _pushEvent(job_id, callerRole, 'section_rejected', { section_key: target.key, title: row.title, reasoning, rejected_change_by: other,
       restored: { title: row.title, body: row.body, position: row.position, parent_key: row.parent_key }, deleted: false });
     if (job.status === 'agreed') job.status = 'negotiating';
     return { ok: true, job_id, status: job.status, target, restored: row, events: [e] };
@@ -443,6 +500,7 @@ export const api = {
     if (!changed) return { ok: true, job_id, status: job.status, section: row, events: [] }; // no-change write
     Object.assign(row, { is_edited: true, updated_by: callerRole, pending_review_by: other, updated_at: new Date().toISOString() });
     const e = _pushEvent(job_id, callerRole, 'section_changed', { section_key,
+      title: row.title,
       old_title: old.title, new_title: row.title, old_body: old.body, new_body: row.body,
       old_position: old.position, new_position: row.position,
       old_parent_key: old.parent_key, new_parent_key: row.parent_key,
@@ -479,7 +537,9 @@ export const api = {
   },
   openToClient(job_id) {
     const job = jobs.find(j => j.id === job_id);
-    if (job.status !== 'draft') return { ok: false, error: 'not_draft' };
+    // Canonical guard code: 409 must_be_draft (the real client surfaces it as a thrown error;
+    // like agree's must_review_first, the mock returns it — adapt the catch at integration).
+    if (job.status !== 'draft') return { ok: false, error: 'must_be_draft' };
     job.status = 'negotiating';
     _pushEvent(job_id, 'admin', 'opened_to_client', {});
     const client = clients.find(c => c.id === job.client_id);
@@ -490,6 +550,28 @@ export const api = {
     payments.filter(p => p.job_id === job_id && (p.status === 'pending' || p.status === 'requested')).forEach(p => p.status = 'void');
     job.status = 'cancelled';
     return { ok: true, job_id, status: 'cancelled' };
+  },
+
+  // auth?_action=end-session — the session-close beacon (either role). Request {} → response
+  // { ok, digests_sent }. The shell fires it on explicit sign-out AND on the inactivity
+  // auto-logout, BEFORE auth is cleared (the call needs the JWT). On the wire it is
+  // fetch('/api/auth?_action=end-session', { method: 'POST', keepalive: true,
+  //   headers: { Authorization: 'Bearer <access_token>' } })
+  // — keepalive survives the page unload; navigator.sendBeacon is NOT usable (it cannot carry
+  // the Authorization header). Closing your session is what sends the OTHER party their one
+  // digest email; no content changes since your last close → digests_sent 0 and no email.
+  endSession(callerRole = 'admin') {
+    const cutoff = _lastBeacon[callerRole] ?? 0;
+    const jobIds = new Set(events
+      .filter(e => e.id > cutoff && e.actor === callerRole && CONTENT_CHANGE.has(e.type))
+      .map(e => e.job_id));
+    let digests_sent = 0;
+    for (const id of jobIds) {
+      const j = jobs.find(x => x.id === id);
+      if (j && j.status !== 'draft') digests_sent++;   // a draft job never digests — the other party can't see it yet
+    }
+    _lastBeacon[callerRole] = _eventSeq;
+    return { ok: true, digests_sent };
   },
 };
 
