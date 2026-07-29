@@ -8,7 +8,7 @@ This packet is your whole world. Design **to** it — do not integrate it, and d
 
 - **`brief.md` (this file)** — the thesis, what NOT to build, the complete surface list, and a full functionality + UX + states description per surface. Behavior is decided here; the visual treatment is yours.
 - **`data-flow.md`** — the data contract: every entity, every field name, every action (the request/response envelopes). This is the seam. Field names here match the real `/api` line-for-line.
-- **`contract-fields.catalog.md`** — the field set: the 28 contract fields the negotiation form renders, each with its label, type, class, editability, required flag, and (for the terms group) its seeded default.
+- **`contract-fields.catalog.md`** — the field set: the 29 contract fields the negotiation form renders, each with its label, type, class, editability, required flag, and (for the terms group) its seeded default.
 - **`data.js`** — the mock. Realizes the contract as importable arrays + helpers, so your static screens are interactive in your sandbox and later swap to real responses without touching markup.
 - **`CHANGES.md`** — what changed between packet versions and what it means for a build already in progress. Read the entry for the version you were last holding; starting fresh, you can skip it.
 
@@ -56,7 +56,8 @@ Two audiences, **one polished component system.** The admin console and the clie
 - **No rigid turn-taking UI.** Do not build a "your turn / their turn," locked-until-they-respond, ping-pong flow. Either party may edit any either-party field or section at any negotiable time, regardless of who touched it last. The review flags and the notification emails are the *entire* coordination mechanism — there is no enforced ordering to visualize as a baton pass.
 - **The admin console is NOT a second-class internal tool.** Do not give it "dashboard-y admin panel" defaults while lavishing the portal. Same system, same polish, both.
 - **No per-job Stripe-catalog / e-commerce feel** for the payment schedule. It is a bespoke schedule of milestone collections for one contract — an amount, a discount, a booking payment, and any number of milestone rows — not a product listing, a cart, or a pricing table of SKUs.
-- **Do not invent fields or surfaces.** The field set is exactly the 28 in the catalog; the surface set is exactly the list in § 5. If the UX seems to want more, that is a § 9 reverse-gap entry, not a new field you add.
+- **Never show, print, or ask for a temporary password.** There is no credential in this system before the client chooses one. Onboarding is a link plus a last-name check — anything that looks like "here is your password" is a design error, not a missing feature.
+- **Do not invent fields or surfaces.** The field set is exactly the 29 in the catalog; the surface set is exactly the list in § 5. If the UX seems to want more, that is a § 9 reverse-gap entry, not a new field you add.
 - **Do not hardcode-and-persist computed values.** Money, the schedule balance, the viewer-relative field states, and the agreement status are all COMPUTED from raw state, never stored (see § 8). Compute them; don't fake a stored number.
 - **Never put a password or credential in an email.** (See Surface 8.) Credential delivery is out-of-band, by hand.
 
@@ -65,15 +66,16 @@ Two audiences, **one polished component system.** The admin console and the clie
 Every Slice-1 surface, flat. Nothing is discovered later; this is the whole set.
 
 1. **Admin dashboard** — the console home (client roster + per-client job list; launch point for everything). ADMIN-ONLY.
-2. **Create-client + reset-client-password** — mint or rotate a client's credentials, with a one-time password reveal. ADMIN-ONLY.
+2. **Create-client + admin recovery** — create a client and mint the 12-day setup link (revealed once, also emailed); re-issue it; send a password reset. **No credential exists anywhere.** ADMIN-ONLY.
 3. **Create-job** — start a new `draft` job for a client (may be a lightweight action rather than a full screen). ADMIN-ONLY.
 4. **Open-to-client affordance** — the admin's one-way `draft → negotiating` move that first reveals the job and fires the invite. ADMIN-ONLY.
 5. **Contract-details / negotiation form** — the field-by-field negotiation surface with the change-flag/review mechanic and the `agree` action. ADMIN + CLIENT (the same surface, role-filtered; the client's view is Surface 7).
 6. **Payment-schedule editor** — where the admin authors the money (total, discount, booking + milestone rows) with a live balance meter; job cancellation lives here too. ADMIN-ONLY.
-7. **Client portal fill-in view** — the client's role-filtered view of Surface 5, gated behind a mandatory first-login password change. CLIENT-FACING.
-8. **Notification email templates** — the four transactional HTML emails (invite, change-review digest, contract-agreed to the admin, agreement-complete to the client). SYSTEM.
+7. **Client portal fill-in view** — the client's role-filtered view of Surface 5, gated behind the mandatory account-setup step (Surface 9). CLIENT-FACING.
+8. **Notification email templates** — the NINE transactional HTML emails: four negotiation (invite, change-review digest, contract-agreed to the admin, agreement-complete to the client) and five auth/onboarding (`client_setup`, `client_setup_reminder`, `setup_complete`, `password_reset`, `client_setup_alert`). SYSTEM.
+9. **Client onboarding & account** — the setup-link landing + last-name check, the account-setup screen (email of record, password, profile, EIN), the account self-service view, forgot-password, and password reset. CLIENT-FACING.
 
-**Two auth-entry surfaces that feed the above, noted so you skin them consistently** (they are not separate numbered build items — the change-password screen is a *state* of Surface 7, and login already exists as a minimal shell): the **login page** (an existing functional-minimal shell that inherits this same `:root` token system — apply the aesthetic so it matches; both admin and client sign in here) and the **mandatory change-password screen** (the client's first-login gate — detailed inside Surface 7).
+**Two auth-entry surfaces that feed the above, noted so you skin them consistently** (login already exists as a minimal shell; the account-setup screen is now Surface 9, a numbered build item of its own — it is no longer a *state* of Surface 7): the **login page** (an existing functional-minimal shell that inherits this same `:root` token system — apply the aesthetic so it matches; both admin and client sign in through it) **which now also carries a "Forgot your password?" affordance** (Surface 9's entry point), and **Surface 9 itself**, which the client reaches from their emailed setup link rather than from inside the app.
 
 ## 6. Per-surface: functionality + UX
 
@@ -87,7 +89,7 @@ Conventions that hold across every surface below:
 
 ### Surface 1 — Admin dashboard (ADMIN-ONLY)
 
-**What it does.** The console home: a roster of every client and, for a selected client, that client's jobs. It is the launch point for create-client, create-job, reset-client-password, open-to-client, and opening any job's negotiation view.
+**What it does.** The console home: a roster of every client and, for a selected client, that client's jobs. It is the launch point for create-client, create-job, the admin recovery actions (resend-setup-link / send-password-reset), open-to-client, and opening any job's negotiation view.
 
 **What the user experiences.** The admin (Sean) sees every client — name, business, email, and how many jobs each has. Selecting a client reveals that client's jobs, each with its title, status, and total. From here he starts a new client, starts a new job, resets a client's password, or opens a job to work its contract. A just-created client with zero jobs must appear immediately in the roster.
 
@@ -104,27 +106,31 @@ Conventions that hold across every surface below:
 **Data it binds:**
 - Reads `list-clients` → `{ clients: [ { id, name, business, email, job_count, created_at } ] }` for the roster.
 - Reads `get-client` — request `{ client_id }` → `{ client, jobs: [ { id, title, status, total_cents, updated_at } ] }` for the drill-in job list.
-- Row/menu affordances route to: create-client, `create` (job), reset-client-password, open-to-client, and `jobs.get` (open the negotiation view).
+- Row/menu affordances route to: create-client, `create` (job), resend-setup-link, send-password-reset, open-to-client, and `jobs.get` (open the negotiation view). **Rows also carry the computed onboarding signals** — see Surface 2 for the states they render.
 
 ---
 
-### Surface 2 — Create-client + reset-client-password (ADMIN-ONLY)
+### Surface 2 — Create-client + admin recovery (ADMIN-ONLY)
 
-**What it does.** Two admin actions that mint or rotate a client's credentials. **Create-client** makes a new `clients` row (mints a `cus_` id and a Stripe Customer) and returns a temp password shown exactly once. **Reset-client-password** rotates that temp password and re-arms the first-login `must_change_password` gate — the recovery path in a design that sends no auth emails. Both reveal the credential exactly once; it is NEVER emailed — the admin delivers it to the client out-of-band, by hand.
+**What it does.** Creating a client mints a `clients` row (a server-minted `cus_` id) and a **12-day setup link**, which the platform emails AND returns once so the admin can also paste it into an existing thread. **No credential exists anywhere** — no temporary password is minted, revealed, or spoken. No Stripe Customer is created here either; it arrives later, at the moment both parties agree. Two admin recovery actions sit beside it: **resend-setup-link** (re-issue, invalidating the previous link; optionally to a corrected address; optionally mint-without-sending) and **send-password-reset** (a reset link to the address on file — it reveals nothing and cannot retarget an address).
 
-**What the user experiences.** The admin fills a short form: required `name` + `email`, optional `business` / `title` / `phone` / `address` (the five tokens `line1, city, state, postal_code, country`). On submit, the screen becomes a one-time reveal: the temp password shown once, with a copy affordance and an explicit notice — *shown only once · deliver it to the client yourself · it will not be emailed.* Dismissing returns to the client list, where the new client now appears. Reset-client-password is the same reveal reached from a client's row or detail — no form, just a confirm and then the one-time reveal.
+**What the user experiences.** The admin fills a short form: required `name` + `email`, optional `business` / `title` / `phone` / `address` (the five tokens `line1, city, state, postal_code, country`) / `ein`. On submit the screen becomes a one-time reveal — the **setup URL** with a copy affordance, the expiry date, the sentence *"we emailed this to «address»; you can also paste it into your own thread with them,"* and an explicit *"this URL can't be shown again — we only store its hash. Re-issuing is one click and replaces this link."* From a client's row the admin can re-send, re-issue against a corrected address, or send a password reset. Every re-issue affordance must say plainly that it invalidates the previous link.
+
+> **The reveal cannot be shown twice for a STRUCTURAL reason, not a policy one** — only the hash is stored, so there is nothing left to show. That is worth designing into the copy, because it is more convincing than a rule.
 
 **States it must render:**
-- Create form, empty.
-- Required (`name`, `email`) vs optional field distinction, visible.
-- Form validation error (a missing or invalid required field).
-- The one-time temp-password reveal (after create AND after reset) — un-recoverable once dismissed; make the "this won't be shown again" weight unmistakable.
-- The out-of-band / never-emailed notice.
-- The reset confirmation prompt before rotating (rotating invalidates the prior temp password — a destructive-ish confirm).
+- Create form, empty. Required (`name`, `email`) vs optional distinction, visible. Validation error.
+- **The one-time setup-URL reveal** — after create AND after re-issue — with its copy affordance and expiry date.
+- The "this replaces the previous link" warning on every re-issue affordance.
+- The re-issue-with-a-corrected-address variant (available before setup only).
+- The send-password-reset confirmation.
+- **The per-client onboarding state**: `not_started` · `invited` (with "expires «date»") · `reminded` (with "reminder sent «date»") · `expired` · `completed` (with "set up «date»") — each crossed with a loud **bounced** overlay carrying the address and the reason, and annotated with either `last_sign_in_at` or "Has never signed in."
 
 **Data it binds:**
-- create-client — request `{ name, email, business?, title?, phone?, address?{line1, city, state, postal_code, country} }` → `{ client: { id: "cus_…", name, email, … }, temp_password, must_change_password: true }`.
-- reset-client-password — request `{ client_id }` → `{ temp_password, must_change_password: true }`.
+- create-client — request `{ name, email, business?, title?, phone?, address?{…}, ein? }` → `{ client: { id: "cus_…", …, stripe_customer_id: null }, setup: { url, expires_at, email: { to, template_key: "client_setup", message_id } } }`.
+- resend-setup-link — request `{ client_id, email?, send? }` → `{ setup: {…} }`; `409 setup_already_completed` once the client has set up.
+- send-password-reset — request `{ client_id }` → `{ ok, expires_at, email }`.
+- The onboarding state arrives COMPUTED on `list-clients` rows (`onboarding_state`, `email_delivery`, `last_sign_in_at`, `setup_expires_at`) and as a fuller `onboarding` block on `get-client`. Never store it as an enum.
 - After create, the new client surfaces via the dashboard's `list-clients`.
 
 ---
@@ -173,7 +179,7 @@ This is the heart of the product. Build it with the most care.
 
 **What it does.** Renders the whole contract as an editable 2-tier outline — every field from the catalog, in `order`, woven through the section tree — plus the VALUES MODAL, a second door to the same fields. It is the Google-Docs-suggestion negotiation surface: either party edits a field or section → the other party is flagged to review it → the other **approves, counter-edits (with reasoning), or rejects (with reasoning)** → when both parties are done making edits with nothing unreviewed, the job goes `agreed`. Money fields render read-only here (they change only in the payment editor, Surface 6). This surface also hosts the `agree` ("I'm done making edits") action and the change/event feed.
 
-**The 28 fields it renders** (full detail in `contract-fields.catalog.md`; grouped here so you can lay them out):
+**The 29 fields it renders** (full detail in `contract-fields.catalog.md`; grouped here so you can lay them out):
 
 - **Counterparty identity** (seeded from the client's account record; two-way editable unless noted): `client_name` (text, required) · `client_business` (text) · `client_title` (text) · `client_email` (email — **read-only projection**, see below; required) · `client_phone` (tel) · `client_address_line1` · `client_address_city` · `client_address_state` · `client_address_postal` · `client_address_country` (all text). The five address keys are structured on purpose (clean contract tokens + a validated legal address). **Design for an address-autocomplete input** — the client types once and the five fields fill. This is a committed decision (it validates that a real legal business address is given), and the provider is being set up separately, so design to the pattern: one lookup input up front, the structured fields populated (and editable) beneath it.
 - **Contractor identity**: `contractor_legal_name` (text, **admin-only** — the admin edits it; the client sees it read-only; required).
@@ -316,11 +322,11 @@ client_agreed_at, agreed } drives the done/still-done prompts.
 
 **What it does.** The client's view of the SAME negotiation form as Surface 5, role-filtered to `viewer.role = 'client'`: they see only their own non-`draft` jobs, admin-only fields are read-only to them, money stays read-only, and the whole portal is gated behind a mandatory first-login password change.
 
-**What the user experiences.** On first login, while `must_change_password` is true, the client can reach ONLY their account (`me`) and the change-password screen — nothing else is navigable, and the server refuses every other action, until they set a new password. After they do, the client's session refreshes and the portal opens. Then they see their job list and the same negotiation surface as Surface 5, role-filtered — the 2-tier outline, the two doors, the approve/edit/reject review flow with required reasoning, and the done-making-edits framing all apply unchanged. **On first open of a negotiating contract, the values modal presents the important numbers first** — the terms, work start, and jurisdiction, tweakable before entering the contract; the money and payment schedule are read-only to the client; the modal is re-openable from a persistent "Terms & numbers" affordance. The admin-only field (`contractor_legal_name`), the money rows, and the schedule are read-only to them. They never see a `draft` job, and never another client's job.
+**What the user experiences.** The client arrives from their emailed setup link and completes account setup (Surface 9). While `setup_required` is true they can reach ONLY their account (`me`) and `complete-setup` — nothing else is navigable, and the server refuses every other action with `403 setup_required`. After the submit they refresh their session and the portal opens.
 
 **States it must render:**
-- **The must-change-password first-login gate** — only the account view + the change-password screen are reachable; everything else is blocked. Make this feel like a clean, required first step, not a lockout error.
-- **Change-password form** → success → session refresh → portal unlocks.
+- **The `setup_required` gate** — only the account view (`me`) and `complete-setup` are reachable; everything else is blocked. Make this feel like a clean, required first step, not a lockout error.
+- **Account setup completes** (Surface 9) → session refresh → portal unlocks.
 - **Tenant-filtered job list** — only the client's own non-`draft` jobs (from the `list` action); empty when they have no open jobs yet.
 - **The three viewer-relative field states**, derived from the client's `viewer.role` (a row flagged for the admin reads as *awaiting-their-review* to the client; a row flagged for the client reads as *needs-my-review*).
 - **The values modal, client variant** — first-open of a negotiating contract + re-opened; terms/dates editable (flagging the admin, reasoning required on counter-edits); money and schedule rows read-only.
@@ -330,7 +336,7 @@ client_agreed_at, agreed } drives the done/still-done prompts.
 - **A `cancelled` job** — visible to the client read-only, as a record.
 
 **Data it binds:**
-- **change-password** — request `{ new_password }` → `{ ok: true, must_change_password: false }`, after which the client MUST refresh their session (the flag lives in the auth token). The account read (`me`) is reachable during the gate.
+- **complete-setup** (Surface 9) — → `{ ok: true, setup_required: false, client }`, after which the client MUST refresh their session (the claim lives in the auth token). The account read (`me`) is reachable during the gate; everything else returns `403 setup_required`.
 - **list** — request `{}` → `{ jobs: [ { id, title, status, total_cents, updated_at } ] }` — the client's own non-`draft` jobs only (the server tenant-filters; the admin's variant of the same action returns all jobs with `client_id` per row).
 - Reads `jobs.get` with `viewer.role = 'client'` (the server excludes `draft` and other-tenant jobs), including the `agreement` block.
 - Writes update-fields / review-change / agree / add-section / update-section / delete-section exactly as Surface 5, role-gated (admin-only keys → 403; projection/money keys → 400).
@@ -339,7 +345,7 @@ client_agreed_at, agreed } drives the done/still-done prompts.
 
 ### Surface 8 — Notification email templates (SYSTEM)
 
-**What it does.** The transactional HTML emails the platform sends. Four in Slice 1: the **invite** (on open-to-client), the **change-review digest** (one per editing session — the out-of-app face of the directed review list), the **contract-agreed** email to the admin, and the **agreement-complete** email to the client (the last two fire together, on the flip to `agreed`). They share the platform's visual language and NEVER carry a password or credential.
+**What it does.** The transactional HTML emails the platform sends. **Nine in Slice 1.** Four are the negotiation layer: the **invite** (on open-to-client), the **change-review digest** (one per editing session — the out-of-app face of the directed review list), the **contract-agreed** email to the admin, and the **agreement-complete** email to the client (the last two fire together, on the flip to `agreed`). They share the platform's visual language and NEVER carry a password or credential.
 
 **What the user experiences.** The client receives an invite email — a link to log in and review/fill the contract, with no password inside. During negotiation, when the other party's editing session ENDS, the party now on the hook receives ONE digest email covering that session's actions: the content changes (each legible — old → new with real labels and section titles, money formatted as `$1,500.00`, never internal names or cents — plus the author's `reasoning` line when present), a single roll-up line for approvals ("Approved 3 of your changes"), a distinguished notice when the session reopened an already-agreed contract, and — when the closer declared done and it stands — a distinguished "«Name» is done making edits" line with the recipient's next step. One digest per editing session per party — never per keystroke — and a session with no digest-worthy action (edits, approvals, or a done-declaration; reading is not one) sends NOTHING. When both parties are done making edits, BOTH are emailed at once: the admin a "ready to finalize" to-do, the client an "agreement complete — here's what happens next" confirmation. Each is plain, robust HTML consistent with the app's look (design for broad email-client rendering — inline-safe, table-tolerant, no reliance on modern CSS that mail clients drop). Every email links to the app itself (login/portal); no email promises a per-change deep link.
 
@@ -348,14 +354,42 @@ client_agreed_at, agreed } drives the done/still-done prompts.
 - **Change-review digest** (`template_key: "change_review"`) — the session's change list (one change and many); the approvals roll-up row; the reasoning line per change; the "reopened" notice variant; the "«Name» is done making edits" closing variant (admin-bound and client-bound next-step copy differ); the approvals-only variant (no content changes at all).
 - **Contract-agreed** (`template_key: "contract_agreed"`) — to the admin: both parties are done making edits, ready to activate signing.
 - **Agreement-complete** (`template_key: "contract_agreed_client"`) — to the client: terms are settled, nothing needed now, the signature copy arrives by email.
-- **The shared header / footer / visual language** across all four.
-- **The load-bearing rule, surfaced as a design constraint:** never a password or credential in any email.
+- **`client_setup`** — the 12-day setup link (from create-client and resend-setup-link). Warm, names who invited them, states the expiry plainly.
+- **`client_setup_reminder`** — the day-8 re-send. Firmer, never scoldy.
+- **`setup_complete`** — the welcome, sent to the address the client CHOSE; its arrival is itself the proof that address works.
+- **`password_reset`** — self-service recovery; must carry the "if you didn't ask for this, nothing has changed" reassurance.
+- **`client_setup_alert`** — admin-facing, To the operator: expired · bounced · identity-check burned. Each names the ONE action he should take.
+- **The shared header / footer / visual language** across all NINE.
+- **The load-bearing rule, surfaced as a design constraint:** never a password or credential in any email. The auth emails carry **links**, which is the entire model — a link expires, a password does not.
 
 **Data it binds:**
 - Invite fires from open-to-client (`email: { to, template_key: "invite", message_id }`).
 - The change-review digest (`template_key: "change_review"`) fires at the END of a party's editing session (session close / idle timeout — see § 2's end-session behavior), covering all of that session's digest-worthy actions; no digest-worthy action → no email.
 - The contract-agreed / agreement-complete pair fires from `agree` on the flip to `agreed` (`template_key: "contract_agreed"` to the admin, `"contract_agreed_client"` to the client) — on every flip, whichever party completed it.
 - Deliberate absence: `cancel` sends NO automated email (out-of-band by design).
+
+### Surface 9 — Client onboarding & account (CLIENT-FACING)
+
+**What it does.** The whole life of a client's own account: the setup-link landing with its last-name check, the account-setup submit, the account view afterwards, forgot-password, and password reset. **The client arrives holding a link, never a password** — there is no credential in this system until they choose one.
+
+**What the user experiences.** The setup email lands with a link good for 12 days. Clicking it shows a warm, plain landing naming who invited them and asking for **one thing: their last name** — a light second factor proving the right person opened the link, not another secret to remember. A wrong name says so kindly and shows the attempts remaining honestly; the fifth failure burns the link, tells them to ask for a new one, and quietly alerts the admin. The right name goes straight through to account setup: **one page, one submit**, where they choose the **email address they want to use from now on** (pre-filled with the address the invite reached, and editable — because that address may have been a typo, or a colleague's), a password, and their profile including EIN. After submitting, a welcome email arrives at whatever address they chose — which is itself the proof it works — and the portal opens. Later, the same account view lets them change any of it. If they forget their password, the login page carries "Forgot your password?", the confirmation says the same reassuring thing whether or not the address matched, and the reset screen signs them **straight back in** rather than dumping them at a login form.
+
+**States it must render:**
+- **Landing** — valid link · wrong surname (showing `attempts_remaining`) · burned after five attempts · expired (12 days passed) · already completed · malformed or bogus token.
+- **Account setup** — empty form with the invite address pre-filled · the address edited to a different one · password rules · profile + EIN · validation errors · submitting · success → session refresh → portal.
+- **Account view (post-setup)** — read state · editing the email (state the consequence: *this becomes your login*) · editing the password · editing the profile · saved confirmation. *(A Slice-4 placeholder lives here: one dismissible, never-blocking passkey offer — "Sign in faster next time." Design its slot; do not build it.)*
+- **Forgot password** — the request form · the **always-identical** "if that address is on file, we've sent a link" confirmation (this sameness is a security posture, not a copy choice — the screen must never reveal whether an account exists) · a throttled re-request that looks exactly like the first.
+- **Reset** — valid token → new-password form → signed in · expired · already used.
+
+**Data it binds:**
+- **redeem-setup** — request `{ token, surname }` → `{ action_link, token_hash, client }`. **Unauthenticated.** `403 identity_check_failed` carries `{ attempts_remaining }`; `410 auth_link_invalid`; `410 auth_link_expired`.
+- **complete-setup** — request `{ email, new_password, name, business?, title?, phone?, address?, ein? }` → `{ ok, setup_required: false, client }`. Then `refreshSession()` is **mandatory** — without it the gate loops.
+- **update-account** — request `{ email?, new_password?, …profile }` → `{ ok, client }`. Replaces the retired change-password. Partial; at least one key.
+- **request-password-reset** — request `{ email }` → **always** `{ ok: true }`. The screen must never branch on the response.
+- **redeem-password-reset** — request `{ token, new_password }` → `{ action_link, token_hash }`. **Unauthenticated.**
+- The three unauthenticated actions never redirect on 401 — a 401 on the reset screen would bounce the client off the page they were sent to.
+
+---
 
 ## 7. Fixed elements
 
