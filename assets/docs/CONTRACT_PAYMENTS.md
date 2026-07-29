@@ -1,7 +1,7 @@
 # Contract Payments Architecture Overview
 `contract.august.style`
 
-**Last Updated**: 2026-07-28 **Version**: v8.4.0 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**; **Slice 1 is in a mid-build planning round** (detailing to executable depth + the A/B/C/D gate — no Slice-1 code until it clears). The active build guide is `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (+ its three lockstep addenda: design, templates, testing); the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
+**Last Updated**: 2026-07-28 **Version**: v8.4.1 **Status**: **Slice 0 SHIPPED** (foundation live — admin login works on `dev.contract.august.style` → `role: admin`); Slices 1–4 (product features) remain **spec-only**; **Slice 1 is in a mid-build planning round** (detailing to executable depth + the A/B/C/D gate — no Slice-1 code until it clears). The active build guide is `assets/docs/archive/v8_4/v8_4_1_IMPLEMENT.md` (+ its three lockstep addenda: design, templates, testing); the as-built record for Slice 0 is `assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md` (concrete ids + all deviations from the plan). Version numbering continues from the legacy freelance-payments platform (v1–v6 shipped there; v7 was a planned in-place migration, superseded; v8 is this clean rebuild).
 
 ---
 
@@ -105,7 +105,7 @@ Conflict rule (`~/.agents/protocol/DIRECTORY_PROTOCOL.md` § The two master docu
 
 ## Strategic Roadmap
 
-Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (highest-numbered = active).
+Milestone-level orientation only. Detail lives in `assets/docs/archive/v8_4/v8_4_1_IMPLEMENT.md` (highest-numbered = active).
 
 ### Milestones
 
@@ -205,7 +205,7 @@ Nine function files under the Vercel Hobby 12-cap; pretty REST paths rewrite to 
 - `health` — cron-multiplexed: keepalive (daily DB read — free-tier pause prevention) · payment firing (due `date`-trigger rows → `requested`) + reminders; `CRON_SECRET`-gated
 - `google` — OAuth mint/callback for the Docs refresh token
 
-Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key. **Tenant-scoping invariant**: every client-role action additionally resolves the JWT's `auth_user_id → clients.id` and scopes all reads/writes to that client's rows (shared `api/_lib` helper) — role checks alone are NOT isolation in the RLS-locked/no-policies design; `checkout create-session` additionally requires the payment_request to belong to the caller AND be in a payable status. (Exception during **Slice 0 only**: `/api/google`'s auth/callback run UNGATED for the one-time OAuth mint; Slice 1 adds the admin-JWT gate — see the IMPLEMENT's Phase 0.6 mint-window note.)
+Every request except webhook/inbound-email/cron carries a Supabase JWT; functions verify it and check role before touching the DB with the secret key. **Tenant-scoping invariant**: every client-role action additionally resolves the JWT's `auth_user_id → clients.id` and scopes all reads/writes to that client's rows (shared `api/_lib` helper) — role checks alone are NOT isolation in the RLS-locked/no-policies design; `checkout create-session` additionally requires the payment_request to belong to the caller AND be in a payable status. (Exception: `/api/google`'s auth/callback are browser navigations that cannot carry a JWT, so Slice 1 makes the mint window SELF-CLOSING instead of JWT-gated — both actions refuse `410 mint_window_closed` while `GOOGLE_REFRESH_TOKEN` is set in the serving scope, and re-minting is an operator act (remove the env var, redeploy, re-run `/api/google?_action=auth`), which keeps the E8 recovery path live.)
 
 ---
 
@@ -220,7 +220,7 @@ Every request except webhook/inbound-email/cron carries a Supabase JWT; function
 - **Identity**: `sean@contract.august.style` — subdomain MX/SPF/DKIM records are independent of the apex (`sean@august.style`, itself on Cloudflare Email Routing → Gmail, is untouched).
 - **Send**: **✅ Slice 0 — shipped:** the Resend domain `contract.august.style` is **Verified** (SPF + DKIM on the subdomain); From `sean@contract.august.style`; a test send + reply was confirmed end-to-end. In the product flows (Slice 1+), `api/_lib/email.ts` attaches PDFs from Storage and logs every send to `email_log`. **Standing rule (Sean, 2026-07-24): every outbound platform email BCCs `sean@august.style`** — the admin's always-on copy of all platform mail, applied in the transport, never per-template. The contractor contact printed on contracts/invoices is `sean@contract.august.style` (the sending address, so a reply just works).
 - **Receive**: **✅ Slice 0 — shipped:** Cloudflare Email Routing on the `contract` subdomain plain-forwards `sean@contract.august.style → sean@august.style`. The entire receive side was provisioned **100% via API** — routing rule + `route1/2/3.mx.cloudflare.net` MX, no dashboard step (the "add-subdomain is dashboard-only" claim is wrong). Subaddressing and open/click tracking are OFF. The inbound **Worker** (POST `/api/email?_action=inbound`, shared-secret header, log-to-platform) is added in **Slice 1**; today it just forwards to Gmail.
-- **Sends in the flow**: open-to-client invitation (the `open-to-client` action — a link to log in and fill in/review; no password, credential delivery is out-of-band), change-review notifications (one digest per editing session), contract-final notice (to admin), signing activation w/ invoice PDF, client-signed notice (to admin — verify + approve the signature), signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF. (Cancellation deliberately sends nothing — admin communicates out-of-band.)
+- **Sends in the flow**: open-to-client invitation (the `open-to-client` action — a link to log in and fill in/review; no password, credential delivery is out-of-band), change-review notifications (one digest per editing session, covering content edits, approvals, and done-declarations — never per-edit, nothing on a no-action session), the agreement-complete pair on the flip to `agreed` (contract-agreed to the admin + agreement-complete to the client, both digest stamps advanced in the same handler), signing activation w/ invoice PDF, client-signed notice (to admin — verify + approve the signature), signed-contract PDF, payment request (fired on signing, by the cron's `date`-trigger fire, or the admin `request-payment` action), payment reminders (cron), completion payment request w/ balance PDF. (Cancellation deliberately sends nothing — admin communicates out-of-band.)
 
 ---
 
@@ -306,7 +306,7 @@ The full ledger lives in the IMPLEMENT (landmines section) and project memory (`
 
 ## Related Documentation
 
-- **Active build guide**: `assets/docs/archive/v8_4/v8_4_0_IMPLEMENT.md` (+ lockstep addenda `v8_4_0_ADDENDUM_DESIGN.md` / `_TEMPLATES.md` / `_TESTING.md`; the CD packet at `archive/v8_4/packet/`)
+- **Active build guide**: `assets/docs/archive/v8_4/v8_4_1_IMPLEMENT.md` (+ lockstep addenda `v8_4_1_ADDENDUM_DESIGN.md` / `_TEMPLATES.md` / `_TESTING.md`; the CD packet at `archive/v8_4/packet/`)
 - **Goals / review yardstick**: `assets/docs/GOALS.md`
 - **Round record (sealed)**: `assets/docs/archive/v8_3/` — see its README before quoting anything from it
 - **Method**: `~/.agents/AGENTS.md` (+ `protocol/GAP_REVIEW.md`, `protocol/DIRECTORY_PROTOCOL.md`, `protocol/GIT_AND_DEPLOY.md`) · **Stripe contract**: `~/.agents/references/STRIPE_CHECKOUT.md` · **Design**: `~/.agents/design/`
