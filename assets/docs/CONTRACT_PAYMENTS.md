@@ -31,15 +31,16 @@ Conflict rule (`~/.agents/protocol/DIRECTORY_PROTOCOL.md` § The two master docu
   1. [Project Overview](#project-overview)
   2. [Strategic Roadmap](#strategic-roadmap)
   3. [Architecture Explained](#architecture-explained)
-  4. [Data Model](#data-model)
-  5. [API Surface](#api-surface)
-  6. [Document Pipeline](#document-pipeline)
-  7. [Email Architecture](#email-architecture)
-  8. [File Structure & Key Files](#file-structure--key-files)
-  9. [Design System & Styling](#design-system--styling)
-  10. [Common Pitfalls & Important Notes](#common-pitfalls--important-notes)
-  11. [Deployment](#deployment)
-  12. [Quick Reference](#quick-reference)
+  4. [Functionality & Experience Specification](#functionality--experience-specification)
+  5. [Data Model](#data-model)
+  6. [API Surface](#api-surface)
+  7. [Document Pipeline](#document-pipeline)
+  8. [Email Architecture](#email-architecture)
+  9. [File Structure & Key Files](#file-structure--key-files)
+  10. [Design System & Styling](#design-system--styling)
+  11. [Common Pitfalls & Important Notes](#common-pitfalls--important-notes)
+  12. [Deployment](#deployment)
+  13. [Quick Reference](#quick-reference)
 
 ---
 
@@ -168,6 +169,37 @@ admin creates client → creates job (status draft)
 cancelled — admin-only, from any state except complete (including after signing), terminal.
   Outstanding payment_requests go void; paid rows are never touched (they are the ledger).
 ```
+
+---
+
+## Functionality & Experience Specification
+
+**This section is the canonical repository of described behaviour** — how each surface works AND how it feels, in Sean's own words where he has written them. `GOALS.md` keeps the distilled *why*; this keeps the *how it behaves*. Every distillation downstream (a build guide, a CD packet, a design handoff) **harvests from this section and never thins it**. No surface is ever called "unscoped" or "data-free" until this section has been searched for prose about it.
+
+### Negotiation parity — everything in a contract is negotiable (Sean, 2026-07-29)
+
+> "There ain't nothing in a contract that isn't negotiable. They could change the cost and then add some other stipulation that makes sense for their cost change. The point is that when I see the notification and I can look at the diff of the change and approve or reject, always with commentary if rejected or changed. We should probably enforce commentary to be included for any changes. Anything in the negotiation phase is up for being changed by either party and it doesn't stop until both say 'APPROVED' and stop making changes."
+
+This is a **settlement, not a new feature** — the lifecycle diagram above has said "both parties edit contract_fields/sections/**money**" since the model was locked. It resolves a live contradiction: the Slice-1 build guide's §1.3 had money and the payment schedule as admin-only writes with no per-change review, which is now superseded.
+
+What the parity rule means, surface by surface:
+
+- **Every negotiable thing behaves the same way.** Contract fields, contract sections, the money block (total, discount) and the payment schedule (milestones, amounts, dates) are ONE class: either party may change any of them during `negotiating`, each change flags the other party for review, and each flagged change is answered per-change — approve, counter-edit, or reject.
+- **A change can be a package.** A client may lower the cost *and* add a stipulation that justifies it. The reviewer sees them together in the notification, as a diff, and answers them together. The design must not force the two halves through separate review lanes.
+- **The reviewer sees a diff, not a fact.** "What changed, from what, to what, and why" is the unit of review — for money exactly as for a clause.
+- **Commentary rides every change, not just counter-edits and rejects.** *(Derived refinement, needs Sean's confirm: this should apply from `negotiating` onward, not in `draft` — a `draft` job has no counterparty reading, so requiring a reason on the admin's first authoring pass is friction with no reader. Seeded values are not changes.)*
+- **It ends only by mutual exhaustion.** Agreement is "both parties said APPROVED and neither has changed anything since" — which is exactly the existing agree predicate (both agrees postdate the last content change, zero live flags). The ninth transition is the same rule seen from the other side.
+
+### The Profile surface — both roles, one shape (Sean, 2026-07-29)
+
+> "It seems like both the client and admin should have a 'Profile' of sorts. Not a ton of information to display but there can be basic options and show progress and what is next for payments etc. That solves it for admin/me and for the yet to be mentioned client gap."
+
+One surface, rendered for whoever is looking. Not an admin dashboard and a separate client home — the same shape, filled from the viewer's own scope.
+
+- **Light by intent.** "Not a ton of information to display." It is not a reporting screen; it answers *where do I stand* and *what happens next*.
+- **It carries account ownership.** Email of record, password, profile details, EIN — the self-service surface the setup flow already produces (design pass v8.4.2 N9), and later the passkey offer. Profile and Account are the same place.
+- **It carries progress.** For the admin: every job across every client, with whose turn it is. For the client: their own jobs, same signals. This is what closes the cross-client-view question — the answer is not "an admin list," it is "a Profile that shows you your work."
+- **It carries what's next for payments.** Upcoming payment requests, what has been paid, what is due and when — for both roles, from their own side of the same schedule.
 
 ---
 
