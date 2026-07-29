@@ -7237,6 +7237,15 @@ Pretty-path rewrites are RETIRED (skeleton rewrite-map decision): the seam and C
 ```
 (+ update the stale comment mentions on lines 18/28 in passing). This is the ONLY shipped-frontend consumer of any retired path — W7's pre-flight grep re-proves it before the deploy.
 
+**Two MORE shipped-code edits ride this same commit (design pass v8.4.2 R21) — three edits across two files, all one deploy.** The gate claim was renamed, and the view it used to open no longer exists.
+
+```js
+// assets/js/auth.js — was: if (me.mustChangePassword) return view('change');
+  if (me.setupRequired) return location.assign('/setup');
+```
+
+**And the `change-form` DIES in both files.** Remove `index.html`'s `<!-- Forced password change: Slice 1 wires the server side; the Slice 0 admin has no flag. -->` block through its closing `</form>`; remove `auth.js`'s `$('change-form').addEventListener(…)` handler; remove `view()`'s `$('change-form').hidden = name !== 'change';` line. *Rationale, stated so a reviewer does not read it as scope creep:* the form is wired to a claim that no longer exists (`must_change_password`) and to an action this fold deletes (`change-password`), so leaving it is exactly the known-wrong-fact-beside-the-right-one the method forbids — and Phase 1.5 replaces the shell with CD's Surface 9 regardless. **W7's browser assert covers all three for free**: the shell still signing in, with no `change` view reachable, is the proof.
+
 **Companion extraction (same commit):** `assets/js/supabase-client.js` is created (client creation + export only — contents below) and `auth.js` drops its own `createClient` in favour of `import { supabase } from './supabase-client.js'`. Rationale: Phase 1.5's `api-client.js`/`session.js` need `{ supabase }` on every authenticated page, and the shipped `auth.js` neither exports it nor survives import outside the login shell (it binds listeners on shell-only DOM ids and runs `loadSession()` at module top level). W7's browser assert covers the rewire for free — the shell still signing in proves the extracted client works end-to-end.
 
 **`assets/js/supabase-client.js` — NEW, complete file:**
@@ -7630,7 +7639,7 @@ curl -s -X PUT -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" -H "Content-Type
 - [ ] **Implied triggers/endpoints**: an affordance whose verb has no action in the seam — a "remind them" button, a "save draft" distinct from `update-fields`, an undo. (The client jobs LIST is no longer a gap — `jobs?_action=list` is pinned, §1.2.3b.) **A "resend invite" affordance is a REVERSE GAP TO RECORD, not a trigger to wire:** the action is deliberately absent in Slice 1 (Phase 1.2's tail pin 2), so if one appears in CD's build it goes into `REVERSE_GAPS.md` for disposal — never quietly implemented. Any `fetch`/URL literal in CD code that isn't `POST /api/<file>?_action=<name>` per the seam.
 - [ ] **Persistence assumptions**: `localStorage`/`sessionStorage` writes that stand in for server state (a draft buffer, a dismissed-flag memory, a sort order the user sets); any ordering/grouping the UI maintains that the DB doesn't (PAYMENT `position` is server-assigned creation order — a payment-row drag-reorder is a REJECT-shaped gap; SECTION drag-reorder is SUPPORTED, but only through `update-section`'s `after_key`/`parent_key` intent params — client-side position math is the trap); anything cached across sessions that must survive a different device.
 - [ ] **Computed-vs-stored violations**: a hardcoded or persisted value that the seam computes — money, `schedule_summary`, viewer-relative state, agreement status (brief §8). Also any client-side recomputation that DIVERGES from the mock's formulas.
-- [ ] **String-contract bindings**: error codes bound in UI copy that aren't in the skeleton's canonical table; `template_key` strings invented (the pinned set: `invite` · `change_review` · `contract_agreed`); status names outside the eight `jobs.status` values.
+- [ ] **String-contract bindings**: error codes bound in UI copy that aren't in the skeleton's canonical table; `template_key` strings invented — the pinned set is now **nine**: `invite` · `change_review` · `contract_agreed` · `contract_agreed_client` · `client_setup` · `client_setup_reminder` · `setup_complete` · `password_reset` · `client_setup_alert`; the gate error string is **`setup_required`**, NEVER `password_change_required`; status names outside the eight `jobs.status` values.
 - [ ] **Token discipline**: hardcoded colors/sizes/fonts below the `:root` layer (packet §2 mandate); a second `:root` block; renamed token variables.
 - [ ] **External requests**: CDN scripts, font imports, analytics, image URLs — each is a named posture decision, not an auto-port (the shipped shell's only external is the supabase-js CDN import; Google's Places loader is added deliberately in 1.5.4).
 - [ ] **Accessibility floor presence**: a real `prefers-reduced-motion` fallback, full keyboard reach, visible focus (packet §2) — absence is a GAPS.md item back to CD, not something CC patches silently.
@@ -7987,19 +7996,19 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 ---
 
-## Execution-time verifies — the consolidated needs-verify roster (**26 open Slice-1 probes**, numbered below so the roster can be checked for completeness; each is ALSO flagged at its point of use)
+## Execution-time verifies — the consolidated needs-verify roster (**33 open Slice-1 probes** — 35 numbered, two CLOSED early by the real-Postgres harness, numbered below so the roster can be checked for completeness; each is ALSO flagged at its point of use)
 
 **Verification-style convention:** two JWT idioms are BOTH sanctioned and deliberate — the per-phase verify blocks RE-MINT the admin JWT inside each chained command (it expires; source-re-derivable = UPSERT record), while the testing addendum's gate curls mint once under `GATE_`-prefixed `.gate-scratch` records (one sequence, one actor set); neither style is a bug to "fix" toward the other.
 
 **Closed by live checks (2026-07-24):** Resend payload/bcc/attachments/response (coded in §1.0.6) · Stripe `customers.create` params + idempotencyKey + `customers.del()` (Phase 1.1) · Cloudflare Email Workers handler API + wrangler.toml + piped `secret put` + Email Routing rules endpoints (Phase 1.4) · Google Places JS `fetchAutocompleteSuggestions`/`fetchFields` shapes + Essentials field mask (Phase 1.5) · `format_date`/`format_currency` byte-verified against legacy `admin_push.py`.
 **Closed 2026-07-28:** the Docs API `batchUpdate` request union for the Slice-2 builder (`insertText` · `updateParagraphStyle`+`namedStyleType` · `createParagraphBullets` · `insertPageBreak` · `deleteContentRange` · `replaceAllText` · `replaceImage` — all present as named; the no-loop limit binds `replaceAllText` templating only).
 
-**OPEN — the Slice-1 roster: 26 probes, numbered so the count is checkable.** Every one is a flag-don't-assert probe with a NAMED live checkpoint — none is an unmade decision, and none blocks the gate. Each also appears inline at its point of use.
+**OPEN — the Slice-1 roster: 35 numbered, 33 still open** (probes 1 and 3 were closed 2026-07-29 by running the migration against a real local Postgres — see `.gate-scratch-b2/`), **numbered so the count is checkable.** Every one is a flag-don't-assert probe with a NAMED live checkpoint — none is an unmade decision, and none blocks the gate. Each also appears inline at its point of use.
 
 *Slice-1 DB / PostgREST (1–9)*
-1. Custom `errcode` passthrough as `error.code` (`P0423`/`P0404`/`P0409`/`P0422`/`P422R`/`P409R`) — **§1.2.9 V0's service probe, before anything relies on the mapping.**
+1. ✅ **CLOSED 2026-07-29, ahead of execution** — custom `errcode` passthrough as `error.code` (`P0423`/`P0404`/`P0409`/`P0422`/`P422R`/`P409R`). The whole Slice-1 migration was **RUN against a real local Postgres** (`.gate-scratch-b2/localdb/`, `probe_A_v841.sql`, 10/10) and each custom SQLSTATE surfaced intact. §1.2.9 V0's service probe still runs — it now confirms rather than discovers.
 2. The 23505 passthrough text (`isPkCollision`'s `_pkey`/`(id)` narrowing; the code check is the hard gate) — **Phase 1.1's first live insert, and separately for `.rpc()` calls.**
-3. **NV-3** — the composite self-referential FK `(job_id, parent_key) → (job_id, section_key)` against the `(job_id, section_key)` PK, plus delete-children-then-parent ordering — **the V0 migration push.**
+3. ✅ **NV-3 — CLOSED 2026-07-29, ahead of execution.** The composite self-referential FK `(job_id, parent_key) → (job_id, section_key)` against the `(job_id, section_key)` PK, plus delete-children-then-parent ordering, **executed green** in the same real-Postgres run. Nothing here awaits the V0 push.
 4. **NV-5** — `review_reject_tx`'s in-tx event-run read (`payload->>'…_key'` filtered, `order by id desc`) matches the TS ordering assumptions — **V4b exercises it.**
 5. supabase-js v2 jsonb RPC arg serialization — **V2's seed counts prove it.**
 6. `moddatetime` fires on `insert … on conflict do update` — **V4's flag flip shows a moving `updated_at`.**
@@ -8010,7 +8019,7 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 *Auth / GoTrue (10–13)*
 10. Duplicate-email signal (`code === 'email_exists'` + message-regex fallback) — **V7.**
 11. `updateUserById` app_metadata merge-vs-replace (restating `role` makes it moot) — **V6 asserts role survival.**
-12. Whether an admin-API password update revokes existing refresh tokens — **the browser lap (testing addendum §C).**
+12. Whether an admin-API password update revokes existing refresh tokens — **the browser lap (testing addendum §C).** Design pass v8.4.2 makes this HARMLESS by ordering the reset's password write BEFORE its `generateLink`, so the returned link is minted after any revocation; the probe now only decides whether OTHER live sessions survive.
 13. Default constraint names `clients_pkey` / `clients_email_key` driving the 23505 branch split — **the first live 23505 message.**
 
 *Vercel / host (14–16)*
@@ -8031,6 +8040,17 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 24. The REST-with-referrer-CORS alternative (probe, don't assume) — **the §1.5.4 wiring; the REST field mask is recorded there if it proves out.**
 25. `region` param naming — **the §1.5.4 wiring.**
 26. SKU price re-check (Essentials tier) — **before the first live lookup.**
+
+*Onboarding & auth — design pass v8.4.2 (27–35)*
+27. **`generateLink({type:'magiclink'})` for an existing user under `disable_signup`** — confirm it still issues when signups are disabled. **Checkpoint: Phase 1.1's V4, the first live redemption.** Fallback: `type:'recovery'` produces an equally usable seconds-lived link for an existing user.
+28. **`action_link` establishing a session from a server-obtained link.** The specced fallback is already built: `redeem-*` also returns `token_hash` for `POST /auth/v1/verify {type:'magiclink', token_hash}`. **Checkpoint: the same V4, and §C's browser lap.**
+29. **`updateUserById({ email, email_confirm: true })` changing the address with no confirmation round-trip** — the docs say "changes are applied directly without confirmation flows" but do not state the combination. Fallback: a follow-up `updateUserById(id, { email_confirm: true })`. **Checkpoint: Phase 1.1's V6 email change.**
+30. **`last_sign_in_at` availability via `auth.admin.listUsers()` / `getUserById()`** — the field backing the console's has-ever-signed-in signal. Fallback: render "sign-in history unavailable" rather than a wrong claim. **Checkpoint: Phase 1.1's V8.**
+31. **Vercel's Web-standard `fetch` export coexisting with `(req,res)` handlers in the same `api/` tree, and `request.text()` returning the byte-exact raw body.** **Checkpoint: §1.4.h's hand-signed POST, BEFORE any live webhook fires against it.**
+32. **Resend's `data.email_id` equalling the `id` its send API returns** — the join that recovers `client_id` from `email_log.message_id`; a mismatch silently degrades every bounce to an unattributed log row. **Checkpoint: a deliberate send to a known-invalid address at §1.4.h.**
+33. **The `svix-signature` header format and the five-minute tolerance in Resend's ACTUAL deliveries** — the scheme is documented by Svix; what Resend emits is what must be seen once. **Checkpoint: the first live delivery — log the raw headers once, then remove the logging.**
+34. **⚠️ NEW (2026-07-29, found during live registration): does Svix send the SAME `svix-id` to every endpoint for one message, or a distinct id per endpoint?** This decides whether the `email_log_svix_id_key` unique index absorbs multi-endpoint delivery on its own. It is why §1.4.h's one-enabled-endpoint rule exists as a *rule* rather than a preference: if the id is per-message the index dedupes and two endpoints would have been harmless; if it is per-endpoint, two enabled endpoints double-process every bounce against the one shared Supabase project. **Checkpoint: the first real bounce — read the `email_log` rows and compare `svix_id`.**
+35. **Passkey API drift + whether the RP ID is settable or derived from the browser origin** — the surface is vendor-labelled experimental, and getting the RP ID wrong strands every enrolled credential. Re-verify `registerPasskey`/`signInWithPasskey`/`passkey.list` and the client flag against live docs, and pin the supabase-js version. **Checkpoint: Slice-4 detailing, BEFORE a single enrollment.**
 
 **FORWARD SLICES — not Slice-1 gate items; listed so nothing is lost when each slice details:**
 - *Slice-2 render/builder:* **NV-1** exact `NamedStyleType` enum literals (`HEADING_1`/`HEADING_2`/`NORMAL_TEXT`) · **NV-2** whether a lower-roman `bulletPreset` exists (else the composed literal `(i)` prefixes stand) · **NV-4** `insertText`+`updateParagraphStyle` range arithmetic in UTF-16 code units (the composer's offset bookkeeping must count the same) · **CDN** the scope of `cdn.august.style`'s plain-curl block vs Google's Docs image fetcher (`~/.agents/references/CDN_GUIDE.md`'s block rule; definitive proof at the first `replaceImage`).
