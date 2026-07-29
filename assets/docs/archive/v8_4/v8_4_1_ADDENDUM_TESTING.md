@@ -1,10 +1,10 @@
-# v8.4.0 Addendum — Testing (the proof catalog: what "working" means, per slice)
+# v8.4.1 Addendum — Testing (the proof catalog: what "working" means, per slice)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (`~/.agents/protocol/GAP_REVIEW.md` § The documents). **Always in gap-review scope.**
-**Companion**: `v8_4_0_IMPLEMENT.md` — the build guide whose phases this catalog proves. Its per-phase Verification blocks run as you go; its **Phase 1.6 is the Slice-1 exit gate and points here**.
+**Companion**: `v8_4_1_IMPLEMENT.md` — the build guide whose phases this catalog proves. Its per-phase Verification blocks run as you go; its **Phase 1.6 is the Slice-1 exit gate and points here**.
 **Status**: no testing addendum existed at any prior version — Slice 0's gate lived inline in its build guide. This doc owns the TEST catalog. The Slice-1 gate below is detailed to Slice-0 density: every step is an exact, copy-runnable command (curl with inline key re-sourcing per landmine 25; no bare placeholders).
 
-**Round status (v8.4.0)**: pre-gate. Slice 0 shipped and gate-passed 2026-07-22. Slice 1 is detailed to executable depth and has been through the orchestrator's self-review and the breadth passes; the A/B/C/D gate has NOT run. **Do not build Slice 1 until every angle returns READY TO BUILD.** No code lands in `api/**` or the frontend this round.
+**Round status (v8.4.1)**: pre-gate. Slice 0 shipped and gate-passed 2026-07-22. Slice 1 is detailed to executable depth and has been through the orchestrator's self-review and the breadth passes; the A/B/C/D gate has NOT run. **Do not build Slice 1 until every angle returns READY TO BUILD.** No code lands in `api/**` or the frontend this round.
 
 ## Method (all slices)
 
@@ -243,7 +243,7 @@ curl -s "https://dev.contract.august.style/api/jobs?_action=list" -H "Authorizat
   && echo "PASS 7b" || { echo "FAIL 7b: job missing from admin list, or row shape/order wrong"; exit 1; }
 ```
 
-**8. Negotiation, both directions** — client edits either-party fields → flags flip to admin, one `field_changed` event per field; admin counter-edit supersedes (**reasoning REQUIRED on counter-edits** — `422 reasoning_required` without); admin-only key from client → **403 `forbidden_field`**; projection key from anyone → **400 `projection_field`**; section add/edit/delete with the same flag mechanic; bad reparent → **422 `invalid_parent`**.
+**8. Negotiation, both directions** — client edits either-party fields → flags flip to admin, one `field_changed` event per field; admin counter-edit supersedes (**reasoning REQUIRED on counter-edits** — `422 reasoning_required` without); admin-only key from client → **403 `forbidden_field`**; projection key from anyone → **400 `projection_field`**; section add/edit/delete with the same flag mechanic; bad reparent → **422 `invalid_parent`**. §2g token preservation → **422 `token_syntax` / `unknown_token` / `required_token_missing`** (8i).
 
 ```bash
 # 8a — client edits two either-party fields → both flagged to admin; one field_changed event each
@@ -352,9 +352,39 @@ curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.g
   | jq -e '.[0].parent_key==null' >/dev/null && echo "PASS 8h" || { echo "FAIL 8h: general moved"; exit 1; }
 ```
 
+```bash
+# 8i — §2g token preservation, server-side at write time (the three canonical 422s + one
+# nesting-rule negative). deliverables is SETTLED at this point in the run (10b edits it later),
+# so no reasoning rides these probes; every one must write NOTHING — the row assert proves it.
+JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
+JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
+R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, section_key:"deliverables", body:"Kept: {{deliverables}} and {{broken"}')"); \
+[ "$(printf '%s' "$R" | tail -1)" = 422 ] && [ "$(printf '%s' "$R" | head -1 | jq -r '.error')" = token_syntax ] \
+  || { echo "FAIL 8i (syntax): $R"; exit 1; }; \
+R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, section_key:"deliverables", body:"{{deliverables}}\n\n{{not_a_field}}"}')"); \
+[ "$(printf '%s' "$R" | tail -1)" = 422 ] && printf '%s' "$R" | head -1 | jq -e '.error=="unknown_token" and (.tokens|index("not_a_field")!=null)' >/dev/null \
+  || { echo "FAIL 8i (unknown): $R"; exit 1; }; \
+R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/jobs?_action=update-section" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, section_key:"deliverables", body:"The deliverables clause with its token deleted."}')"); \
+[ "$(printf '%s' "$R" | tail -1)" = 422 ] && printf '%s' "$R" | head -1 | jq -e '.error=="required_token_missing" and (.missing|index("deliverables")!=null)' >/dev/null \
+  || { echo "FAIL 8i (required): $R"; exit 1; }; \
+R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/jobs?_action=add-section" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, title:"Nesting probe", body:"See {{payment_schedule}}."}')"); \
+[ "$(printf '%s' "$R" | tail -1)" = 422 ] && [ "$(printf '%s' "$R" | head -1 | jq -r '.error')" = unknown_token ] \
+  || { echo "FAIL 8i (nesting — a generated-block token is not a field_key): $R"; exit 1; }; \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+curl -s "$SUPABASE_URL/rest/v1/contract_sections?job_id=eq.$JOB&section_key=eq.deliverables&select=body,is_edited" \
+  -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e '.[0].is_edited==false and (.[0].body|contains("{{deliverables}}"))' >/dev/null \
+  && echo "PASS 8i (three 422s + nesting rule; nothing written)" || { echo "FAIL 8i: a rejected body reached the row"; exit 1; }
+```
+
 *Values-modal write path: the modal has NO API of its own — confirm submits exactly one `update-fields` batch of the CHANGED entries, so a modal-shaped multi-field batch behaves identically to 8a/8b (that IS the §A-provable half); the zero-diff → zero-requests behavior and the inline reasoning demand are §C browser asserts.*
 
-**9. Session-digest notification** — after a party's editing session closes (explicit exit; separately the inactivity path), exactly ONE change-review email covering that session's changes — never one-per-edit.
+**9. Session-digest notification** — after a party's editing session closes (explicit exit; separately the inactivity path), exactly ONE change-review email covering that session's digest-worthy actions (v8.4.1: content edits, approvals, and the done-declaration — a pure-reading session sends NOTHING) — never one-per-edit.
 
 ```bash
 # 9a — never one-per-edit: after ALL of step 8's edits, ZERO change-review emails exist yet
@@ -467,6 +497,23 @@ printf '%s' "$ENV" | jq -e '
   && echo "PASS step 10" || { echo "FAIL step 10: flag state wrong"; exit 1; }
 ```
 
+**10-d. The pure-approval session digests** (v8.4.1 — the fault-2 regression probe): step 10's approvals are the admin's only actions since 9d's stamp, so the admin's beacon must produce exactly ONE digest to the client carrying the approvals roll-up — approvals are digest-worthy even though they are not content changes.
+
+```bash
+JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
+CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
+N0=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq 'length'); \
+curl -s -X POST "https://dev.contract.august.style/api/auth?_action=end-session" -H "Authorization: Bearer $JWT" \
+  | jq -e '.ok==true and .digests_sent>=1' >/dev/null || { echo "FAIL 10-d: beacon sent nothing — the pure-approval session went silent"; exit 1; }; \
+ROWS=$(curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.change_review&select=id,to_addr&order=id.asc" -H "apikey: $SK" -H "Authorization: Bearer $SK"); \
+[ "$(printf '%s' "$ROWS" | jq 'length')" = "$((N0+1))" ] || { echo "FAIL 10-d: digest count did not advance by exactly one"; exit 1; }; \
+printf '%s' "$ROWS" | jq -e --arg e "$CE" '.[-1].to_addr==$e' >/dev/null \
+  && echo "PASS 10-d (the pure-approval digest reached the client)" || { echo "FAIL 10-d: recipient wrong"; exit 1; }
+```
+
 **10b. review-change — reject** (the NEW first-class response) — restores the pre-change state from the run-oldest event, flags the row BACK to the author, `field_rejected`/`section_rejected` event (a CONTENT change); reasoning REQUIRED; a reject that cannot apply fails LOUD (`409 no_rejectable_change` — unlike approve's silent skip).
 
 ```bash
@@ -518,6 +565,40 @@ curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&field_key=eq.deliv
   -H "apikey: $SK" -H "Authorization: Bearer $SK" | jq -e '.[0].pending_review_by==null' >/dev/null \
   && echo "PASS 10b-4/10b-5" || { echo "FAIL 10b-5: flag not cleared"; exit 1; }
 ```
+```bash
+# 10b-6 — the reject must NOT cross a review boundary (v8.4.1: the v_floor bound in
+# review_reject_tx). Sequence: client edits deliverables → "Draft A"; admin APPROVES it
+# (field_reviewed = the boundary); client edits again → "Draft B"; admin REJECTS.
+# The restore target is "Draft A" — the approved value — never the pre-approval state:
+# a walk that crossed the approval would restore the run-oldest old_value (null here)
+# and silently discard a change the admin already accepted. Ends settled (client
+# approves the rejection) so step 11's agree dance starts flag-free, as before.
+JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
+CJWT=$(grep -m1 '^GATE_CLIENT_A_JWT=' .gate-scratch | cut -d= -f2-); \
+JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, fields:[{field_key:"deliverables", value:"Draft A"}]}')" \
+  | jq -e '.ok==true' >/dev/null || { echo "FAIL 10b-6: client edit A"; exit 1; }; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, verb:"approve", fields:["deliverables"], sections:[]}')" \
+  | jq -e '.reviewed.fields|index("deliverables")!=null' >/dev/null || { echo "FAIL 10b-6: approve of A"; exit 1; }; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=update-fields" -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, fields:[{field_key:"deliverables", value:"Draft B"}]}')" \
+  | jq -e '.ok==true' >/dev/null || { echo "FAIL 10b-6: client edit B"; exit 1; }; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" -H "Authorization: Bearer $JWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, verb:"reject", target:{kind:"field", key:"deliverables"}, reasoning:"B goes too far; A was what we agreed."}')" \
+  | jq -e '.ok==true' >/dev/null || { echo "FAIL 10b-6: reject call"; exit 1; }; \
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+curl -s "$SUPABASE_URL/rest/v1/contract_fields?job_id=eq.$JOB&field_key=eq.deliverables&select=value,updated_by,pending_review_by" \
+  -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e '.[0].value=="Draft A" and .[0].updated_by=="admin" and .[0].pending_review_by=="client"' >/dev/null \
+  || { echo "FAIL 10b-6: restore crossed the review boundary (expected Draft A)"; exit 1; }; \
+curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" -H "Authorization: Bearer $CJWT" \
+  -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, verb:"approve", fields:["deliverables"], sections:[]}')" \
+  | jq -e '.ok==true' >/dev/null \
+  && echo "PASS 10b-6 (reject bounded at the approval; settled at Draft A)" || { echo "FAIL 10b-6: settling approve"; exit 1; }
+```
 
 **11. agree, the full dance** — assent recorded/awaiting → **409 `must_review_first`** naming the holdouts → both agree → `agreed` + `contract_agreed` email; then the stale-agree invalidation (the ninth transition) and the lone-re-agree non-flip.
 
@@ -541,10 +622,13 @@ R=$(curl -s -w '\n%{http_code}' -X POST "https://dev.contract.august.style/api/j
   && echo "PASS 11a/11b" || { echo "FAIL 11b: $R"; exit 1; }
 ```
 ```bash
-# 11c client approves the holdouts (review-change); 11d client agrees → agreed + contract_agreed email
-# to the admin + the agreement block reports agreed:true (drives the "Both parties are done" surface)
+# 11c client approves the holdouts (review-change); 11d client agrees → agreed + the transactional
+# PAIR (v8.4.1): contract_agreed to the admin AND contract_agreed_client to the client — on every
+# flip, whichever party completed it — plus both digest stamps advanced; the agreement block
+# reports agreed:true (drives the "Both parties are done" surface)
 CJWT=$(grep -m1 '^GATE_CLIENT_A_JWT=' .gate-scratch | cut -d= -f2-); \
 JOB=$(grep -m1 '^GATE_JOB_ID=' .gate-scratch | cut -d= -f2-); \
+CE=$(grep -m1 '^GATE_CLIENT_A_EMAIL=' .gate-scratch | cut -d= -f2-); \
 curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=review-change" -H "Authorization: Bearer $CJWT" \
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j, verb:"approve", fields:["client_business"], sections:["scope"]}')" >/dev/null; \
 RESP=$(curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=agree" -H "Authorization: Bearer $CJWT" \
@@ -557,7 +641,12 @@ curl -s "https://dev.contract.august.style/api/jobs?_action=get&job_id=$JOB" -H 
 SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
 SK=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
 curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.contract_agreed&select=id" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
-  | jq -e 'length==1' >/dev/null && echo "PASS 11c/11d" || { echo "FAIL 11d: contract_agreed email"; exit 1; }
+  | jq -e 'length==1' >/dev/null || { echo "FAIL 11d: contract_agreed email"; exit 1; }; \
+curl -s "$SUPABASE_URL/rest/v1/email_log?job_id=eq.$JOB&template_key=eq.contract_agreed_client&select=id,to_addr" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e --arg e "$CE" 'length==1 and .[0].to_addr==$e' >/dev/null || { echo "FAIL 11d: contract_agreed_client email"; exit 1; }; \
+curl -s "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB&select=admin_last_notified_at,client_last_notified_at" -H "apikey: $SK" -H "Authorization: Bearer $SK" \
+  | jq -e '(.[0].admin_last_notified_at|length)>0 and (.[0].client_last_notified_at|length)>0' >/dev/null \
+  && echo "PASS 11c/11d (flip pair sent, both stamps advanced)" || { echo "FAIL 11d: flip stamps missing"; exit 1; }
 ```
 ```bash
 # 11e stale-agree: one content edit at agreed → status REVERTS to negotiating (transition #4);
@@ -587,6 +676,9 @@ curl -s -X POST "https://dev.contract.august.style/api/jobs?_action=agree" -H "A
   -H 'Content-Type: application/json' -d "$(jq -n --arg j "$JOB" '{job_id:$j}')" \
   | jq -e '.agreed==true and .status=="agreed"' >/dev/null && echo "PASS 12a" || { echo "FAIL 12a"; exit 1; }
 ```
+
+*(v8.4.1 note: this re-flip re-sends the `contract_agreed`/`contract_agreed_client` pair and re-stamps both digest columns — expected, each flip is news; 11d pinned the single-flip counts, so repeat counts are not asserted.)*
+
 ```bash
 # 12b — money at agreed: total then discount (independent, any order); money_changed; the revert
 JWT=$(grep -m1 '^GATE_ADMIN_JWT=' .gate-scratch | cut -d= -f2-); \
@@ -711,6 +803,8 @@ curl -s "$SUPABASE_URL/rest/v1/jobs?id=eq.$JOB&select=status" -H "apikey: $SK" -
   | jq -e '.[0].status=="negotiating"' >/dev/null && echo "PASS 12k (E1 revert)" \
   || { echo "FAIL 12k: schedule edit at agreed did not revert"; exit 1; }
 ```
+
+*(v8.4.1 note: 12k's interim re-flip also re-sends the `contract_agreed`/`contract_agreed_client` pair and re-stamps both digest columns — expected, each flip is news; 11d pinned the single-flip counts, so repeat counts are not asserted.)*
 
 **13. cancel** — terminal from a live state; every `pending`/`requested` row flips `void`, `paid` untouched; NO email; the client still sees the job read-only; and post-cancel writes are edit-locked (**423**, the pinned every-edit-lock code).
 
@@ -922,7 +1016,7 @@ rm -f .gate-scratch .gate-scratch.tmp; \
 [ ! -e .gate-scratch ] && echo "PASS cleanup: .gate-scratch removed" || { echo "FAIL cleanup: .gate-scratch survived"; exit 1; }
 ```
 
-**Sean's ONE batched inbox checkpoint (end of the run)**: the invite renders + carries no credential; exactly one change-review digest per closed session (not one per edit); the contract-agreed email arrived; every one of them shows the BCC copy at `sean@august.style` (standing transport rule, once per template kind).
+**Sean's ONE batched inbox checkpoint (end of the run)**: the invite renders + carries no credential; exactly one change-review digest per closed session (not one per edit), and every digest line is HUMAN — catalog labels and section titles, `$X,XXX.XX` money, no raw `field_key`/`section_key`/cent value anywhere (v8.4.1); the pure-approval digest (10-d) arrived with the approvals roll-up; the agreement-complete PAIR arrived — `contract_agreed` To him, plus the BCC copy of the client's `contract_agreed_client`; repeat flips (12a/12k) re-sent the pair; every send shows the BCC copy at `sean@august.style` (standing transport rule, once per template kind).
 
 ### C. Browser flows (the additive lap, after Phase 1.5 wires CD's UI)
 
@@ -940,6 +1034,6 @@ All of §A + §B green as a single scripted sequence (re-runnable; each run self
 
 ## Slices 2–4 — what each will owe this doc (direction; detailed when each slice details)
 
-- **Slice 2**: template skeleton-insert verified by the `documents.get` read-back diff against the FRAME token set + the `{{contract_body}}` anchor (templates addendum §5/§7); a full render pair (review copy — blank contractor block + blank dates — and signed copy) for a real job with the body BUILT from the live tree (computed 1./1.1 numbering, party-added sections in place, no deleted-section residue; assert NO literal `{{` survives in either exported PDF); the VERIFIED signing ceremony end-to-end (client signs → status stays `signing` + admin `signature_review` email → re-sign upsert → `approve-signature` → the one combined email: signed PDF + first invoice + first payment request); effective date stamped ONCE at approve-signature and stable across renders; token-preservation negatives (`422 token_syntax` / `422 unknown_token` / `422 required_token_missing`).
+- **Slice 2**: template skeleton-insert verified by the `documents.get` read-back diff against the FRAME token set + the `{{contract_body}}` anchor (templates addendum §5/§7); a full render pair (review copy — blank contractor block + blank dates — and signed copy) for a real job with the body BUILT from the live tree (computed 1./1.1 numbering, party-added sections in place, no deleted-section residue; assert NO literal `{{` survives in either exported PDF); the VERIFIED signing ceremony end-to-end (client signs → status stays `signing` + admin `signature_review` email → re-sign upsert → `approve-signature` → the one combined email: signed PDF + first invoice + first payment request); effective date stamped ONCE at approve-signature and stable across renders. (The token-preservation negatives are SLICE 1 — §A step 8i; Slice 2 owes only the render-side complement: no literal `{{` survives into an exported PDF, asserted above.)
 - **Slice 3**: Stripe test-mode checkout end-to-end (probe the live bundle first — landmine 1); webhook + return-page double-fire idempotency; cron firing + reminder dedupe (`last_reminded_at`); void/cancel expiring open sessions; the completed-but-void branch surfacing.
 - **Slice 4**: the go-live gate — live-mode webhook, prod domain serving the app, the legacy client's real outstanding payment collected as the live proof, payments-OFF posture for the dev preview against the shared prod DB.
