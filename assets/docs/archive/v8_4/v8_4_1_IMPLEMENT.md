@@ -6432,6 +6432,8 @@ curl -s -X POST "$B?_action=cancel" -H "$A" -H "$H" -d "{\"job_id\":\"$JOB\"}" \
 | `api/auth.ts` | EXTENDED | the `end-session` beacon action (§1.4.e) |
 | `vercel.json` | REWRITTEN | rewrites retired; cron + the one E8 rewrite (§1.4.f) |
 | `api/google.ts` | EXTENDED | the self-closing mint window (§1.4.g) |
+| `api/_lib/onboarding.ts` | NEW | the 8/12-day setup cadence sweep (§1.4.e.2) — `feat(slice1): onboarding.ts — the 8/12-day setup cadence sweep (day-8 reminder, day-12 admin notice) [phase 1.4.e]` |
+| `api/webhook.ts` | NEW | the Resend `email.bounced` receiver (§1.4.h) — `feat(slice1): webhook.ts — Resend email.bounced receiver, manual svix HMAC, svix-id idempotency via unique index [phase 1.4.h]` |
 | `assets/js/supabase-client.js` | NEW | the shared browser Supabase client — creation + export ONLY, no listeners (§1.4.f); Phase 1.5's api-client.js/session.js import it |
 | **`assets/js/auth.js`** | **SHIPPED-CODE EDIT** | **two edits — the `?_action=me` pretty-path fix + the supabase-client import rewire; both ride the `vercel.json` commit (§1.4.f)** |
 
@@ -7022,6 +7024,7 @@ async function endSession(req: any, res: any) {
 ```ts
 import { serviceClient } from './_lib/supa.js';
 import { runDigestSweep } from './_lib/digest.js';
+import { runOnboardingSweep } from './_lib/onboarding.js';
 import { requestBaseUrl } from './_lib/email.js';
 
 export default async function handler(req: any, res: any) {
@@ -7038,11 +7041,177 @@ export default async function handler(req: any, res: any) {
   try { digests = await runDigestSweep({ mode: 'cron' }, requestBaseUrl(req)); } catch (e) {
     console.error('digest sweep failed', e); digests.errors = 1;
   }
+  // Client-onboarding cadence (design pass v8.4.2 N11, §1.4.e.2): day-8 reminder to the client,
+  // day-12 expiry notice to the admin. Triggers on setup_completed_at IS NULL — a fact we own —
+  // NEVER on email opens, which fail in both directions. Rides this SAME daily invocation.
+  let onboarding = { reminded: 0, expired_notified: 0, errors: 0 };
+  try { onboarding = await runOnboardingSweep(requestBaseUrl(req)); } catch (e) {
+    console.error('onboarding sweep failed', e); onboarding.errors = 1;
+  }
   // Slice 3 adds here (same daily invocation): fire due date-trigger payment_requests → requested, + reminder dispatch.
-  return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message, digests });
+  return res.status(error ? 500 : 200).json({ ok: !error, error: error?.message, digests, onboarding });
 }
 ```
 ✅ **Cron-reality — SETTLED (E9, Sean 2026-07-28): beacon-only during dev.** Vercel crons fire on PRODUCTION only (landmine 8), and production is the frozen `main` keep-alive deploy — so through Slices 1–3 the daily sweep runs nowhere automatically, BY DESIGN: the beacon paths carry the mechanism, the sweep endpoint is **directly testable during dev** (W5 drives `/api/health` by hand against the preview — the CRON gate is just the header), and **at Slice-4 go-live the sweep rides the EXISTING daily keep-alive cron** (the promoted code lands under the cron that already fires — no new infra, no `main` touch during dev).
+
+#### 1.4.e.2 — The client-onboarding cadence sweep (design pass v8.4.2 N11)
+
+The cadence lives in `api/_lib/onboarding.ts`'s `runOnboardingSweep(baseUrl)`, called from `api/health.ts` beside `runDigestSweep` under the same `CRON_SECRET` gate. Its query:
+
+```
+select … from clients
+ where setup_completed_at is null
+   and setup_token_hash is not null
+   and (setup_reminder_sent_at is null or setup_expiry_notified_at is null)
+```
+
+Two branches per row, against `setup_token_expires_at`:
+
+- **`now() >= expires_at − SETUP_REMINDER_BEFORE_EXPIRY_DAYS (4)` and not yet expired and `setup_reminder_sent_at IS NULL`** → send `client_setup_reminder` to the client (a firmer, shorter re-send that names the deadline), then stamp `setup_reminder_sent_at`. With the 12-day TTL this is day 8 exactly, as locked; expressing it as "four days before the deadline" keeps it sensible if the TTL is ever tuned and removes a second copy of the number 12.
+- **`now() >= expires_at` and `setup_expiry_notified_at IS NULL`** → send `client_setup_alert` to `ADMIN_NOTIFY_EMAIL` with `reason: "expired"`, then stamp `setup_expiry_notified_at`. **The token is not nulled at expiry** — it stays as a tombstone so redemption can distinguish `410 auth_link_expired` (better copy: "ask for a new link") from `410 auth_link_invalid`, which means expiry is computed in exactly one place.
+
+**Triggering is on facts we own, never on email opens.** Research §6 is explicit and the failure is bidirectional: Apple Mail Privacy Protection pre-fetches images and reports opens the human never made, and any client with images off reads the message and reports nothing — so "not opened after N days" cannot distinguish *never saw it* from *reads mail with images off*, and an escalation built on that distinction is confidently wrong. `setup_completed_at IS NULL` is a fact in our own database.
+
+**Three no-double-send guarantees, each named:** (1) every step has its own stamp column, checked in the `WHERE` and written after the send — send-then-stamp, at-least-once, the same posture as the digest, because a duplicate reminder is benign and a lost one is not; (2) **re-issue NULLs both stamps** along with the new token (`issueSetupToken` in Phase 1.1 and the N10 branch in §1.2.5 both do this), so a fresh cadence can never inherit a spent stamp and an old cadence can never fire against a new token; (3) `setup_completed_at IS NOT NULL` removes the row from the query entirely, so a client who finishes on day 9 never receives the day-12 notice.
+
+**No client email on day 12.** The client receives nothing when the link expires: a message telling someone that a link they never used has expired is noise, and the operator is the right recipient of a stalled onboarding — re-issuing is one click.
+
+**`api/_lib/onboarding.ts` — the complete file:**
+
+```ts
+import { serviceClient } from './supa.js';
+import { sendEmail, requestBaseUrl, ADMIN_NOTIFY_EMAIL } from './email.js';
+import { SETUP_REMINDER_BEFORE_EXPIRY_DAYS } from './auth-tokens.js';
+import { clientSetupReminderEmail } from './emails/client-setup-reminder.js';
+import { clientSetupAlertEmail } from './emails/client-setup-alert.js';
+
+// ————————————————————————————————————————————————————————————————————————————
+// The 8/12-day client-onboarding cadence (design pass v8.4.2 N11). Called from
+// api/health.ts beside runDigestSweep, under the SAME CRON_SECRET gate — no new
+// infrastructure, no new cron entry, and at go-live it rides the EXISTING daily
+// keep-alive cron.
+//
+// TRIGGERS ON A FACT WE OWN (setup_completed_at IS NULL), NEVER ON EMAIL OPENS.
+// Apple MPP fabricates opens; image-blocking suppresses them. "Not opened after
+// N days" cannot distinguish "never saw it" from "reads mail with images off",
+// so an escalation built on that distinction is confidently wrong.
+//
+// Send-then-stamp, at-least-once, matching the digest's posture: a duplicate
+// reminder is benign and a lost one is not.
+// ————————————————————————————————————————————————————————————————————————————
+
+// Kept in step with §1.0.7's client-setup templates: onboarding has no job, so the
+// contractor name is the platform's voice, not a job field (Phase 1.1 tail pin 8).
+const CONTRACTOR_NAME = 'Sean August Horvath';
+
+function expiresHuman(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+}
+
+export async function runOnboardingSweep(
+  baseUrl: string
+): Promise<{ reminded: number; expired_notified: number; errors: number }> {
+  const out = { reminded: 0, expired_notified: 0, errors: 0 };
+  const supa = serviceClient();
+
+  // The WHERE is the whole no-double-send story: a completed client is not in the
+  // set at all, and a client whose two stamps are both written is not either.
+  const { data: rows, error } = await supa
+    .from('clients')
+    .select('id, name, email, setup_token_expires_at, setup_reminder_sent_at, setup_expiry_notified_at')
+    .is('setup_completed_at', null)
+    .not('setup_token_hash', 'is', null)
+    .or('setup_reminder_sent_at.is.null,setup_expiry_notified_at.is.null');
+  if (error) { console.error('onboarding sweep query failed', error); out.errors = 1; return out; }
+
+  const now = Date.now();
+  const reminderWindowMs = SETUP_REMINDER_BEFORE_EXPIRY_DAYS * 86_400_000;
+
+  for (const c of rows ?? []) {
+    if (!c.setup_token_expires_at) continue;              // no expiry = no cadence to run
+    const expiresAt = Date.parse(c.setup_token_expires_at);
+    try {
+      // BRANCH 1 — the day-8 reminder. Expressed as "four days before the deadline"
+      // so the number 12 lives in exactly one place (auth-tokens.ts).
+      if (!c.setup_reminder_sent_at && now < expiresAt && now >= expiresAt - reminderWindowMs) {
+        const t = clientSetupReminderEmail({
+          client_name: c.name, contractor_name: CONTRACTOR_NAME,
+          // The reminder does NOT re-mint: the original link is still live, and
+          // minting here would silently invalidate the link already in the inbox.
+          setup_url: `${baseUrl}/setup`,
+          expires_human: expiresHuman(c.setup_token_expires_at)
+        });
+        await sendEmail({
+          to: c.email, subject: t.subject, html: t.html, text: t.text,
+          template_key: 'client_setup_reminder', client_id: c.id
+        });
+        await supa.from('clients')
+          .update({ setup_reminder_sent_at: new Date().toISOString() }).eq('id', c.id);
+        out.reminded++;
+      }
+
+      // BRANCH 2 — the day-12 admin notice. The CLIENT receives nothing: telling
+      // someone a link they never used has expired is noise, and a stalled
+      // onboarding is the operator's problem to act on (re-issue is one click).
+      if (!c.setup_expiry_notified_at && now >= expiresAt) {
+        const t = clientSetupAlertEmail({
+          reason: 'expired', client_name: c.name, client_email: c.email,
+          detail: null, console_url: `${baseUrl}/`
+        });
+        await sendEmail({
+          to: ADMIN_NOTIFY_EMAIL, subject: t.subject, html: t.html, text: t.text,
+          template_key: 'client_setup_alert', client_id: c.id
+        });
+        await supa.from('clients')
+          .update({ setup_expiry_notified_at: new Date().toISOString() }).eq('id', c.id);
+        out.expired_notified++;
+      }
+    } catch (e) {
+      // One client's failure must never abort the sweep for the others.
+      console.error('onboarding sweep row failed', c.id, e);
+      out.errors++;
+    }
+  }
+  return out;
+}
+```
+
+**⚠️ The reminder's `setup_url` carries NO token, deliberately — and this is the one real cost the hash-only storage design pays.** The sweep cannot mint a fresh token (that would invalidate the link already sitting in the client's inbox, which is the opposite of a reminder's job) and it cannot recover the original (we store only its `sha256` — that is the entire point). So the reminder points at `/setup` bare.
+
+**Consequence, stated as a requirement rather than papered over: the `/setup` page MUST render a tokenless state** (Surface 9, R27). Its content is fixed here so CD is not left to invent it: *"Your setup link is in the email we sent you — open that message and use its button. If you can't find it, reply to this email and Sean will send a new one."* There is no self-service re-issue affordance on that screen, and the reason is structural: self-service re-issue would have to accept an email address from an unauthenticated visitor and mail a live entry link to it, which is a strictly worse version of the surface `request-password-reset` already covers — and a pre-setup client has no password to reset, so that endpoint cannot serve them either. **Re-issue is the admin's one click** (`resend-setup-link`), and the day-12 alert is what tells him to make it.
+
+*(The alternative — re-minting on the reminder and accepting that the day-0 link dies — was considered and rejected: a client who finally opens the first email on day 9 and finds a dead link is a worse outcome than one who follows a reminder to a page telling them where the live link is.)*
+
+✅ **Cron-reality — the E9 parallel, pinned identically to the digest's.** Vercel crons fire on PRODUCTION only (landmine 8) and production is the frozen `main` keep-alive deploy, so through Slices 1–3 the onboarding sweep runs nowhere automatically, **by design**. The endpoint is **directly testable during dev** by driving `/api/health` by hand against the preview with the `CRON_SECRET` bearer, and the day-8 / day-12 thresholds are exercised by **back-dating `setup_token_expires_at`** with a service-key `PATCH` — the same fixture pattern W5 uses for the digest. At go-live the sweep rides the EXISTING daily keep-alive cron: no new infrastructure, no new cron entry, no `main` push during dev.
+
+**Verification (W6 — the cadence, driven by fixture):**
+```bash
+SUPABASE_URL=$(grep -m1 '^PREVIEW_SUPABASE_URL=' .env.reference | cut -d= -f2-); \
+SECRET=$(grep -m1 '^PREVIEW_SUPABASE_SECRET_KEY=' .env.reference | cut -d= -f2-); \
+CRON=$(grep -m1 '^PREVIEW_CRON_SECRET=' .env.reference | cut -d= -f2-); \
+CID=$(grep -m1 '^SLICE1_TEST_CLIENT_ID=' .gate-scratch 2>/dev/null | cut -d= -f2-); \
+[ -n "$SUPABASE_URL" ] && [ -n "$SECRET" ] && [ -n "$CRON" ] && [ -n "$CID" ] || { echo "missing values"; exit 1; }; \
+# back-date the expiry into the reminder window (3 days out => inside the 4-day window)
+curl -s -X PATCH "$SUPABASE_URL/rest/v1/clients?id=eq.$CID" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" \
+  -H 'Content-Type: application/json' -H 'Prefer: return=minimal' \
+  -d "{\"setup_completed_at\":null,\"setup_reminder_sent_at\":null,\"setup_expiry_notified_at\":null,\"setup_token_expires_at\":\"$(date -u -v+3d +%Y-%m-%dT%H:%M:%SZ)\"}"; \
+curl -s 'https://dev.contract.august.style/api/health' -H "Authorization: Bearer $CRON" | jq '.onboarding'; \
+curl -s 'https://dev.contract.august.style/api/health' -H "Authorization: Bearer $CRON" | jq '.onboarding'; \
+# now push it past the deadline
+curl -s -X PATCH "$SUPABASE_URL/rest/v1/clients?id=eq.$CID" -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" \
+  -H 'Content-Type: application/json' -H 'Prefer: return=minimal' \
+  -d "{\"setup_token_expires_at\":\"$(date -u -v-1d +%Y-%m-%dT%H:%M:%SZ)\"}"; \
+curl -s 'https://dev.contract.august.style/api/health' -H "Authorization: Bearer $CRON" | jq '.onboarding'; \
+curl -s "$SUPABASE_URL/rest/v1/email_log?client_id=eq.$CID&select=template_key,created_at&order=created_at.desc" \
+  -H "apikey: $SECRET" -H "Authorization: Bearer $SECRET" | jq -r '.[].template_key' | sort | uniq -c
+# EXPECT run 1: {"reminded":1,"expired_notified":0,"errors":0}
+# EXPECT run 2: {"reminded":0,"expired_notified":0,"errors":0}  ← THE no-double-send guarantee
+# EXPECT run 3: {"reminded":0,"expired_notified":1,"errors":0}
+# EXPECT the tally: exactly ONE client_setup_reminder and exactly ONE client_setup_alert.
+# Then set setup_completed_at back to a timestamp and re-run: all zeros — a completed client
+# leaves the query entirely (guarantee 3). Restore the row before moving on.
+# NOTE: `date -u -v+3d` is BSD/macOS. On GNU coreutils use `date -u -d '+3 days'`.
+```
 
 #### 1.4.f — `vercel.json` (complete REWRITTEN file) + the one-line frontend companion
 
@@ -7172,6 +7341,142 @@ export default async function handler(req: any, res: any) {
 Commit: `git add api/google.ts && git commit -m "feat(google): self-closing mint window — 410 mint_window_closed while GOOGLE_REFRESH_TOKEN is set; no JWT gate (browser navigations), E8 re-mint path preserved [v8.4.1 Phase 1.4.g]"`
 
 **Doc impact — already applied at planning time:** `CONTRACT_PAYMENTS.md`'s gate-exception parenthetical (§ "every endpoint is gated") now describes the self-closing window; no execution-time doc edit is owed here.
+
+#### 1.4.h — `api/webhook.ts` (the Resend bounce webhook — NEW, design pass v8.4.2 N12)
+
+**Which events: `email.bounced`, and only that.** It is the only HIGH-trust signal that changes what the operator should *do*: `email.sent` is already in our own `email_log`, `email.delivered` is confirmation with no decision attached, and **`email.opened` is decoration that must never be a trigger** (Apple MPP fabricates opens; image-blocking suppresses them — research memo §6). `email.complained` is the obvious future addition and is named in § Later, not built.
+
+**Where it lives: `api/webhook.ts`, ONE action `resend`** (`POST /api/webhook?_action=resend`), authored here and joined by Slice 3's `stripe` action in the same file. The Vercel function count after Slice 1 is **6 of 12** (`auth`, `jobs`, `email`, `health`, `google`, `webhook`). ⚠️ Because the file multiplexes by `?_action=`, **both webhook registration URLs carry the suffix** — Slice 3's Stripe endpoint registers as `…/api/webhook?_action=stripe`, never the bare path.
+
+**The file uses Vercel's Web-standard `fetch` export** — not the project's `(req, res)` convention. This is a deliberate, documented, per-file deviation with one justification: signature verification requires a **byte-exact raw body**; Vercel's Node helpers populate `request.body` through a getter with no per-file opt-out; and the only documented opt-out (`NODEJS_HELPERS=0`) is a **project-wide environment variable** that would strip `req.body`/`req.query` from all five other handlers. The Web-standard signature gives the raw body and `request.headers.get(…)` with no configuration, no dependency, and no blast radius. The two styles coexist per-file in `/api` — verified against Vercel's Node.js runtime docs 2026-07-29. Slice 3's Stripe webhook inherits the same shape for the same reason, recorded here so Slice 3 does not rediscover it. **The canonical error envelope is unchanged; only its emitter is** (`Response.json({ error }, { status })`).
+
+**Signature verification is manual HMAC**, honouring the zero-new-dependencies rule, per Svix's documented scheme: signed content = `` `${svix-id}.${svix-timestamp}.${rawBody}` ``; the secret has its `whsec_` prefix stripped and is base64-decoded to bytes; HMAC-SHA256 over the signed content, base64-encoded; the `svix-signature` header is space-delimited `v1,<sig>` entries, each compared with `timingSafeEqual` after stripping the `v1,` prefix; a `svix-timestamp` more than **five minutes** from now is rejected. Failure → `401 unauthorized` (the canonical code, matching every other machine-called gate).
+
+**Idempotency is a database constraint, not a check-then-act.** `email_log.svix_id` + its partial unique index (§1.2.0) carry it: the handler INSERTs its row and treats a `23505` on that index as "already processed" → `200 { ok: true, duplicate: true }`. Redelivery is normal rather than exceptional, and an idempotency key that no constraint enforces is a race wearing a guarantee's clothes. **Proven against a real Postgres** — `.gate-scratch-b2/localdb/probe_R15_onboarding.sql` R15-5/R15-6.
+
+**What the admin sees.** The handler joins the payload's `data.email_id` to `email_log.message_id` (the id Resend's send API returned, which we already store) to recover `client_id`, stamps `clients.email_bounce_at = now()`, and fires `client_setup_alert` with `reason: 'bounced'`. The console renders a loud **Bounced** state with the address and the reason — read from the `email_log` row the handler just wrote, which is why the reason needs no column of its own. **This is the path that catches the operator's typo in seconds rather than after twelve days of silence.**
+
+```ts
+// api/webhook.ts — Slice 1: the Resend email.bounced webhook. Slice 3 adds `stripe`.
+// WEB-STANDARD fetch export, NOT the (req,res) convention: signature verification
+// needs a byte-exact RAW body, Vercel's Node helpers populate request.body through
+// a getter with no per-file opt-out, and the only documented opt-out
+// (NODEJS_HELPERS=0) is a PROJECT-WIDE env var that would strip req.body/req.query
+// from all five other handlers. Verified against Vercel's Node.js runtime docs
+// 2026-07-29. Machine-called: no JWT — the svix signature is the entire gate.
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { serviceClient } from './_lib/supa.js';
+import { sendEmail, ADMIN_NOTIFY_EMAIL } from './_lib/email.js';
+import { clientSetupAlertEmail } from './_lib/emails/client-setup-alert.js';
+
+const TOLERANCE_SECONDS = 300;   // Svix's own default replay window
+
+function verify(raw: string, id: string, ts: string, sigHeader: string, secret: string): boolean {
+  const age = Math.abs(Math.floor(Date.now() / 1000) - Number(ts));
+  if (!Number.isFinite(age) || age > TOLERANCE_SECONDS) return false;
+  const key = Buffer.from(secret.replace(/^whsec_/, ''), 'base64');
+  const expected = createHmac('sha256', key).update(`${id}.${ts}.${raw}`).digest();
+  for (const part of sigHeader.split(' ')) {
+    const [v, sig] = part.split(',');
+    if (v !== 'v1' || !sig) continue;
+    const got = Buffer.from(sig, 'base64');
+    if (got.length === expected.length && timingSafeEqual(got, expected)) return true;
+  }
+  return false;
+}
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const url = new URL(request.url);
+    if (url.searchParams.get('_action') !== 'resend') {
+      return Response.json({ error: 'invalid_input', message: 'unknown action' }, { status: 400 });
+    }
+    const raw = await request.text();                        // RAW — never JSON.stringify(parsed)
+    const id = request.headers.get('svix-id') ?? '';
+    const ts = request.headers.get('svix-timestamp') ?? '';
+    const sig = request.headers.get('svix-signature') ?? '';
+    const secret = process.env.RESEND_WEBHOOK_SECRET;
+    if (!secret || !id || !ts || !sig || !verify(raw, id, ts, sig, secret)) {
+      return Response.json({ error: 'unauthorized' }, { status: 401 });   // canonical envelope
+    }
+    let body: any;
+    try { body = JSON.parse(raw); } catch {
+      return Response.json({ error: 'invalid_input', message: 'malformed body' }, { status: 400 });
+    }
+    if (body?.type !== 'email.bounced') return Response.json({ ok: true, ignored: body?.type ?? null });
+
+    const supa = serviceClient();
+    const emailId = body?.data?.email_id ?? null;
+    const to = Array.isArray(body?.data?.to) ? body.data.to[0] : (body?.data?.to ?? '');
+    // Recover the client via the id Resend returned at send time (email_log.message_id).
+    let client_id: string | null = null; let job_id: string | null = null;
+    if (emailId) {
+      const { data } = await supa.from('email_log')
+        .select('client_id, job_id').eq('message_id', emailId).maybeSingle();
+      client_id = data?.client_id ?? null; job_id = data?.job_id ?? null;
+    }
+    // Idempotency is the DATABASE's job: 23505 on email_log_svix_id_key == already processed.
+    const { error: insErr } = await supa.from('email_log').insert({
+      job_id, client_id, direction: 'in',
+      from_addr: body?.data?.from ?? '', to_addr: to,
+      subject: body?.data?.subject ?? null,
+      message_id: emailId, status: 'bounced', svix_id: id, payload: body
+    });
+    if (insErr?.code === '23505') return Response.json({ ok: true, duplicate: true });
+    if (insErr) return Response.json({ error: 'internal' }, { status: 500 });
+
+    if (client_id) {
+      await supa.from('clients').update({ email_bounce_at: new Date().toISOString() }).eq('id', client_id);
+      const { data: c } = await supa.from('clients').select('id, name, email').eq('id', client_id).maybeSingle();
+      if (c) {
+        const b = body?.data?.bounce ?? {};
+        const reason = [b.type, b.subType, b.message].filter(Boolean).join(' · ') || null;
+        const t = clientSetupAlertEmail({
+          reason: 'bounced', client_name: c.name, client_email: c.email,
+          detail: reason, console_url: `https://${url.host}/`
+        });
+        await sendEmail({
+          to: ADMIN_NOTIFY_EMAIL, subject: t.subject, html: t.html, text: t.text,
+          template_key: 'client_setup_alert', client_id
+        });
+      }
+    }
+    return Response.json({ ok: true, client_id });
+  }
+};
+```
+
+**Files-touched row:** `api/webhook.ts` | NEW | `feat(slice1): webhook.ts — Resend email.bounced receiver, manual svix HMAC, svix-id idempotency via unique index [phase 1.4.h]`
+
+**⚠️ SETUP item (human hands — belongs in § SETUP, not this phase).** `RESEND_WEBHOOK_SECRET` must be minted in the Resend dashboard when the endpoint is created, then seeded to **all three Vercel scopes** and recorded in `.env.reference` (and a name-only row added to `.example.env`). **Endpoint registration:** `https://dev.contract.august.style/api/webhook?_action=resend`, subscribed to **`email.bounced` only** — the production URL is registered at Slice-4 go-live alongside the Stripe live endpoint. The suffix is not optional: a bare `/api/webhook` registration would be answered by the `400 unknown action` branch.
+
+**Verification (W7 — the webhook, signed by hand):**
+```bash
+SECRET=$(grep -m1 '^PREVIEW_RESEND_WEBHOOK_SECRET=' .env.reference | cut -d= -f2-); \
+[ -n "$SECRET" ] || { echo "PREVIEW_RESEND_WEBHOOK_SECRET missing — SETUP item not done"; exit 1; }; \
+URL='https://dev.contract.august.style/api/webhook?_action=resend'; \
+SVIX_ID="msg_probe_$(date +%s)"; TS=$(date +%s); \
+BODY='{"type":"email.bounced","data":{"email_id":"00000000-0000-0000-0000-000000000000","from":"sean@contract.august.style","to":["nobody@invalid.test"],"subject":"probe","bounce":{"type":"Permanent","subType":"General","message":"probe bounce"}}}'; \
+SIG=$(printf '%s.%s.%s' "$SVIX_ID" "$TS" "$BODY" \
+  | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$(printf '%s' "${SECRET#whsec_}" | base64 -d | xxd -p -c 256)" -binary | base64); \
+post() { curl -s -X POST "$URL" -H 'Content-Type: application/json' \
+  -H "svix-id: $1" -H "svix-timestamp: $2" -H "svix-signature: v1,$3" -d "$4" -w ' HTTP:%{http_code}\n'; }; \
+post "$SVIX_ID" "$TS" "$SIG" "$BODY"; \
+post "$SVIX_ID" "$TS" "$SIG" "$BODY"; \
+post "$SVIX_ID" "$TS" "$SIG" '{"type":"email.bounced","data":{"tampered":true}}'; \
+post "msg_probe_unsigned" "$TS" "AAAA" "$BODY"
+# EXPECT 1: {"ok":true,"client_id":null} HTTP:200   (no email_log row matches the fake email_id —
+#           null client_id is correct, and the row is still logged for the audit trail)
+# EXPECT 2: {"ok":true,"duplicate":true} HTTP:200   (SAME svix-id — the unique index answered,
+#           not a check-then-act; this is the redelivery path Resend actually exercises)
+# EXPECT 3: {"error":"unauthorized"} HTTP:401       (body tampered -> the signature no longer matches)
+# EXPECT 4: {"error":"unauthorized"} HTTP:401       (garbage signature)
+# ALSO: replay EXPECT-1's exact body with a svix-timestamp 10 minutes old -> 401 (the 5-minute window).
+# ALSO: GET/POST the BARE path with no ?_action= -> {"error":"invalid_input"} HTTP:400 — this is the
+#   check that catches a bare-path registration before it silently swallows every bounce.
+# The end-to-end proof is the ONE inbox-proof sitting: create a client at an address that hard-bounces
+# (e.g. a nonexistent mailbox on a domain you control), then confirm the client_setup_alert arrives.
+```
 
 #### Verification (Phase 1.4 — on `https://dev.contract.august.style`; landmine-25 discipline; run AFTER Phases 1.0–1.3 are deployed)
 
@@ -7643,7 +7948,7 @@ The Slice-1 exit gate is **§A (the no-UI lifecycle run) + §B (tenant-isolation
 
 **Slice 3 — Payments.** **Probe the live Stripe bundle on the deployed preview FIRST** (which init fn exists — `initCheckoutElementsSdk` per current docs; whether legacy 500-causing params behave under `customer`+elements). `/api/checkout` create-session: `ui_mode:'elements'`, `mode:'payment'`, `customer`, `line_items[0].price_data:{currency:'usd', unit_amount, product_data:{name:'Contracted work — <job.title> — Payment <n> of <N>'}}`, `payment_intent_data.receipt_email`, `metadata:{job_id, payment_request_id}`, `return_url=…?session_id={CHECKOUT_SESSION_ID}` (no `success_url` — disallowed with elements); session-status: retrieve w/ `expand:['payment_intent.latest_charge']` → validate metadata → mark paid + store `receipt_url`. `/api/webhook`: raw body → `constructEvent`; `checkout.session.completed` + `async_payment_succeeded/failed`; idempotent fulfillment (webhook AND return page both call the same guarded mark-paid). Frontend: stripe-js ≥8, `initCheckoutElementsSdk({clientSecret})`, Payment Element mount, zero `update*` over mounted elements; the checkout page lives at `/pay?pr=<payment_request_id>` (**whether that link requires an active client session — post-login redirect back to `/pay` — or is reachable via the `pr` capability on an expired session is a Slice-3 design-pass input**: session-required is the default lean); **the page's display data (amount, remaining balance, discount line) rides `create-session`'s RESPONSE** (no separate read action); **publishable-key selection is a hostname switch** — the static `checkout.js` hardcodes BOTH publishable keys (test + live; safe to expose) and picks by `location.hostname`. **Webhook registration happens IN THIS SLICE, test mode — BY CLI, not a dashboard hunt**: at detailing, write the exact `stripe webhook_endpoints create --url https://dev.contract.august.style/api/webhook --enabled-events …` invocation (verify current flag syntax against live Stripe docs first). The create response carries the signing secret → replaces the `"pending-slice-3"` placeholder in preview/development scopes (+ redeploy). **Write the LIVE-mode equivalent at the same time** (Slice 4 registers `https://contract.august.style/api/webhook` → production scope) so BOTH webhook secrets are settled by CLI, together, once. Firing + reminders: the daily `/api/health` cron **fires** newly-due `date`-trigger rows (`pending → requested` + payment email) AND **reminds** on already-`requested` unpaid rows, deduped via `payment_requests.last_reminded_at` (cadences decided at Slice-3 detailing — never daily-spam). **Manual-trigger milestone rows** have their own admin-gated **`request-payment`** action on `/api/jobs`. A **date-triggered FINAL payment carries the same invoice as `mark-complete`**; `mark-complete` **never writes `status='complete'` itself** — only the final `paid` transition does (one owner per transition; consider renaming `request-completion` at Slice-3 detailing). First `paid` payment flips job `signed → active`; final one → `complete`. **Voiding a single payment request (`void-payment`, Slice-3-detailed)** is admin-only, from `pending`/`requested` only (never `paid` — refunds are a Stripe-side conversation); because the sum-invariant is enforced at signing-activation, a post-signing void must be paired with a matching adjustment; whole-job cancellation bulk-voids and is exempt (a cancelled schedule is frozen ledger). **Void/cancel also EXPIRE open sessions**: a Checkout Session minted for a row that then voids stays payable up to 24h — so `void-payment` and `cancel` call `checkout.sessions.expire` on any open session ref, and the guarded mark-paid defines its completed-but-void branch (log + surface — never a silent `paid`). **All-paid-wins ordering**: if the final `paid` is also the first (a one-row schedule — the go-live migration job's exact shape) `complete` wins directly over `active`; **zero-net-owed schedules are FORBIDDEN at activation (✅ settled — `422 zero_net_owed`), so `complete` keeps its single owner.** stripe-node v22 / API `2026-06-24.dahlia`.
 
-**Slice 4 — Go-live & retirement.** Live Stripe keys → Production scope; register the LIVE-mode webhook endpoint (`https://contract.august.style/api/webhook`) → its signing secret into `STRIPE_WEBHOOK_SECRET` production scope; **preview protection STAYS OFF** (Sean's standing call — revisit only when the project is fully complete, NOT at go-live); **post-go-live rule: the dev preview is payments-OFF against the shared production DB** — a test-mode payment there would mark REAL `payment_requests` rows paid (regression runs that need checkout use a scratch job, or the test-mode webhook endpoint is disabled at promotion — Slice-4 detailing picks the mechanism); full agentic end-to-end on preview w/ test card; promote dev→main (first production deploy activates the cron); tag; migrate the legacy outstanding client (new client account + job + single `payment_requests` row for the balance) and collect it as the live proof (**full sign-through-platform flow vs admin-set status is a Slice-4 detailing input**); archive both legacy repos + old Vercel project; CONTRACT_PAYMENTS.md as-built sync by a fresh agent.
+**Slice 4 — Go-live & retirement.** Live Stripe keys → Production scope; register the LIVE-mode webhook endpoint (**`https://contract.august.style/api/webhook?_action=stripe`** — the `?_action=` suffix is REQUIRED: `api/webhook.ts` multiplexes Slice 1's `resend` action and Slice 3's `stripe` action in one file, and a bare-path registration is answered by the `400 unknown action` branch) → its signing secret into `STRIPE_WEBHOOK_SECRET` production scope; **also register the production Resend endpoint** (`https://contract.august.style/api/webhook?_action=resend`, `email.bounced` only) with its own `RESEND_WEBHOOK_SECRET` in the production scope; **preview protection STAYS OFF** (Sean's standing call — revisit only when the project is fully complete, NOT at go-live); **post-go-live rule: the dev preview is payments-OFF against the shared production DB** — a test-mode payment there would mark REAL `payment_requests` rows paid (regression runs that need checkout use a scratch job, or the test-mode webhook endpoint is disabled at promotion — Slice-4 detailing picks the mechanism); full agentic end-to-end on preview w/ test card; promote dev→main (first production deploy activates the cron); tag; migrate the legacy outstanding client (new client account + job + single `payment_requests` row for the balance) and collect it as the live proof (**full sign-through-platform flow vs admin-set status is a Slice-4 detailing input**); archive both legacy repos + old Vercel project; CONTRACT_PAYMENTS.md as-built sync by a fresh agent.
 
 ---
 
