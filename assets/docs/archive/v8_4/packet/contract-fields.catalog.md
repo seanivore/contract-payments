@@ -27,6 +27,9 @@
 | 80 | `client_address_state` | State / region | text | identity | either-party | no |
 | 90 | `client_address_postal` | Postal code | text | identity | either-party | no |
 | 100 | `client_address_country` | Country | text | identity | either-party | no |
+| 105 | `client_ein` | Client EIN / tax id | text | identity | either-party | no |
+
+**`client_ein` — added by design pass v8.4.2.** The counterparty's tax id. The reusable value lives on `clients.ein` and is set **by the client** at account setup (the same submit where they choose their email of record); the per-job row is the legal snapshot, exactly like every other identity attribute — which is precisely why it is `identity` and not a `clients`-only column: EIN can change mid-engagement (a sole proprietor incorporates) and a signed contract must reflect it as it stood at signing. `req: no`, because sole proprietors legitimately have none and a required EIN would block `activate-signing` for them. `{{client_ein}}` is a legal section-body token from the moment this row lands; whether the contract FRAME prints it is a Slice-2 template decision.
 
 `client_email` is a **read-only projection from `clients.email`** — there is ONE client email. `clients.email` is the account address that does login, platform notifications, inbound-mail association, and the Stripe receipt; the contract and invoices simply print that same address via `{{client_email}}`. It is never separately editable in the contract form (so it can't drift from login/receipts); the admin changes it at the account level. (Same projection pattern as `project_title` ← `jobs.title` and the money fields.)
 
@@ -107,5 +110,6 @@ These are the values the negotiation surface's VALUES MODAL presents up front (s
 - **`client_email`** → read-only projection from `clients.email` (one email everywhere: login, notifications, inbound-mail, Stripe receipt, and printed on the contract/invoices).
 - **Address** → structured fields retained, and the form uses autocomplete/lookup — **adopted by Sean 2026-07-22**, specifically so validation stays simple and a real legal business address gets captured. Provider is Google Places (New); the key is provisioned build-side. (See the address entry above, which is the authoritative statement of this decision.)
 - **Added (Sean, 2026-07-28)** — the terms group: 9 negotiable clause values (orders 230–310), extracted under the maximalist lens, seeded WITH their legacy-verbatim defaults (the `default` column + `number` type conventions above).
+- **Added (design pass, 2026-07-29)** — `client_ein` (order 105, identity, optional): the client supplies it at account setup, and it snapshots per job like every other identity field.
 
-Net: **28 fields** (19 as revised 2026-07-22, + the 9 terms fields 2026-07-28).
+Net: **29 fields** (19 as revised 2026-07-22, + the 9 terms fields 2026-07-28, + `client_ein` 2026-07-29). Job creation seeds **24** rows (29 minus the 5 projections).
