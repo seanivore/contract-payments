@@ -1,8 +1,8 @@
-# v8.4.0 Addendum — Templates (Google Docs contract + invoice; the placeholder/content contract)
+# v8.4.1 Addendum — Templates (Google Docs contract + invoice; the placeholder/content contract)
 
 **Lockstep version**: bumps with the same-version IMPLEMENT (`~/.agents/protocol/GAP_REVIEW.md § The documents`). **Always in gap-review scope** — this layer has never been gap-reviewed, and a hand-typed `{{client_adress_city}}` renders as literal text in a signed legal contract; the placeholder↔database trace is exactly what the gate must certify.
 
-**Round status (v8.4.0)**: pre-gate. Slice 0 shipped and gate-passed 2026-07-22. Slice 1 is detailed to executable depth and has been through the orchestrator's self-review and the breadth passes; the A/B/C/D gate has NOT run. **Do not build Slice 1 until every angle returns READY TO BUILD.** No code lands in `api/**` or the frontend this round.
+**Round status (v8.4.1)**: pre-gate. Slice 0 shipped and gate-passed 2026-07-22. Slice 1 is detailed to executable depth and has been through the orchestrator's self-review and the breadth passes; the A/B/C/D gate has NOT run. **Do not build Slice 1 until every angle returns READY TO BUILD.** No code lands in `api/**` or the frontend this round.
 
 **What this is.** The authoritative `{{placeholder}}` set for the two v8 Google Docs templates, plus the prefab contract-section library (§4) that seeds `contract_sections` at job creation (a **Slice-1** consumer — `api/_lib/contract-sections-library.ts` — even though rendering is Slice 2). The placeholder names here are the exact strings the generator carries (frame tokens via `replaceAllText`; body tokens resolved in TS by the builder — §2a), and the section bodies here are the exact text the seeder writes.
 
@@ -287,13 +287,13 @@ The same contract template is rendered twice, differing only in the signature va
 
 **Mechanism.**
 1. `api/_lib/contract-sections-library.ts` exports, next to the 24 bodies, `REQUIRED_TOKENS: Record<section_key, string[]>` — **derived at module load by regexing the body constants themselves** (`/\{\{([a-z0-9_]+)\}\}/g`), never a hand-maintained twin list, so it cannot drift from the text. (The terms tokens (§2b) are absorbed automatically; the two parent bodies and `general`'s empty body simply contribute empty required sets.)
-2. It also exports `ALLOWED_BODY_TOKENS` = the catalog `field_key` set, imported from `contract-fields.ts` (one source). Bodies may contain ONLY these — the §1 one-level-nesting rule: never a generated-block or document-meta token (`contract_body`, `payment_schedule`, signature/date tokens, …).
+2. `ALLOWED_BODY_TOKENS` = the catalog `field_key` set, exported by **`contract-fields.ts` itself** (derived from its own catalog array — same module, one source, zero drift) and PASSED to the library's validator by every caller. It deliberately does NOT live in the generated library module: that module stays runtime-import-free so the IMPLEMENT's §1.0.9 `node --experimental-strip-types` verify can load it (node never remaps a `./x.js` specifier onto an on-disk `x.ts`). Bodies may contain ONLY these — the §1 one-level-nesting rule: never a generated-block or document-meta token (`contract_body`, `payment_schedule`, signature/date tokens, …).
 3. **`update-section`** validates the incoming body BEFORE writing:
    - **(a) Syntax** — the body must tokenize cleanly: every `{{` closes with `}}` before the next `{{`; token text matches `^[a-z0-9_]+$`; no unmatched `{{` or `}}` remains.
    - **(b) Known tokens** — every token ∈ `ALLOWED_BODY_TOKENS`. An unknown-but-well-formed token would print literally into a signed PDF, so the server rejects it (detail carries the offending tokens). The editor may allow "insert a field" UX only from the same mirrored list.
    - **(c) Required set** — for a row whose `section_key` is in the library: every member of `REQUIRED_TOKENS[section_key]` must still be present in the new body.
 4. **`add-section`** (party-added, non-library key): checks (a) + (b) only — no required set.
-5. **The seeder self-checks**: job creation asserts every library body passes (a)–(c) against itself — a tripwire against future library edits shipping a typo'd token.
+5. **The library self-checks at build/verify time** (v8.4.1 — the tripwire against a future library edit shipping a typo'd token): the IMPLEMENT's §1.0.9 verification asserts every one of the 24 bodies passes (a)–(c) against itself, and the generator's `--check` byte-diff re-runs on every regeneration. A per-job-creation runtime re-assert is deliberately NOT added: the library is immutable compiled code between deploys, so re-validating the same static data on every insert would be pure overhead — the build-time face IS the enforcement.
 6. The section editor mirrors the same constants client-side for live warnings (the `contract-fields.ts` mirrored-catalog pattern); the server checks remain authoritative.
 
 **Error codes — CANONICAL (all three carry in the IMPLEMENT's canonical error table):** `422 token_syntax` (detail `{message}`) · `422 unknown_token` (detail `{tokens:[…]}`) · `422 required_token_missing` (detail `{section_key, missing:[…]}`). 422 because the request is well-formed but semantically unacceptable — the same flavor as the activation set.
@@ -833,7 +833,7 @@ Two Google Docs, created **through the app** — ✅ **already done (2026-07-22)
 
 ### What SEAN does (visual design only, in the Docs UI) — the steps live in the build guide
 
-**ONE home for the human steps: the SETUP block at the top of `v8_4_0_IMPLEMENT.md`**, under *Later slices · Slice 2 · Google Docs template design*. Four steps sit there — page setup plus the three named paragraph styles; the dummy signature image and its alt text; visual QA against a preview render; and the don't-move-a-token rule while styling. They are deliberately NOT restated here. A hands-on checklist kept in two places is how the two copies drift, and this addendum owns the *content contract* those steps decorate, not the sitting.
+**ONE home for the human steps: the SETUP block at the top of `v8_4_1_IMPLEMENT.md`**, under *Later slices · Slice 2 · Google Docs template design*. Four steps sit there — page setup plus the three named paragraph styles; the dummy signature image and its alt text; visual QA against a preview render; and the don't-move-a-token rule while styling. They are deliberately NOT restated here. A hands-on checklist kept in two places is how the two copies drift, and this addendum owns the *content contract* those steps decorate, not the sitting.
 
 Two facts from that block are things the BUILDER depends on, so they stay pinned in this document as well as being Sean's to set up:
 
