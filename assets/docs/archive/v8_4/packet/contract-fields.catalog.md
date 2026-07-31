@@ -6,7 +6,7 @@
 
 **`field_key`** is flat `snake_case`.
 
-**Unset means `null`, never `""`.** A seeded row whose value has never been set carries SQL `NULL` — the same convention `updated_by` and `pending_review_by` use. "Never set" and "deliberately set to empty" are genuinely different states: the first is what the required-field check looks for, and the second is a value someone chose. Render an unset field as an empty input; do not write `""` to mean unset.
+**Unset means `null`, never `""`.** A seeded row whose value has never been set carries SQL `NULL` — the same convention `updated_by` uses. *(The `pending_review_by` column is retired by design pass v8.4.3 — a change is reviewed as part of its change SET, not as a per-row flag.)* "Never set" and "deliberately set to empty" are genuinely different states: the first is what the required-field check looks for, and the second is a value someone chose. Render an unset field as an empty input; do not write `""` to mean unset.
 
 **Column legend**
 - **class** — `stored` (a normal `contract_fields` row) · `identity` (a `contract_fields` row *seeded from the `clients` row* at job creation, a per-job legal snapshot) · `projection` (read-only, **no row seeded** — rendered from `jobs`).
@@ -101,6 +101,39 @@ Every conceivably negotiable VALUE printed in the contract's clauses is a field,
 | 310 | `revision_window_hours` | Revision session window (hours) | number | stored | either-party | yes | `24` |
 
 These are the values the negotiation surface's VALUES MODAL presents up front (see the brief's Surface 5); inline, each appears as a bound value chip inside the section prose. All are two-way negotiable and required — they always print in the contract, which is why they seed with a value instead of empty.
+
+## Tab groups — how the values modal presents these 29 fields (design pass v8.4.3)
+
+The negotiation surface's **values modal** presents every field below in **eight tabs down the side**, and the grouping mirrors the contract's own sections (Sean: *"Other groups would mirror the way the contract is sectioned"*). It is a **fixed** list, exported as `TAB_GROUPS` from `contract-fields.ts` alongside this catalog, and that is safe by construction: the legal body-token vocabulary is DERIVED from this catalog, so no negotiation can ever introduce a variable the modal does not already know. Every key appears in **exactly one** group, asserted at build time.
+
+*(Grouped bullets rather than a table: the Parties row alone renders 321 columns wide, and a wrapped table row is unreadable. Format is `**tab** — mirrors `library_section` — the keys.)*
+
+- **Parties** — mirrors the preamble + signature blocks (no single library section) — **12 keys**: `client_name` · `client_business` · `client_title` · `client_email` · `client_phone` · `client_address_line1` · `client_address_city` · `client_address_state` · `client_address_postal` · `client_address_country` · `client_ein` · `contractor_legal_name`
+- **Project** — mirrors `scope` — **3 keys**: `project_title` · `project_scope` · `deliverables`
+- **Timeline** — mirrors `term` — **1 key**: `work_start`
+- **Payment** — mirrors `payment` — **3 keys**: `subtotal` · `discount` · `total_due`
+- **Payment terms** — mirrors `payment_system` — **2 keys**: `net_payment_days` · `late_fee`
+- **Revisions** — mirrors `revisions` — **5 keys**: `revision_day_rate` · `revision_hourly_rate` · `revision_hours_threshold` · `revision_window_hours` · `adjustment_window_days`
+- **Ongoing terms** — mirrors `exclusivity` — **2 keys**: `exclusivity_months` · `termination_notice_days`
+- **Legal** — mirrors `governing_law` — **1 key**: `legal_jurisdiction`
+
+**12 + 3 + 1 + 3 + 2 + 5 + 2 + 1 = 29.** *(Verified mechanically against the catalog above: 29 keys, every key in exactly one tab, no orphans either direction.)*
+
+**THE PROJECTION RULE — how the five `read-only` rows are actually edited.** A projection field is read-only **as a field** (`update-fields` answers `400 projection_field` to anyone), but four of the five have a SOURCE that IS negotiable, and the UI renders that source's input in the place where the projection lives:
+
+| projection | its source | edited by |
+|---|---|---|
+| `subtotal` | `jobs.total_cents` | `update` (the `money` target) — **either party** |
+| `discount` | `jobs.discount_cents` | `update` (the `money` target) — **either party** |
+| `total_due` | computed `total − discount` | nothing — it is arithmetic |
+| `project_title` | `jobs.title` | `update` (the `title` target) — **either party** |
+| `client_email` | `clients.email` | **nothing in the contract** — the account address, changed at the account level |
+
+So the Payment tab shows editable Total cost and Discount, the Project tab shows an editable **Project name**, and the contract body's `{{subtotal}}` / `{{total_due}}` / `{{project_title}}` chips stay display-only and link to the tab that owns the source. `client_email` is the one projection with no editor anywhere in the contract, and its field says so.
+
+**Print state — a field can exist and print NOWHERE.** Section bodies are freely editable and sections are deletable, so a field's `{{token}}` can end up in no live body. `fieldPrintState(field_key)` computes `frame` (printed by the static template frame, which no party can delete — 12 keys: `project_title`, the ten `client_*` identity keys, `contractor_legal_name`), `printed`, or `dormant`. A `req: true` field that goes dormant is **warned** in the modal and **refused at signing-activation** (`422 required_token_unprinted`); a `req: false` one is marked quietly. `client_ein` is dormant by design — no library body uses it, and whether the contract FRAME prints it is a deliberately-unmade Slice-2 template decision.
+
+**The contractor's identity beyond `contractor_legal_name` is TEMPLATE-STATIC** (`ADDENDUM_TEMPLATES` §2e) and is therefore not in this catalog. The Parties tab renders it read-only, exactly as it will print, so the tab answers "and any other information from the freelancer" without inventing per-job rows for a firm's fixed address.
 
 ## Sean's calls (2026-07-22) — what changed from the pass first-cut
 
