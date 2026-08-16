@@ -1,12 +1,45 @@
-# Surface-walk sweep — which surfaces have never been walked
+# Surface briefs — what to prototype with Claude Design, in what order
 
-**Run 2026-07-29, read-only, against the whole corpus** (`CONTRACT_PAYMENTS.md`, `GOALS.md`, `README.md`, all of `archive/v8_4/`, `archive/v8_3/`, `archive/v8_0/PROJECT_UPDATE.md`, the onboarding research memo, legacy `v6_1/PAYMENTS_PLATFORM.md`).
+**⚠️ THIS IS NOT A WRITING ASSIGNMENT.** Every surface below is a **CD session brief**, never prose Sean owes. Read § The instrument rule before using it.
 
-**Calibration standard**: `uxui_CONTRACT_EDITING.md` — 12 numbered screen steps, the post-it, the gated-variable delete rule, the sticky bar, Easy Return Memory, Attempting Second Change Submission, the ordered review walk, the A/B/C exit. **That level is WALKED. Anything less is DESCRIBED.** Sean's 137 lines generated a lease, a staged store, named sessions, resume-or-discard and an ordered walk, and retired `pending_review_by` from the shipped schema — which is the whole argument for doing this.
+**Run 2026-07-29, read-only, against the whole corpus** (`CONTRACT_PAYMENTS.md`, `GOALS.md`, `README.md`, all of `archive/v8_4/`, `archive/v8_3/`, `archive/v8_0/PROJECT_UPDATE.md`, the onboarding research memo, legacy `v6_1/PAYMENTS_PLATFORM.md`). **Reframed 2026-07-30** from a walk-sweep into CD briefs, per Sean's settlement below.
 
-**The five tests**: (1) name the screens in order · (2) interruption — they stop in the middle · (3) second actor — what is the other party seeing · (4) again — what does the second time look like · (5) two-readings — can this be read as a **permission** AND as a **mechanism**? Watch for **parity claims** ("both parties can X", "A mirrors B"): they state an outcome and are structurally incapable of stating a mechanism. Every known failure in this project's history was a parity claim.
+## The instrument rule (settled 2026-07-30 — read this before ranking anything)
 
-**⚠️ AGENTS PRODUCE THE QUESTIONS, NEVER THE ANSWERS.** A drafted walk anchors — Sean edits it instead of inventing, and inventing is the entire value.
+**Writing and prototyping produce the same result by different methods.** Sean, verbatim: *"the logic comes out of prototyping too, yes! and when it doesn't I occasionally have to write a bit to CD but it is much less prose when that happens. the writing and the prototyping have the same result just with different methods."* And: *"I either write exactly what to design, or by working with CD we edit prototypes getting to that same exact point. They are interchangeable."*
+
+**Why both work.** The instrument's job is to surface the **state**; a peer derives the **rule** from it. Sean never wrote "15-minute lease, heartbeat every 4 minutes" — he wrote a locked editor and a resume prompt, and P1 derived the lease from those states. Prose surfaces states by narrating them; a prototype surfaces them by rendering them. Either substrate is enough for a design pass to work from.
+
+**So the instrument is chosen on COST, not on shape.** Prototyping is far cheaper for Sean and is the DEFAULT. *"Writing that took hours and it is not a skill I can summon."* An earlier rule here — logic gets written, layout gets rendered — is **RETIRED**: it was wrong, and applying it would have cost Sean nine more multi-hour walks. Where a prototype leaves something genuinely undetermined, the fix is a **short note to CD inside the session**, not a document.
+
+**The one real failure mode, and where it is handled.** A prototype renders the happy path unless asked otherwise — nobody clicks "force-quit mid-edit" in a mockup. `uxui_CONTRACT_EDITING.md` was productive precisely because its *Easy Return Memory* and *Attempting Second Change Submission* sections walked the UNhappy paths, and those two sections generated the lease and the anti-queue rule. **The remedy is NOT prose from Sean.** Each brief below carries a `→ States the render must include` line, and those lines belong in the CD packet as required states per surface, so CD builds them by default and nobody has to remember to ask.
+
+**The five tests** — used here only to RANK how underdetermined a surface is, never as a writing bar: (1) name the screens in order · (2) interruption — they stop in the middle · (3) second actor — what is the other party seeing · (4) again — what does the second time look like · (5) two-readings — can this be read as a **permission** AND as a **mechanism**? Watch for **parity claims** ("both parties can X", "A mirrors B"): they state an outcome and are structurally incapable of stating a mechanism. Every known failure in this project's history was a parity claim.
+
+**⚠️ AGENTS PRODUCE THE QUESTIONS, NEVER THE ANSWERS.** The questions under each surface are prompts for a CD session — things the prototype must end up answering. An agent that drafts the answers has destroyed the value.
+
+## Session order
+
+1. **The shell** — surfaces 1 + 6 + 4 prototyped together (they are one question; #6 dissolves if the Profile is home, #4 overlaps #1). Highest value: the navigation everything hangs off, pure layout, and its data envelope is being pinned right now.
+2. **Money** — surface 2. The only surface where two different screens exist and were never reconciled; needs a decision, which a prototype session is good at producing.
+3. **Signing** — surface 3. *"The moment of the product."*
+4. Lower: checkout (Slice 3, defer) · the prefab library (Slice 2, cheapest, but carries a real collision — see #8) · cancellation (small).
+5. **Notification emails (#9) — do NOT prototype.** P2 drafts them; Sean reacts to drafts. Cheapest instrument of the three.
+
+## Required render states — the block that goes INTO the CD packet
+
+A prototype renders the happy path unless asked otherwise. These are the states each surface's render must include, so CD builds them by default and Sean never has to remember to ask. **This list is the remedy for the one real failure mode named above — it is not a request for prose.**
+
+- **1 · The Profile** — a row where **the other party holds the editor** · a client who never finished account setup · a cancelled job · a job completed a year ago · "their turn on three jobs, yours on one" · zero jobs at all.
+- **2 · Money** — rows whose sum **exceeds** TOTAL COST · three staged changes mid-edit, not finalized · a `%` discount toggled to `$` with a value already in the box · a ghost row being filled · the client's view of the same screen.
+- **3 · Signing** — a **wrong legal name caught at verify** · the client's re-sign after that · what the admin's screen says *while* the client is mid-signature · the client returning to an already-signed contract.
+- **4 · Client portal** — first landing, before the values modal opens · **locked out because the admin holds the editor** (and what is still pressable) · two active jobs at once · a job cancelled a month ago.
+- **5 · Checkout** — abandoned at the card fields, returned to tomorrow from the same link · a **declined** card · payment 2 of 5 (not payment 1) · a client who owes nothing right now.
+- **6 · Console home** — twelve jobs, three needing you · a row where the client holds the editor · done-and-waiting vs. package-received · a three-week-old client who never set up.
+- **7 · Job creation** — a half-filled draft reopened the next day · a typo spotted **after** open-to-client, and what the client sees meanwhile · a client who has not finished setup when the job is created.
+- **8 · Prefab library** — a library edit while **twelve jobs are mid-negotiation** · `{{variables}}` shown in the library vs. inside a live contract · the undo path after breaking something.
+- **9 · Emails** *(drafted by P2, not prototyped)* — the **second** package before the first was answered · a package that reopened an already-agreed contract · four approved and one rejected.
+- **10 · Cancellation** — the confirm, naming what is destroyed · a job with one payment paid and two pending · the client's next login, which the system tells nothing **by design**.
 
 ---
 
