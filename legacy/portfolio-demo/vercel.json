@@ -9,6 +9,7 @@
     { "source": "/contract-payments/prototype/api/:path*", "destination": "/api/:path*" },
     { "source": "/contract-payments/prototype/:job(uid-[a-z0-9-]+)", "destination": "/job.html" },
     { "source": "/contract-payments/prototype", "destination": "/index.html" },
+    { "source": "/contract-payments/prototype/", "destination": "/index.html" },
     { "source": "/contract-payments/prototype/:path*", "destination": "/:path*" }
   ],
   "headers": [
