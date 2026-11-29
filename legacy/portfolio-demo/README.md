@@ -1,4 +1,4 @@
-# Horvath Payments — Portfolio Prototype
+# Contract Payments (demo)
 
 A client portal where a freelancer's client **signs a contract, reviews an invoice, pays through embedded Stripe Checkout, and returns later to settle the balance**. This is a sandboxed rebuild of a production app that took real payments. It uses a fictional client, and Stripe runs in **test mode**.
 

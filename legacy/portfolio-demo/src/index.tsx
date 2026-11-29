@@ -171,7 +171,7 @@ function LoginApp() {
           {/* Header */}
           <div className="text-center mb-8">
             <h1 className="font-agency text-4xl font-bold text-portfolio-text-primary mb-2 tracking-wider">
-              Horvath Payments
+              Contract Payments (demo)
             </h1>
             <p className="text-portfolio-text-secondary text-sm">
               Sign contract, make payments, and download documents.
