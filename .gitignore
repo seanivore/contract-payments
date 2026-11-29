@@ -46,6 +46,7 @@ Thumbs.db
 # IDE/Editor files
 *.swp
 *.swo
+.vscode/
 
 # Rust specific
 target/
