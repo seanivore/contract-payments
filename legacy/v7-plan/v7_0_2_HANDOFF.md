@@ -1,0 +1,23 @@
+# v7.0.2 Handoff — state, next-agent kickoff, compact arg
+
+## State (what exists after this session)
+
+- **`.agent/`** synced to canonical fleet versions (DEV_RULES, STRIPE_CUSTOM_CHECKOUT_GUIDE, etc.).
+- **Project memory** seeded (`~/.claude/projects/-Users-seanivore-Development-freelance-payments-dev/memory/` + `MEMORY.md`): the 4 locked decisions, the Google-token diagnosis, the keep-Google-Docs constraint, the git-as-database diagnosis, Sean's reversible-fix preference.
+- **`assets/docs/v7_0/v7_0_2_IMPLEMENT.md`** — the active plan. Slice 0 (Foundation) detailed to executable depth; Slices 1–4 direction-only. Two in-session breadth gap-review rounds folded (NEEDS ANOTHER PASS → NARROW → folded). 13-entry landmines ledger.
+- **`v7_0_2_REVIEW_PROMPTS.md`** — paste-ready prompts for the CERTIFIED fresh-instance gate (A no-repo, B fidelity, C integration). The in-session passes were NOT the gate.
+- **NOT done (intentional):** live infra provisioning (Vercel link/env, Supabase project/schema, Google Production-publish, `.env.reference`). All outward-facing — awaiting Sean's go. The doc's Slice 0 is the exact runbook.
+
+## Next-agent kickoff prompt (paste into a FRESH session)
+
+> You are picking up the v7.0 standard-architecture refresh of `freelance-payments-dev` (a live client-payment tool). A prior session produced an exclusively-executable plan and ran two in-session breadth gap-review rounds; your job is a **fresh completeness sweep using that work as the baseline** — a lower-effort self-driven gap pass (DEV_RULES pre-loop step) before the certified fresh-instance gate.
+>
+> Read first, in order: (1) project memory — `~/.claude/projects/-Users-seanivore-Development-freelance-payments-dev/memory/MEMORY.md` and the files it indexes; (2) `.agent/DEV_RULES.md` (the method — the gap-review gate, exclusively-executable bar, versioning); (3) the active plan `assets/docs/v7_0/v7_0_2_IMPLEMENT.md` end-to-end; (4) `assets/docs/v7_0/v7_0_2_REVIEW_PROMPTS.md`; (5) `.agent/STRIPE_CUSTOM_CHECKOUT_GUIDE.md`; (6) reference builds `everlastings-website/assets/docs/EVERLASTINGS_STORE.md` + `everlastings-website/vercel.json` and `360-design/assets/docs/AUGUST_STYLE.md`.
+>
+> Then: do your OWN clean read-back of v7_0_2_IMPLEMENT, grounding each potential gap by actually opening the repo surface (not from memory) — focus on Slice 0 self-containment and whether the Slice 0 delta regresses the live legacy app (Pages frontend + Vercel API + the `freelance-payments` branch). The four decisions are LOCKED (vanilla, Supabase, Google-Production-publish, keep-Google-Docs) — don't re-open them; respect the 13-entry landmines ledger. Fold any cheap gaps you find (bump the doc by rename, current-only, per DEV_RULES; commit per-file).
+>
+> Then choose with Sean: (a) launch the CERTIFIED gate by running the three `v7_0_2_REVIEW_PROMPTS` blocks in genuinely separate instances (A in a no-repo tool, B/C fresh Claude Code), fold, loop to convergence; and/or (b) if Sean greenlights, EXECUTE Slice 0 provisioning live from the doc's runbook — confirm current CLI syntax via web first, checkpoint each outward-facing create (Vercel env on the live project, Supabase project, Google publish), record real IDs back into the doc, keep detailed commits. Do NOT change the existing Vercel project's Production branch (it auto-deploys the live API — landmine #12).
+
+## /compact argument for THIS thread
+
+> Preserve: the v7.0 freelance-payments refresh is mid-flight. FOUR LOCKED DECISIONS — (1) full vanilla rewrite off React/Vite, (2) Supabase Postgres for runtime state (kills git-as-database), (3) publish Google OAuth app to Production to fix the 7-day token expiry (skip verification), (4) keep Google Docs templates for PDFs. The active plan is `assets/docs/v7_0/v7_0_2_IMPLEMENT.md` (Slice 0 Foundation = executable depth; Slices 1–4 direction; two in-session breadth gap-review rounds folded; 13-entry landmines ledger). `v7_0_2_REVIEW_PROMPTS.md` holds the certified fresh-instance gate prompts (in-session passes are NOT the gate). `.agent/` synced; project memory seeded. STILL TODO: live infra provisioning (Vercel link/env on the EXISTING git-connected project — don't repoint its Production branch; Supabase project+schema+keep-alive cron; Google Production-publish; `.env.reference`) — all outward-facing, awaiting Sean's go; the doc's Slice 0 is the runbook. Next step is either the certified gate or live Slice 0 provisioning. Key landmines: Stripe `initCheckout` (payment-only, no shipping); Vercel 12-fn cap → `?_action=`; `freelance-payments` branch is load-bearing for the live app (don't delete until Slice 3); `.env` already gitignored; `vercel env add … preview dev` (CLI bug #16111).
