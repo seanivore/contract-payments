@@ -2,6 +2,8 @@
 
 A client portal where a freelancer's client **signs a contract, reviews an invoice, pays through embedded Stripe Checkout, and returns later to settle the balance**. This is a sandboxed rebuild of a production app that took real payments. It uses a fictional client, and Stripe runs in **test mode**.
 
+**Live**: [product.august.style/contract-payments/prototype](https://product.august.style/contract-payments/prototype)
+
 **Stack:** React 19 · TypeScript · Vite 7 · Tailwind · pdf.js (client-side PDF rendering) · Stripe Checkout `ui_mode: custom` + Payment Element · Vercel serverless functions
 
 ## Try it
@@ -31,7 +33,7 @@ Login (index.html)
 
 **Payments are verified server-side.** The browser only sends `{ job_id, payment_number }`. `api/create-checkout-session.js` reads the amount from the job record on the server, so a client can't change the price. When Stripe redirects back, a payment gate is recorded only after `api/session-status.js` confirms that the session is `complete` and belongs to this job.
 
-**Test-mode guardrails.** Both the API (`sk_test_`) and the client (`pk_test_`) refuse live keys.
+**Test-mode guardrails.** Both the API (`sk_test_` or `rk_test_`) and the client (`pk_test_`) refuse live keys.
 
 ## Production vs. prototype
 
@@ -50,7 +52,9 @@ cp .env.example .env.local   # add Stripe TEST keys
 npx vercel dev               # serves the SPA + /api together
 ```
 
-To deploy, import the repo into Vercel and set `STRIPE_SECRET_KEY` (sk_test_…) and `VITE_STRIPE_PUBLISHABLE_KEY` (pk_test_…). Without the keys, the whole portal still works up to checkout, which shows a clear "not configured" message.
+Open `http://localhost:3000/contract-payments/prototype`. The demo is built to run under that prefix (`base` in `vite.config.ts`), and `vercel.json` maps the prefix to the build output and to `api/`, so the project serves the same paths the portfolio does.
+
+To deploy, create a Vercel project with Root Directory `legacy/portfolio-demo` and set `STRIPE_SECRET_KEY` (`sk_test_…` or `rk_test_…`), `VITE_STRIPE_PUBLISHABLE_KEY` (`pk_test_…`), `PUBLIC_BASE_URL` (the public URL of the demo, ending in `/contract-payments/prototype`), and `VITE_API_BASE_URL` (`/contract-payments/prototype/api`). Without the Stripe keys, the portal still works up to checkout, which shows a clear "not configured" message.
 
 ## Intentional choices that can look like mistakes
 
@@ -61,4 +65,4 @@ To deploy, import the repo into Vercel and set `STRIPE_SECRET_KEY` (sk_test_…)
 
 ## What came next
 
-The production architecture fit its constraints: $0 hosting, git as the audit trail, no server to maintain. It also aged out. I wrote a v7 plan to migrate off those patterns in place: four locked decisions and a 13-entry landmines ledger, gap-reviewed. Then I shelved it, because a clean rebuild beat a careful migration. That rebuild, v8 on Supabase (Postgres, auth, storage), is in progress, and its foundation is live in a dev environment.
+The production architecture fit its constraints: $0 hosting, git as the audit trail, no server to maintain. It also aged out. I wrote a [v7 plan](../v7-plan/v7_0_2_IMPLEMENT.md) to migrate off those patterns in place: four locked decisions and a 13-entry landmines ledger, gap-reviewed. Then I shelved it, because a clean rebuild beat a careful migration. That rebuild, [v8 on Supabase](../../README.md) (Postgres, auth, storage), is in progress, and its foundation is live in a dev environment.
