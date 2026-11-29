@@ -1,0 +1,35 @@
+{
+  "project": "Brand Site & Online Shop for Juniper & Vale Ceramics",
+  "customer": {
+    "name": "Morgan Vale",
+    "business": "Juniper & Vale Ceramics",
+    "title": "Founder",
+    "email": "morgan@example.com",
+    "address": { "line1": "12 Kiln Street", "city": "Portland", "state": "ME", "postal_code": "04101", "country": "US" }
+  },
+  "docs": {
+    "contract": { "id": "kon-dmo-101", "url": "/assets/pdf/kon-dmo-101.pdf" },
+    "invoice":  { "id": "inv-dmo-101", "url": "/assets/pdf/inv-dmo-101.pdf" },
+    "balance":  { "id": "bal-dmo-101", "url": "/assets/pdf/bal-dmo-101.pdf" },
+    "combined": { "id": "uid-dmo-101", "url": "/assets/pdf/uid-dmo-101.pdf" }
+  },
+  "state": {
+    "client_status": { "logged_in": null, "contract_signed": null, "invoice": null, "payment_1": null, "balance": null, "payment_2": null }
+  },
+  "product": {
+    "id": "uid-dmo-101",
+    "name": "Juniper & Vale Brand Site & Shop",
+    "description": "a responsive brand website with a live product catalog, Stripe checkout, newsletter signup, and an owner-friendly admin",
+    "total_payments": 2,
+    "active": true,
+    "login_name": "Vale",
+    "login_keyword": "ceramics",
+    "service_usd": 480000,
+    "discount_usd": 25000,
+    "type": "service",
+    "unit_label": "Payment"
+  },
+  "coupon": { "id": "demo-discount", "name": "RETURNING-CLIENT", "amount_off": 25000, "currency": "usd", "duration": "once" },
+  "price1": { "id": "demo-price-1", "nickname": "Initial Payment", "unit_amount": 250000, "currency": "usd", "active": true, "pay_by": "start of work" },
+  "price2": { "id": "demo-price-2", "nickname": "Final Payment", "unit_amount": 230000, "currency": "usd", "active": true, "pay_by": "before project launch" }
+}

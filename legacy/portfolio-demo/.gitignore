@@ -1,0 +1,9 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.vercel/
+.DS_Store
+# The repo root ignores *.png; the demo's favicons and images must ship
+!*.png
