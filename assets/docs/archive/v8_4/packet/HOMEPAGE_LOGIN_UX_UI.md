@@ -45,7 +45,7 @@ The ideal is that the container itself is a cutout just like the typographic tex
 When the user hits enter to submit the information, the container border should have a white-light stoke that flashes quick enough to FEEL like it turned on and brightened as the RETURN/ENTER keyboard button is hit and reaches it's completely pressed state, then fades quick enough to feel it is just like the key pulling away from being fully pressed is what the animation moves in sync with. 
 
 ## **Loading Indicator Overview**
-The UI will create a realistic UX using variables for length and speed adjustments of the indicator filling in so that, even though the loading bar will not literally track the elements of the page load, it will provide an experience strategically produced to ensure the user comes away with a positive UX. Every time the user hits ENTER/RETURN we will run a script on-demand that quickly calculates how the indicator will load; the unique results every time enforce the UX feeling that the indicator is actually tracking loading elements and time remaining, while ensuring we always deliver that same FRUSTRATED-SATISFIED gut check progression. 
+The indicator shapes how the wait feels rather than reporting literal load progress. Each time the user hits ENTER/RETURN, a script builds a fresh animation from bounded random values, so no two logins look identical and the indicator reads as live. Every variation follows the same arc: steady, then slow, then a fast finish. The arc is designed around how people judge a wait, covered in Perceived-Progress Design below.
 
 ### Visual UI Styling
 The loading wait period should be conveyed using a trim-segment animated white-light colored stroke that starts a point 0.0 and then draws itself around the login container until it reaches 1.0, the full length around the container.
@@ -58,12 +58,26 @@ Creating the dynamic, on-Demand, unique load animation for every login can be do
 3. **Define variable value ranges**: Create subsets of value ranges for the segment lengths, and then for the speed and velocity that each segment is permitted to move.
 4. **Write script**: Randomly selects two of the three segments, a length for each, then find the difference for the third segment, maintaining their placements. Then randomly select from each placement's range for speed, acceleration, and deceleration. Put together the resulting code-defined animation from those randomly selected values.
 
-### Cognitive Psychology UX
-The values ranges created should ensure that, no matter what values are selected randomly from within the ranges, the finished product created will have a UX that feels like (1) okay, cool I see the loading indicator, (2) ugh wtf now it is moving so slowwwww, (3) omg wait yay that was such a fast completion!
+### Perceived-Progress Design
+The value ranges must guarantee the same three-beat arc from any random draw:
 
-This is a very intentional, psychological UX being created and it is therefore very important to get it right. You (1) provide the user with helpful information creating a content emotional state. From there, you trigger a (2) deeply negative emotional state from frustration and annoyance. The timing must be carefully considered based on the planned length and speed of the segments to recover, lingering just long enough before the final (3) reconciliatory emotional shift is triggered as unexpected satisfaction and excitement as they see that the final segment is either rapidly resolving or accelerating towards completion faster and faster. 
+  1. **Steady.** The indicator appears and moves at a moderate pace, confirming the submission registered.
+  2. **Slow.** It slows noticeably through the middle, which resets the user's expectation of how long the rest will take.
+  3. **Fast finish.** It completes faster than that expectation, so the wait ends on a small, unexpected payoff.
 
-It might have only taken a couple seconds of the user's time, but it plays into the way the human brain heavily imprints when creating that first impression model of an experience. Moving forward, the brain will use that model to predict feelings and judgements. This expectation is very hard to break out of, meaning as the user moves into the app, they will be given sensory data that fits that final happy spike in dopamine that login loading indicator created on day one. 
+Two findings ground this. People remember an experience mostly by its most intense moment and its ending, not by its length: the peak-end rule (Kahneman, Fredrickson, Schreiber and Redelmeier, "When More Pain Is Preferred to Less: Adding a Better End," Psychological Science, 1993). And progress indicators of identical duration feel faster or slower depending on how they move (Harrison, Amento, Kuznetsov and Bell, "Rethinking the Progress Bar," UIST 2007).
+
+The slow middle carries the design, because it sets the expectation the finish beats. Its length and speed must be tuned so it registers without tipping into annoyance: long enough to set the expectation, short enough that the fast finish arrives well before patience runs out.
+
+The login is a client's first experience of the platform, and first impressions tend to frame what follows. Ending that first wait on a pleasant surprise is meant to carry into how the rest of the app is perceived.
+
+### Timing Relative to Real Sign-In (Open Decision)
+The indicator does not track real load progress, but it has to relate to the real sign-in time. There are two options. The choice is made by testing both in a real session, not on paper.
+
+  - **Option A, cover the real sign-in only.** The indicator never adds wait. The script scales `T` to the sign-in round-trip, so the shaping only changes how time the user spends anyway is perceived. If sign-in returns early, the remaining segments compress into the fast finish. If it runs late, the indicator holds near the end until sign-in completes, so the ranges need margin.
+  - **Option B, run the full designed duration.** `T` stays within 1640 to 5610 ms whatever the sign-in takes, so the arc always plays as designed, and some logins take longer than they need to. This is the option that most needs testing against repeat logins, since a client signs in many times over a negotiation.
+
+The deciding test: ship whichever option, in real use, leaves the login feeling faster and more pleasant than a plain spinner, on the fifth login as well as the first.
 
 ## **Indicator Script**
 Steps the script should take, defining values to select from randomly or calculate, and additional logic rules to apply when the definition fits. For the average speed of segment 1, 2, and 3, I defer to the orchestrating agent to provide a starting point and initial visual to work from. If this document or document portion is made into a future resource, then it should be updated as such when these values are identified or other specifics adjusted. 
@@ -89,8 +103,8 @@ Steps the script should take, defining values to select from randomly or calcula
 - **Velocity adjustment `rule 1.4`**: If `rule 1.1` AND `rule 1.2` do not apply, then randomize the inclusion of an deceleration to this segment.
 
 ### Segment 2 
-- Disappointingly slow movement speed of `Y` through another `0.38 to 0.47` of the total 1.0 distance.
-- **`R` aka "Disappointingly slow" speed range must still be identified.
+- Deliberately slow movement speed of `Y` through another `0.38 to 0.47` of the total 1.0 distance.
+- **`R` aka "deliberately slow" speed range must still be identified.
 - **Velocity adjustment `rule 2.1`**: If `T` is not on the longer side of possible range AND `Y` is on the shorter side of possible length AND if `rule 1.2` did not apply AND if `rule 1.4` did not apply, then add a deceleration to this segment.
 - **Velocity adjustment `rule 2.2`**: If `Y` is on the longer side of possible range AND `R` is on the slower side of possible range, then add an acceleration to the middle of this segment.
 
