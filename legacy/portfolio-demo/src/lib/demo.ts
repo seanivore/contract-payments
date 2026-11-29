@@ -1,4 +1,5 @@
 import type { JobData } from './data';
+import { withBase } from './paths';
 
 /**
  * Demo persistence. Production wrote client_status timestamps back to the job JSON
@@ -19,5 +20,5 @@ export function writeStatus(jobId: string, patch: Partial<ClientStatus>) {
 
 export function resetDemo(jobId: string) {
   try { localStorage.removeItem(key(jobId)); } catch { /* noop */ }
-  window.location.href = '/';
+  window.location.href = withBase('');
 }

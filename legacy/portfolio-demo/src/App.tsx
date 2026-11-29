@@ -2,6 +2,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { fetchJobData, JobData } from '@/lib/data';
 import { writeStatus, ClientStatus } from '@/lib/demo';
 import { apiUrl } from '@/lib/api';
+import { withBase, jobIdFromPath } from '@/lib/paths';
 import { ContractView } from '@/components/ContractView';
 import { InvoiceView } from '@/components/InvoiceView';
 import { BalanceView } from '@/components/BalanceView';
@@ -11,7 +12,7 @@ import { DemoBadge } from '@/components/DemoBadge';
 
 type Section = 'contract' | 'invoice' | 'payment1' | 'completion1' | 'balance' | 'payment2' | 'completion2';
 
-const jobId = window.location.pathname.slice(1).replace(/\/$/, '');
+const jobId = jobIdFromPath();
 
 /** FluxGate: the furthest completed gate decides the view. */
 function route(s: ClientStatus, hasBalance: boolean, justPaid: 1 | 2 | null): Section {
@@ -57,7 +58,7 @@ export default function App() {
       // Returning from Stripe: trust only the server-verified session status, never the URL.
       if (job && sessionId) {
         try {
-          const s = await fetch(apiUrl(`/api/session-status?session_id=${encodeURIComponent(sessionId)}`)).then(r => r.json());
+          const s = await fetch(apiUrl(`/session-status?session_id=${encodeURIComponent(sessionId)}`)).then(r => r.json());
           const n = Number(s.metadata?.payment_number) as 1 | 2;
           if (s.status === 'complete' && s.metadata?.job_id === jobId && (n === 1 || n === 2)) {
             const gate = n === 1 ? 'payment_1' : 'payment_2';
@@ -85,7 +86,7 @@ export default function App() {
   const createCheckoutSession = async (paymentNumber: 1 | 2) => {
     setIsCreatingSession(true);
     try {
-      const res = await fetch(apiUrl('/api/create-checkout-session'), {
+      const res = await fetch(apiUrl('/create-checkout-session'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ job_id: jobId, payment_number: paymentNumber }),
@@ -118,7 +119,7 @@ export default function App() {
         <div className="text-center max-w-md animate-fade-in-up">
           <h1 className="font-agency text-3xl text-portfolio-text-primary mb-3 tracking-wide">Job Not Found</h1>
           <p className="text-portfolio-text-secondary">
-            Check the link and try again, or <a href="/" className="text-portfolio-accent-mauve underline">sign in</a>.
+            Check the link and try again, or <a href={withBase('')} className="text-portfolio-accent-mauve underline">sign in</a>.
           </p>
         </div>
       </div>

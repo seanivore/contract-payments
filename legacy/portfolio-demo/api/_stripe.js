@@ -9,7 +9,7 @@ export const JOBS = { 'uid-dmo-101': require('../assets/jobs/uid-dmo-101.json') 
 const key = process.env.STRIPE_SECRET_KEY || '';
 
 // Hard guard: the public prototype can only ever reach a Stripe test account.
-export const stripe = key.startsWith('sk_test_')
+export const stripe = /^(sk|rk)_test_/.test(key)
   ? new Stripe(key, { apiVersion: '2025-03-31.basil' }) // basil: required for ui_mode 'custom'
   : null;
 

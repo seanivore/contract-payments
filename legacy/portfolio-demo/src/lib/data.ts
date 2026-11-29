@@ -1,4 +1,5 @@
 import { readStatus } from './demo';
+import { withBase, jobIdFromPath } from './paths';
 
 export type JobData = {
   project: string;
@@ -98,27 +99,15 @@ export type JobData = {
  * @returns JobData if found, null if not found or error
  */
 export async function fetchJobData(): Promise<JobData | null> {
-  // Extract job_id from URL path (e.g., /uid-ilt-036 -> uid-ilt-036)
-  const path = window.location.pathname;
-  
-  // Remove leading slash and filter out root/index paths
-  let jobId = path.replace(/^\//, '').replace(/\/$/, '');
-  
-  // Filter out known HTML files and empty paths
-  if (!jobId || jobId === 'index.html' || jobId === 'job.html' || jobId === '404.html') {
-    return null;
-  }
-
-  // Remove .html extension if present (shouldn't be, but handle it)
-  jobId = jobId.replace(/\.html$/, '');
-
+  // The job ID is the last path segment (/contract-payments/prototype/uid-dmo-101).
+  const jobId = jobIdFromPath();
   if (!jobId) return null;
 
   try {
     // CRITICAL FIX for BUG_01_011: Add cache busting to ensure fresh data
     // Browser/CDN may cache JSON files, causing stale state timestamps
     const cacheBuster = `?t=${Date.now()}`;
-    const res = await fetch(`/assets/jobs/${jobId}.json${cacheBuster}`, {
+    const res = await fetch(withBase(`/assets/jobs/${jobId}.json${cacheBuster}`), {
       cache: 'no-store', // Explicitly disable caching
       headers: {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -133,6 +122,7 @@ export async function fetchJobData(): Promise<JobData | null> {
     
     const data = await res.json();
     data.state.client_status = { ...data.state.client_status, ...readStatus(jobId) };
+    for (const doc of Object.values(data.docs) as { url: string }[]) doc.url = withBase(doc.url);
     console.log(`✅ Loaded job data for ${jobId}:`, {
       logged_in: data.state?.client_status?.logged_in || null,
       contract_signed: data.state?.client_status?.contract_signed || null,

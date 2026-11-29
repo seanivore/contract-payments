@@ -1,5 +1,6 @@
 import React from 'react';
 import { JobData } from '@/lib/data';
+import { withBase } from '@/lib/paths';
 import { CheckoutProvider } from '@stripe/react-stripe-js/checkout';
 import { stripePromise } from '@/lib/stripe';
 import { CheckoutForm } from './CheckoutForm';
@@ -38,7 +39,7 @@ export const PaymentView: React.FC<PaymentViewProps> = ({
         {/* Background Art */}
         <div className="fixed inset-0 -z-20">
           <img
-            src="/assets/media/pdf-viewer-bg-art-3.webp"
+            src={withBase('/assets/media/pdf-viewer-bg-art-3.webp')}
             alt=""
             aria-hidden="true"
             className="w-full h-full object-cover"
@@ -87,7 +88,7 @@ export const PaymentView: React.FC<PaymentViewProps> = ({
       {/* Background Art */}
       <div className="fixed inset-0 -z-20">
         <img
-          src="/assets/media/pdf-viewer-bg-art-3.webp"
+          src={withBase('/assets/media/pdf-viewer-bg-art-3.webp')}
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"

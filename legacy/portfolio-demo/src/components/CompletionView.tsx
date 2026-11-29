@@ -1,5 +1,6 @@
 import React from 'react';
 import { JobData } from '@/lib/data';
+import { withBase, jobIdFromPath } from '@/lib/paths';
 import { Download, CheckCircle2, ArrowRight, LogOut } from 'lucide-react';
 
 type CompletionViewProps = {
@@ -31,7 +32,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
 
   const handleDownloadAll = () => {
     // Extract job_id from URL (e.g., "uid-xxx-xxx")
-    const jobId = window.location.pathname.substring(1);
+    const jobId = jobIdFromPath();
 
     // Download combined PDF (all documents in one file)
     if (data.docs.combined?.url) {
@@ -58,7 +59,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
         {/* Background Art */}
         <div className="fixed inset-0 -z-20">
           <img
-            src="/assets/media/pdf-viewer-bg-art-1.webp"
+            src={withBase('/assets/media/pdf-viewer-bg-art-1.webp')}
             alt=""
             aria-hidden="true"
             className="w-full h-full object-cover"
@@ -131,7 +132,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
               {/* Log Out */}
               <div className="mt-8 pt-6 border-t border-portfolio-border">
                 <button
-                  onClick={() => window.location.href = '/'}
+                  onClick={() => window.location.href = withBase('')}
                   className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-portfolio-accent-mauve/20 hover:bg-portfolio-accent-mauve/30 text-portfolio-text-primary rounded-lg transition-colors border border-portfolio-accent-mauve/30"
                 >
                   <LogOut className="w-5 h-5 text-portfolio-accent-mauve" />
@@ -154,7 +155,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
       {/* Background Art */}
       <div className="fixed inset-0 -z-20">
         <img
-          src="/assets/media/pdf-viewer-bg-art-1.webp"
+          src={withBase('/assets/media/pdf-viewer-bg-art-1.webp')}
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"
@@ -234,7 +235,7 @@ export const CompletionView: React.FC<CompletionViewProps> = ({
               
               {/* Log Out */}
               <button
-                onClick={() => window.location.href = '/'}
+                onClick={() => window.location.href = withBase('')}
                 className="w-full flex items-center justify-center gap-3 px-6 py-3 bg-portfolio-accent-mauve/20 hover:bg-portfolio-accent-mauve/30 text-portfolio-text-primary rounded-lg transition-colors border border-portfolio-accent-mauve/30"
               >
                 <LogOut className="w-5 h-5 text-portfolio-accent-mauve" />

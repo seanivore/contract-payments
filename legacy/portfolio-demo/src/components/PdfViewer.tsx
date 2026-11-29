@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import configJson from '../config/pdfViewer.config.json';
 import { GateBar } from './GateBar';
 import { SignatureModal } from './SignatureModal';
+import { withBase } from '@/lib/paths';
 
 // PDF.js (ESM, Vite-friendly)
 import { getDocument, GlobalWorkerOptions } from 'pdfjs-dist';
@@ -285,7 +286,7 @@ export const PdfViewer: React.FC<PdfViewerProps> = ({
       {/* Background Art Layer */}
       <div className="fixed inset-0 -z-20">
         <img
-          src="/assets/media/pdf-viewer-bg-art-2.webp"
+          src={withBase('/assets/media/pdf-viewer-bg-art-2.webp')}
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"

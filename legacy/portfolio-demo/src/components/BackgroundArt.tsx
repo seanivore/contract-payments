@@ -1,4 +1,5 @@
 import React from 'react';
+import { withBase } from '@/lib/paths';
 
 interface BackgroundArtProps {
   /** Which background art to use (1, 2, or 3) */
@@ -16,9 +17,9 @@ interface BackgroundArtProps {
 }
 
 const ART_URLS = {
-  1: '/assets/media/pdf-viewer-bg-art-1.webp',
-  2: '/assets/media/pdf-viewer-bg-art-2.webp',
-  3: '/assets/media/pdf-viewer-bg-art-3.webp',
+  1: withBase('/assets/media/pdf-viewer-bg-art-1.webp'),
+  2: withBase('/assets/media/pdf-viewer-bg-art-2.webp'),
+  3: withBase('/assets/media/pdf-viewer-bg-art-3.webp'),
 };
 
 export const BackgroundArt: React.FC<BackgroundArtProps> = ({

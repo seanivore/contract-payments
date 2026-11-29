@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Loader2 } from 'lucide-react';
 import './index.css';
 import { TestModeHint, DEMO_LOGIN } from './components/DemoBadge';
+import { withBase } from '@/lib/paths';
 
 function normalizeLookupKey(text: string) {
   return text.toLowerCase().replace(/\s+/g, '-').replace(/_/g, '-').trim();
@@ -82,7 +83,7 @@ function LoginApp() {
       if (!lastName || !projectKeyword) throw new Error('Please fill in all fields.');
 
       // 1. Fetch Manifest
-      const manifestRes = await fetch('/assets/js/manifest.json');
+      const manifestRes = await fetch(withBase('/assets/js/manifest.json'));
       if (!manifestRes.ok) throw new Error('Manifest not found (System Error).');
       
       const manifest = await manifestRes.json();
@@ -108,7 +109,7 @@ function LoginApp() {
       if (!jobId) throw new Error('Invalid job entry in manifest.');
       
       // 4. Redirect to job URL
-      window.location.href = `/${jobId}`;
+      window.location.href = withBase(jobId);
 
     } catch (err: any) {
       console.error(err);
@@ -123,7 +124,7 @@ function LoginApp() {
       {/* Background Art */}
       <div className="fixed inset-0 -z-20">
         <img
-          src="/assets/media/pdf-viewer-bg-art-1.webp"
+          src={withBase('/assets/media/pdf-viewer-bg-art-1.webp')}
           alt=""
           aria-hidden="true"
           className="w-full h-full object-cover"

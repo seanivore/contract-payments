@@ -2,9 +2,17 @@
   "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "rewrites": [{ "source": "/:job(uid-[a-z0-9-]+)", "destination": "/job.html" }],
+  "redirects": [
+    { "source": "/", "destination": "/contract-payments/prototype", "permanent": false }
+  ],
+  "rewrites": [
+    { "source": "/contract-payments/prototype/api/:path*", "destination": "/api/:path*" },
+    { "source": "/contract-payments/prototype/:job(uid-[a-z0-9-]+)", "destination": "/job.html" },
+    { "source": "/contract-payments/prototype", "destination": "/index.html" },
+    { "source": "/contract-payments/prototype/:path*", "destination": "/:path*" }
+  ],
   "headers": [
-    { "source": "/assets/jobs/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
+    { "source": "/contract-payments/prototype/assets/jobs/(.*)", "headers": [{ "key": "Cache-Control", "value": "no-store" }] },
     { "source": "/(.*)", "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }] }
   ]
 }

@@ -8,10 +8,10 @@
     "address": { "line1": "12 Kiln Street", "city": "Portland", "state": "ME", "postal_code": "04101", "country": "US" }
   },
   "docs": {
-    "contract": { "id": "kon-dmo-101", "url": "/assets/pdf/kon-dmo-101.pdf" },
-    "invoice":  { "id": "inv-dmo-101", "url": "/assets/pdf/inv-dmo-101.pdf" },
-    "balance":  { "id": "bal-dmo-101", "url": "/assets/pdf/bal-dmo-101.pdf" },
-    "combined": { "id": "uid-dmo-101", "url": "/assets/pdf/uid-dmo-101.pdf" }
+    "contract": { "id": "kon-dmo-101", "url": "assets/pdf/kon-dmo-101.pdf" },
+    "invoice":  { "id": "inv-dmo-101", "url": "assets/pdf/inv-dmo-101.pdf" },
+    "balance":  { "id": "bal-dmo-101", "url": "assets/pdf/bal-dmo-101.pdf" },
+    "combined": { "id": "uid-dmo-101", "url": "assets/pdf/uid-dmo-101.pdf" }
   },
   "state": {
     "client_status": { "logged_in": null, "contract_signed": null, "invoice": null, "payment_1": null, "balance": null, "payment_2": null }

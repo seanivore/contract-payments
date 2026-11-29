@@ -4,6 +4,8 @@ import { viteStaticCopy } from 'vite-plugin-static-copy';
 import path from 'path';
 
 export default defineConfig({
+  // Served under this prefix on its own Vercel project and through the portfolio's rewrite.
+  base: '/contract-payments/prototype/',
   plugins: [
     react(),
     viteStaticCopy({
