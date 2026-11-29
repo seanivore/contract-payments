@@ -1,108 +1,64 @@
 # Contract Payments
 
-**A self-hosted contract-and-payments platform: create clients, negotiate contracts, e-sign, and collect milestone payments — all at `contract.august.style`.**
+A contract-and-payments platform for freelance work: negotiate a contract as structured data, sign it, and collect milestone payments through Stripe. This repo holds the current rebuild (v8). Its `legacy/` folder holds a working demo of the version that shipped before it.
 
----
+  - **Try the demo**: [product.august.style/contract-payments/prototype](https://product.august.style/contract-payments/prototype). Stripe runs in test mode, and the test cards are shown on the page.
+  - **Status**: v8's foundation (Slice 0) is shipped. Slices 1–4, the product features, are specified and not built.
 
-## What Makes This Special
+## What's Built
 
-  + **Contract negotiation built in** — admin and client edit the same contract details with change tracking and per-party review flags until both agree; no email ping-pong of redlined docs.
-  + **Client-grade PDFs from Google Docs templates** — contracts, invoices, and balance statements render from real designed templates, not HTML-to-PDF approximations.
-  + **Payments as requested, not as pre-built catalog** — flexible milestone schedule per job; each payment request becomes a Stripe checkout session on demand, with the database as the single source of truth.
-  + **One tool, no jumping** — client accounts, contracts, signatures, invoicing emails, and payment tracking all happen inside the platform.
+  + **v1–v6** (shipped, retired)
+    - A React client portal where a client signs a contract and pays. A real client used it.
+    - A working demo with a fictional client: [`legacy/portfolio-demo/`](legacy/portfolio-demo/).
+  + **v8, this rebuild** (in progress)
+    - Live: infrastructure, auth, the database schema, deployment, email sending and receiving, and Google OAuth. Admin login works at `dev.contract.august.style`.
+    - Specified, not built: negotiation, document signing, payments, and go-live.
 
----
+## The Arc
 
-## Project Status
+  - **v1–v6** stored each job as JSON in git and moved state through GitHub Actions. It worked, and it was clear early that git as a database wouldn't scale.
+  - **v7** was a plan to migrate off those patterns in place. It was written and gap-reviewed, then deliberately not run, because a clean rebuild beat a careful migration. See [`legacy/`](legacy/).
+  - **v8** is that rebuild: a vanilla front end with no build step, TypeScript Vercel functions, and Supabase. React was dropped because it turned every iterative design change into a debugging session.
 
-**Slice 0 (Foundation) — shipped.** Admin login is live at [`dev.contract.august.style`](https://dev.contract.august.style) → `role: admin`, and every external service (Supabase, Vercel, Google OAuth, Resend + Cloudflare email, Stripe test mode) is stood up and proven end-to-end.
+## How v8 Is Designed
 
-  + ✅ **Slice 0** — infrastructure, auth, schema, deployment, email + document/OAuth plumbing
-  + ◻ **Slice 1** — clients & contract negotiation
-  + ◻ **Slice 2** — document generation & e-signing
-  + ◻ **Slice 3** — payments (Stripe checkout, receipts, reminders)
-  + ◻ **Slice 4** — go-live + legacy retirement
+  - **Negotiation as data.** Every contract term is a field. Either party can change one, and each change waits for the other to approve, counter, or reject. Approve is a bare click.
+  - **A revert transition.** Eight job states and nine transitions. The ninth sends a job back to negotiating when anything changes after both parties agreed, so a signed contract always reflects joint assent.
+  - **Locked-down data.** Supabase Postgres with row-level security on and zero policies. Every read and write goes through `/api` with the secret key, after the caller's token is verified.
+  - **A cron-only production branch.** `main` deploys only a health endpoint and a landing page. Vercel runs crons only on production, and the daily call keeps the free-tier database from pausing.
 
-The capabilities described throughout this README are the target design; they ship slice by slice per the roadmap above.
-
----
-
-## Quick Start
-
-```bash
-# Clone the repository
-git clone git@github.com:seanivore/contract-payments.git
-cd contract-payments
-
-# No build step — vanilla frontend + Vercel functions.
-# Verification happens on the deployed dev preview, never localhost.
-git checkout dev && git push origin dev   # → Vercel preview deploy
-```
-
----
-
-## Key Features
-
-  + **Admin console** — create clients (their login is provisioned automatically), author contract details, activate signing, request payments, mark projects complete.
-  + **Client portal** — log in, fill in missing contract details, review flagged changes, sign the contract, pay through Stripe.
-  + **Automated documents** — invoice and signed-contract PDFs generated from Google Docs templates and emailed via Resend from `sean@contract.august.style` (replies received through Cloudflare Email Routing).
-  + **Payment lifecycle** — date-triggered reminders and completion-triggered requests; Stripe receipts on payment; balance always computed, never stored stale.
-
----
-
-## Project Structure
+## Repo Layout
 
 ```
 contract-payments/
-├── api/                  # TypeScript Vercel functions (?_action= consolidated)
+├── api/              # TypeScript Vercel functions
 ├── assets/
-│   └── docs/             # CONTRACT_PAYMENTS.md (architecture) + archive/ (versioned planning)
-├── public assets (html/css/js)   # Vanilla frontend — admin console + client portal
-├── supabase/             # CLI-managed config + SQL migrations
-└── vercel.json           # Rewrites, crons
+│   ├── css/, js/     # Vanilla front end
+│   └── docs/         # Architecture, goals, and the versioned planning archive
+├── supabase/         # Config and SQL migrations
+├── legacy/           # v1–v7: the demo, the v7 plan, and the story
+├── index.html
+└── vercel.json       # Rewrites and the health cron
 ```
 
-**Full documentation**: [assets/docs/CONTRACT_PAYMENTS.md](assets/docs/CONTRACT_PAYMENTS.md)
+## Running It
 
----
+  - **v8** has no build step. `npm ci && npx tsc --noEmit` type-checks the functions. It runs on Vercel against Supabase, Stripe, Google, and Resend credentials, so it is verified on the deployed dev preview, not on localhost.
+  - **The demo** runs locally with Stripe test keys. See [`legacy/portfolio-demo/README.md`](legacy/portfolio-demo/README.md).
 
 ## Documentation
 
-| Document                                                          | Description                                    |
-| ----------------------------------------------------------------- | ---------------------------------------------- |
-| [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                 | Complete technical reference (living doc)     |
-| [Goals](assets/docs/GOALS.md)                                    | What this is for — the review yardstick       |
-| [Active build guide](assets/docs/archive/v8_4/)                  | Current round (highest-numbered directory)    |
-| [Agent protocols](~/.agents/AGENTS.md)                           | Cross-project working method (one global copy)|
-
----
-
-## Technology Stack
-
-  + **Frontend**: vanilla HTML/CSS/JS (no framework, no build step)
-  + **Backend**: TypeScript Vercel serverless functions (ESM)
-  + **Data & auth**: Supabase (Postgres, Auth, Storage)
-  + **Payments**: Stripe Elements with Checkout Sessions (`ui_mode: 'elements'`)
-  + **Documents**: Google Docs template pipeline → PDF
-  + **Email**: Resend (send) + Cloudflare Email Routing (receive) on `contract.august.style`
-  + **Infra**: Vercel (dev→preview, main→production) · Cloudflare DNS
-
----
-
-## Contributing
-
-Solo project. The working method — exclusively-executable planning, the gap-review gate, the branch model — lives in one global copy at `~/.agents/`: start at `AGENTS.md`, then `protocol/GAP_REVIEW.md` for the gate and `protocol/GIT_AND_DEPLOY.md` for branches and environments.
-
----
+| Document                                                          | What it is                        |
+| ----------------------------------------------------------------- | --------------------------------- |
+| [Architecture](assets/docs/CONTRACT_PAYMENTS.md)                  | The living technical reference    |
+| [Goals](assets/docs/GOALS.md)                                     | What the build is for             |
+| [Slice 0 build report](assets/docs/archive/v8_2/v8_2_0_SLICE0_BUILD_REPORT.md) | What shipped, as built |
+| [Design funnel, round 1](assets/docs/archive/resources/design/funnel_round1/) | Ten component sheets |
 
 ## License
 
 All rights reserved.
 
----
-
 ## About
 
-**Contract Payments** was created by *Sean August Horvath* to run client contracts and payments end-to-end from one polished, self-owned tool.
-
-  + [august.style](https://august.style)
+Contract Payments is built by Sean August Horvath ([august.style](https://august.style)) to run client contracts and payments from one self-owned tool.
