@@ -1,0 +1,324 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Portfolio-inspired dark theme with professional payment feel */
+    --background: 12 12% 12%;
+    /* #1f1f1f - dark charcoal */
+    --foreground: 0 0% 92%;
+    /* #EBEBEB - light text */
+    --card: 12 12% 15%;
+    /* Slightly lighter than background */
+    --card-foreground: 0 0% 92%;
+    --popover: 12 12% 15%;
+    --popover-foreground: 0 0% 92%;
+    --primary: 156 33% 38%;
+    /* #9C528B converted - mauve accent */
+    --primary-foreground: 0 0% 98%;
+    --secondary: 12 12% 20%;
+    /* #363635 - secondary dark */
+    --secondary-foreground: 0 0% 92%;
+    --muted: 12 12% 18%;
+    --muted-foreground: 0 0% 65%;
+    /* #D7CDCC - muted text */
+    --accent: 156 33% 38%;
+    /* Mauve accent */
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 12 12% 28%;
+    /* #474545 - subtle borders */
+    --input: 12 12% 18%;
+    --ring: 156 33% 38%;
+    --radius: 0.5rem;
+
+    /* Cereal aesthetic colors for accents */
+    --color-terracotta: 25 35% 70%;
+    /* #C9A68A */
+    --color-blue: 195 25% 65%;
+    /* #8FA9B3 */
+    --color-mauve: 330 30% 72%;
+    /* #C99CAD */
+  }
+
+  .dark {
+    --background: 222.2 84% 4.9%;
+    --foreground: 210 40% 98%;
+    --card: 222.2 84% 4.9%;
+    --card-foreground: 210 40% 98%;
+    --popover: 222.2 84% 4.9%;
+    --popover-foreground: 210 40% 98%;
+    --primary: 210 40% 98%;
+    --primary-foreground: 222.2 47.4% 11.2%;
+    --secondary: 217.2 32.6% 17.5%;
+    --secondary-foreground: 210 40% 98%;
+    --muted: 217.2 32.6% 17.5%;
+    --muted-foreground: 215 20.2% 65.1%;
+    --accent: 217.2 32.6% 17.5%;
+    --accent-foreground: 210 40% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 210 40% 98%;
+    --border: 217.2 32.6% 17.5%;
+    --input: 217.2 32.6% 17.5%;
+    --ring: 212.7 26.8% 83.9%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    position: relative;
+  }
+
+  /* Portfolio-inspired gradient depth effect */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at center, rgba(110, 110, 110, 0.08) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0;
+    left: 35%;
+    transform: translateX(-50%);
+    width: 60vw;
+    height: 100vh;
+    background: linear-gradient(to right, transparent 0%, rgba(110, 110, 110, 0.12) 50%, transparent 100%);
+    pointer-events: none;
+    z-index: -1;
+  }
+
+  /* Mouse-following glow element */
+  #mouse-glow {
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(156, 82, 139, 0.4) 0%,
+        rgba(156, 82, 139, 0.2) 30%,
+        transparent 70%);
+    filter: blur(40px);
+    opacity: 0;
+    pointer-events: none;
+    z-index: 1;
+    will-change: transform, opacity;
+  }
+}
+
+@layer components {
+
+  /* Button Component */
+  .btn {
+    @apply inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50;
+    @apply h-10 px-4 py-2;
+  }
+
+  .btn-default {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+  }
+
+  .btn-primary {
+    @apply bg-primary text-primary-foreground hover:bg-primary/90;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Button edge glow */
+  .btn-primary::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.4) 50%,
+        rgba(255, 255, 255, 0.2) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.6;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .btn-primary:hover::before {
+    opacity: 1;
+  }
+
+  .btn-secondary {
+    @apply bg-secondary text-secondary-foreground hover:bg-secondary/80;
+  }
+
+  .btn-outline {
+    @apply border border-input bg-background hover:bg-accent hover:text-accent-foreground;
+  }
+
+  .btn-ghost {
+    @apply hover:bg-accent hover:text-accent-foreground;
+  }
+
+  /* Input Component with edge glow */
+  .input {
+    @apply flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    position: relative;
+    transition: all 0.3s ease;
+  }
+
+  .input::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(135deg,
+        rgba(156, 82, 139, 0) 0%,
+        rgba(156, 82, 139, 0.3) 50%,
+        rgba(156, 82, 139, 0) 100%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .input:focus-visible::before,
+  .input:hover::before {
+    opacity: 1;
+  }
+
+  .label {
+    @apply text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70;
+  }
+
+  /* Card Component with frosted glass and glow */
+  .card {
+    @apply rounded-lg border bg-card text-card-foreground shadow-sm;
+    --glow-intensity: 0.3;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Frosted glass effect */
+  .glow-card {
+    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    background: hsl(var(--card) / 0.7);
+    border: 1px solid hsl(var(--border) / 0.5);
+    box-shadow:
+      0 8px 32px rgba(0, 0, 0, 0.3),
+      inset 0 1px 0 rgba(255, 255, 255, 0.1),
+      0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+
+  /* Edge glow effect - brighter on edges */
+  .glow-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 2px;
+    background:
+      linear-gradient(90deg, rgba(156, 82, 139, calc(0.4 * var(--glow-intensity))) 0%, transparent 20%),
+      linear-gradient(180deg, rgba(156, 82, 139, calc(0.4 * var(--glow-intensity))) 0%, transparent 20%),
+      linear-gradient(270deg, rgba(156, 82, 139, calc(0.4 * var(--glow-intensity))) 0%, transparent 20%),
+      linear-gradient(0deg, rgba(156, 82, 139, calc(0.4 * var(--glow-intensity))) 0%, transparent 20%);
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+    z-index: 1;
+    box-shadow:
+      inset 0 0 20px rgba(156, 82, 139, calc(0.2 * var(--glow-intensity))),
+      0 0 30px rgba(156, 82, 139, calc(0.1 * var(--glow-intensity)));
+  }
+
+  /* Mouse-following glow overlay within card */
+  .glow-card::after {
+    content: '';
+    position: absolute;
+    width: 300px;
+    height: 300px;
+    border-radius: 50%;
+    background: radial-gradient(circle,
+        rgba(156, 82, 139, calc(0.5 * var(--glow-intensity))) 0%,
+        rgba(156, 82, 139, calc(0.25 * var(--glow-intensity))) 30%,
+        transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+    opacity: 1;
+    /* Always visible, intensity controlled by gradient */
+    transition: opacity 0.3s ease-out, transform 0.1s ease-out, left 0.1s ease-out, top 0.1s ease-out;
+    left: var(--glow-x, 50%);
+    top: var(--glow-y, 50%);
+    transform: translate(-50%, -50%);
+  }
+
+  .card-header {
+    @apply flex flex-col space-y-1.5 p-6;
+  }
+
+  .card-title {
+    @apply text-2xl font-semibold leading-none tracking-tight;
+  }
+
+  .card-content {
+    @apply p-6 pt-0;
+  }
+
+  /* Cereal aesthetic accent lines (optional decorative element) */
+  .cereal-lines {
+    @apply flex flex-col gap-1 my-4;
+  }
+
+  .cereal-line {
+    @apply h-1 rounded-full;
+  }
+
+  .cereal-line-terracotta {
+    background-color: hsl(var(--color-terracotta));
+    width: 100%;
+  }
+
+  .cereal-line-blue {
+    background-color: hsl(var(--color-blue));
+    width: 85%;
+  }
+
+  .cereal-line-mauve {
+    background-color: hsl(var(--color-mauve));
+    width: 70%;
+  }
+
+  /* Foggy Glass Aesthetic for PDF Containers */
+  .glass-panel {
+    @apply rounded-xl border border-white/10 bg-white/5 backdrop-blur-xl shadow-2xl;
+    box-shadow: 
+      0 4px 30px rgba(0, 0, 0, 0.1),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+
+  /* Clean Iframe Styling - removes "Ugly Iframe" look */
+  .glass-frame {
+    @apply w-full h-full rounded-lg border-0 bg-transparent;
+    mix-blend-mode: multiply; /* Helps PDF blend if white background matches */
+  }
+
+  /* Dark mode specific blend */
+  .dark .glass-frame {
+     mix-blend-mode: normal;
+     opacity: 0.9;
+  }
+}

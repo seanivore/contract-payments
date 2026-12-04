@@ -1,0 +1,16 @@
+{
+    "viewer": {
+        "minScale": 0.5,
+        "maxScale": 3.0,
+        "initialScale": 1.0
+    },
+    "pen": {
+        "enabledByDefault": false,
+        "defaultColor": "#000000",
+        "defaultWidth": 2
+    },
+    "ui": {
+        "brandingBadge": "Freepay",
+        "defaultDownloadName": "document_signed.pdf"
+    }
+}
