@@ -131,7 +131,6 @@ The `SUPABASE_URL` worked example is three explicit `KEY=$(grep -m1 '^KEY=' .env
 - **N3** — CP mixed-truth nits, one line each: (a) "Every request except webhook/inbound-email/cron carries a Supabase JWT" is untrue for `/api/google` until Slice 1 gates it (the IMPLEMENT's mint-window note) — footnote the timing; (b) the API surface lists only `update-section` while both docs assert full section CRUD — annotate "(+ add/delete-section — S2 pass)"; (c) file-structure's "final layout decided in Slice 2 design work" vs. the addendum's "real design work begins with Slice 1" — say "Slice 1–2."
 - **N4** — the 2026-07-21 Email-Routing-Rules re-verification is asserted (header + 0.5 comment) but has no source-URL line in the Research log, unlike every other verified claim. Add it — the log is the provenance ledger.
 - **N5** — `<REF>` polish (optional): the config.toml note is adequate; making it executable once (`REF=$(sed -n 's/^project_id = "\(.*\)"$/\1/p' supabase/config.toml)`) lets the auth PATCH and rollback re-source it like everything else.
-- **N6** — Slice 4's legacy-balance job enters the state machine by an unstated path (full mini-contract signed through the platform — which would be the truest live test — vs. admin sets status directly). Name it now as an S4-detailing input so the live-test plan is a decision, not a discovery.
 - **N7** — (optional parity) `VERCEL_CNAME_TARGET` is used once and never recorded; recording it in `.env.reference` gives the 0.4 rollback the same recreate-from-record property `CLOUDFLARE_ZONE_ID` has.
 
 ---

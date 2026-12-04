@@ -22,7 +22,7 @@ Every decision in this build — including whether a question even needs to go t
 
 - **Vanilla front end**, static files, no build step; TypeScript only in the serverless functions. React was tried and dropped — it turned every iterative design change into a debugging session, which is the wrong trade for someone who designs while building.
 - **The stack is settled**: Vercel (hosting, functions, env per scope), Supabase Postgres with RLS and raw SQL migrations, Supabase Auth alongside Google OAuth, Cloudflare (DNS, email routing, Workers), Stripe, Resend, Google Docs/Drive as the PDF renderer.
-- **The legacy platform is replaced entirely.** No compatibility constraints, no preserved formats. Its one outstanding client second-payment is a deliberate live test of THIS platform at go-live, not a migration obligation.
+- **The legacy platform is replaced entirely.** No compatibility constraints, no preserved formats.
 - **The whole front end is designed with Claude Design**, against a seam pinned before it builds.
 
 ---

@@ -109,7 +109,7 @@ Do all research and digging to make it as exclusively executable as possible bef
 
 --Note for the rebuild agent about unique ID script--
 Shared scripts have changed. Nothing needs to work with the old system.
-This is a clean rebuild. The previous platform doesn't function, only one client ever used it, and their outstanding second payment is a deliberate test of the new flow — not a compatibility constraint. Do not preserve any legacy format, filename, or script. Old symlinks and dead files have already been deleted; if you find more, break them freely.
+This is a clean rebuild. The previous platform doesn't function, and only one client ever used it. Do not preserve any legacy format, filename, or script. Old symlinks and dead files have already been deleted; if you find more, break them freely.
 ID generation lives in ~/Development/scripts (see its README.md for the full command index).
 Use mkid, never uid. uid exists only for repos with the legacy uid-abc-123 format baked into existing filenames. This project has no such obligation. If any old code shells out to uid and regexes Generated UID: ... out of the output, discard it — the command now prints a bare ID, and you shouldn't be calling it anyway.
 Generate document sets with --family:

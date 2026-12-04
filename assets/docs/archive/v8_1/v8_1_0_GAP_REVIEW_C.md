@@ -67,9 +67,9 @@ One honest caveat, flag-don't-assert: Cloudflare's official records-with-same-na
 
 ### C7 — LOW: completion is unreachable for zero-net-owed jobs; the single-payment job is the go-live case
 
-**Location**: lifecycle (`complete` owned solely by the final `paid` transition) × schema (`amount_cents > 0`) × Slice 4 migration job.
+**Location**: lifecycle (`complete` owned solely by the final `paid` transition) × schema (`amount_cents > 0`).
 
-**Issue**: a 100%-discounted / $0 job satisfies the signing invariant with zero rows → no `paid` event can ever fire → stuck in `signed` forever (`mark-complete` deliberately doesn't set `complete`). Separately, a one-row schedule makes first-paid = final-paid — `signed → active → complete` collapses into one event, and the Slice-4 legacy-client migration job is **exactly** this shape, so the mark-paid ordering (all-paid-wins → `complete`, else `active`) should be stated rather than discovered at go-live.
+**Issue**: a 100%-discounted / $0 job satisfies the signing invariant with zero rows → no `paid` event can ever fire → stuck in `signed` forever (`mark-complete` deliberately doesn't set `complete`). Separately, a one-row schedule makes first-paid = final-paid — `signed → active → complete` collapses into one event, so the mark-paid ordering (all-paid-wins → `complete`, else `active`) should be stated rather than discovered at go-live.
 
 **Concrete fix**: add both as named Slice-1/3 design-pass inputs (either forbid zero-net-owed at signing-activation, or give `complete` a second owner for the zero-row case; and state all-paid-wins).
 
