@@ -1,6 +1,6 @@
 # Contract Payments
 
-A contract-and-payments platform for freelance work: negotiate a contract as structured data, sign it, and collect milestone payments through Stripe. This repo holds the current rebuild (v8). Its `legacy/` folder holds a working demo of the version that shipped before it.
+A contract-and-payments platform for freelance work: negotiate a contract as structured data, sign it, and collect milestone payments through Stripe. This repo holds the current rebuild (v8). Its `legacy/` folder holds the code of the version that shipped before it, and a working demo of it.
 
   - **Try the demo**: [product.august.style/contract-payments/prototype](https://product.august.style/contract-payments/prototype). Stripe runs in test mode, and the test cards are shown on the page.
   - **Status**: v8's foundation (Slice 0) is shipped. Slices 1–4, the product features, are specified and not built.
@@ -9,6 +9,7 @@ A contract-and-payments platform for freelance work: negotiate a contract as str
 
   + **v1–v6** (shipped, retired)
     - A React client portal where a client signs a contract and pays. A real client used it.
+    - The code that ran in production: [`legacy/v6-production/`](legacy/v6-production/).
     - A working demo with a fictional client: [`legacy/portfolio-demo/`](legacy/portfolio-demo/).
   + **v8, this rebuild** (in progress)
     - Live: infrastructure, auth, the database schema, deployment, email sending and receiving, and Google OAuth. Admin login works at `dev.contract.august.style`.
@@ -36,7 +37,10 @@ contract-payments/
 │   ├── css/, js/     # Vanilla front end
 │   └── docs/         # Architecture, goals, and the versioned planning archive
 ├── supabase/         # Config and SQL migrations
-├── legacy/           # v1–v7: the demo, the v7 plan, and the story
+├── legacy/           # v1–v7: the code that ran, the demo, the v7 plan, and the story
+│   ├── v6-production/  # The v6 code that ran in production
+│   ├── portfolio-demo/ # A working v6 demo with a fictional client
+│   └── v7-plan/        # The v7 plan, written and not run
 ├── index.html
 └── vercel.json       # Rewrites and the health cron
 ```
